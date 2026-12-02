@@ -1,0 +1,24 @@
+{
+  "name": "@g360/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "1.5.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "peerDependencies": { "react": "^19" },
+  "devDependencies": {
+    "@g360/config": "workspace:*",
+    "@types/react": "19.3.3",
+    "eslint": "9.39.5",
+    "react": "19.3.1"
+  }
+}

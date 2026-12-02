@@ -1,0 +1,1485 @@
+// =============================================================================
+// Gravataí360 — modelo de dados
+// Convenções:
+//  * Tabelas em snake_case (@@map); colunas em camelCase.
+//  * Valores monetários sempre em Decimal(18,2) (NUMERIC). Nunca Float.
+//  * Datas em timestamptz (UTC no banco; apresentação em America/Sao_Paulo).
+//  * municipalityId nas entidades públicas para permitir expansão para outros municípios.
+//  * Todo registro importado carrega rastreabilidade: fonte, id externo, URL, datas, hash,
+//    versão, estado de validação e payload original (rawData).
+// =============================================================================
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [postgis, vector, pg_trgm, unaccent]
+}
+
+// -----------------------------------------------------------------------------
+// Enums
+// -----------------------------------------------------------------------------
+
+enum RoleKey {
+  SUPERADMIN
+  ADMIN
+  EDITOR
+  MODERATOR
+  ANALYST
+  REPRESENTATIVE
+  CITIZEN
+}
+
+enum EditorialStatus {
+  IMPORTED
+  VALIDATING
+  VALIDATED
+  AWAITING_REVIEW
+  PUBLISHED
+  CORRECTED
+  ARCHIVED
+}
+
+enum DataOrigin {
+  AUTOMATED // coletado por agente a partir de fonte oficial
+  MANUAL_IMPORT // importação manual auditável (arquivo enviado por editor)
+  EDITORIAL // registrado manualmente por editor com fonte citada
+  DEMO // dado de demonstração — NUNCA publicado em produção
+}
+
+enum SourceKind {
+  API
+  OPEN_DATA
+  FILE // CSV/XLSX/JSON/XML
+  FEED // RSS/Atom
+  PDF
+  HTML // página pública, quando permitido
+  MANUAL
+}
+
+enum IntegrationHealth {
+  HEALTHY
+  DEGRADED
+  FAILING
+  PAUSED
+  NOT_CONFIGURED
+  MANUAL_ONLY
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+  CANCELLED
+}
+
+enum RepresentativeOffice {
+  MAYOR
+  VICE_MAYOR
+  COUNCILOR
+}
+
+enum ContactChannel {
+  WHATSAPP
+  INSTAGRAM
+  FACEBOOK
+  EMAIL
+  PHONE
+  WEBSITE
+  X
+  YOUTUBE
+  TIKTOK
+  OTHER
+}
+
+enum VoteChoice {
+  YES
+  NO
+  ABSTENTION
+  ABSENT
+  IMPEDED
+  UNAVAILABLE
+}
+
+enum BillStage {
+  FILED // apresentado / em tramitação
+  IN_COMMITTEE
+  READY_FOR_VOTE
+  APPROVED // aprovado na Câmara
+  REJECTED
+  SANCTIONED
+  VETOED
+  PARTIALLY_VETOED
+  PUBLISHED // lei publicada
+  WITHDRAWN
+  ARCHIVED
+}
+
+enum CommitmentStatus {
+  ANNOUNCED
+  PLANNING
+  CONTRACTED
+  IN_PROGRESS
+  COMPLETED
+  SUSPENDED
+  CANCELLED
+  INSUFFICIENT_INFO
+}
+
+enum QuestionStatus {
+  CREATED
+  MODERATION
+  FORWARDING_AUTHORIZED
+  DELIVERED
+  AWAITING_RESPONSE
+  ANSWERED
+  PUBLISHED
+  FOLLOW_UP
+  REJECTED
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum IdeaStatus {
+  DISCUSSION
+  COLLECTING_SUPPORT
+  UNDER_REVIEW
+  FORWARDED
+  ANSWERED
+  CONVERTED
+  ARCHIVED
+}
+
+enum ConsultationOption {
+  FAVOR
+  AGAINST
+  FAVOR_WITH_CHANGES
+  NEED_INFO
+}
+
+enum ReportCategory {
+  POTHOLE
+  LIGHTING
+  FLOODING
+  WASTE
+  SIGNAGE
+  ACCESSIBILITY
+  OTHER
+}
+
+enum ReportStatus {
+  REGISTERED // registrado apenas no Gravataí360
+  UNDER_MODERATION
+  FORWARDED // encaminhado ao órgão responsável (comprovado)
+  ACKNOWLEDGED
+  RESOLVED
+  DUPLICATE
+  REJECTED
+}
+
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ESCALATED
+}
+
+enum FollowTarget {
+  REPRESENTATIVE
+  BILL
+  TAX
+  PROCUREMENT
+  PUBLIC_WORK
+  NEIGHBORHOOD
+  IDEA
+  QUESTION
+}
+
+enum NotificationChannel {
+  IN_APP
+  WEB_PUSH
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationFrequency {
+  IMMEDIATE
+  DAILY
+  WEEKLY
+  OFF
+}
+
+enum FeedEventType {
+  LAW
+  BILL
+  VOTE
+  PROCUREMENT
+  PUBLIC_WORK
+  TAX_CHANGE
+  RESPONSE
+  CONSULTATION
+}
+
+enum BudgetStage {
+  FORECAST // previsto / dotação
+  COLLECTED // arrecadado (receita)
+  COMMITTED // empenhado
+  LIQUIDATED // liquidado
+  PAID // pago
+}
+
+enum TaxKind {
+  IPTU
+  ISS
+  ITBI
+  FEE
+  CONTRIBUTION
+  OTHER
+}
+
+enum ProcurementModality {
+  PREGAO
+  CONCORRENCIA
+  CONCURSO
+  LEILAO
+  DIALOGO_COMPETITIVO
+  DISPENSA
+  INEXIGIBILIDADE
+  CREDENCIAMENTO
+  ATA_REGISTRO_PRECOS
+  OTHER
+}
+
+// -----------------------------------------------------------------------------
+// Município e geografia
+// -----------------------------------------------------------------------------
+
+model Municipality {
+  id         String   @id @default(cuid())
+  ibgeCode   String   @unique // código IBGE de 7 dígitos
+  name       String
+  slug       String   @unique
+  state      String   @db.Char(2)
+  timezone   String   @default("America/Sao_Paulo")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  neighborhoods     Neighborhood[]
+  sources           PublicSource[]
+  representatives   Representative[]
+  legislativeProjects LegislativeProject[]
+  indicators        Indicator[]
+  feedEvents        FeedEvent[]
+
+  @@map("municipalities")
+}
+
+model Neighborhood {
+  id             String   @id @default(cuid())
+  municipalityId String
+  name           String
+  slug           String
+  /// Polígono oficial do bairro (SRID 4326), quando houver fonte.
+  boundary       Unsupported("geometry(MultiPolygon, 4326)")?
+  sourceUrl      String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  municipality   Municipality    @relation(fields: [municipalityId], references: [id])
+  reports        CitizenReport[]
+  works          PublicWork[]
+
+  @@unique([municipalityId, slug])
+  @@map("neighborhoods")
+}
+
+// -----------------------------------------------------------------------------
+// Identidade, autenticação (Better Auth) e RBAC
+// -----------------------------------------------------------------------------
+
+model User {
+  id               String    @id
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  image            String?
+  twoFactorEnabled Boolean?  @default(false)
+  neighborhoodSlug String? // opcional e autodeclarado
+  deletedAt        DateTime? @db.Timestamptz(6) // exclusão de conta (anonimização)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  sessions         Session[]
+  accounts         Account[]
+  twoFactors       TwoFactor[]
+  passkeys         Passkey[]
+  roles            UserRole[]
+  preferences      UserPreference?
+  follows          Follow[]
+  notifications    Notification[]
+  questions        CitizenQuestion[]
+  ideas            CitizenIdea[]
+  ideaSupports     IdeaSupport[]
+  reports          CitizenReport[]
+  reportSupports   ReportSupport[]
+  questionSupports QuestionSupport[]
+  comments         Comment[]
+  consultationVotes ConsultationVote[]
+  representativeLinks RepresentativeStaff[]
+  auditLogs        AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(6)
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(6)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model TwoFactor {
+  id          String @id
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("two_factors")
+}
+
+model Passkey {
+  id           String    @id
+  name         String?
+  publicKey    String
+  userId       String
+  credentialID String
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  aaguid       String?
+  createdAt    DateTime? @default(now()) @db.Timestamptz(6)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([credentialID])
+  @@map("passkeys")
+}
+
+model Role {
+  key         RoleKey          @id
+  label       String
+  description String?
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key         String           @id // ex.: "content.publish" (definido em @g360/shared/rbac)
+  description String?
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleKey       RoleKey
+  permissionKey String
+  role          Role       @relation(fields: [roleKey], references: [key], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleKey, permissionKey])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId    String
+  roleKey   RoleKey
+  grantedBy String?
+  grantedAt DateTime @default(now()) @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleKey], references: [key])
+
+  @@id([userId, roleKey])
+  @@map("user_roles")
+}
+
+model UserPreference {
+  userId            String                @id
+  fontScale         Int                   @default(100) // 100–150 (%)
+  theme             String                @default("light")
+  digestFrequency   NotificationFrequency @default(WEEKLY)
+  channels          NotificationChannel[] @default([IN_APP])
+  keepAiHistory     Boolean               @default(false)
+  updatedAt         DateTime              @updatedAt @db.Timestamptz(6)
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+// -----------------------------------------------------------------------------
+// Fontes, coleta e versionamento de documentos
+// -----------------------------------------------------------------------------
+
+model PublicSource {
+  id              String            @id @default(cuid())
+  municipalityId  String?
+  slug            String            @unique
+  name            String
+  publisher       String // órgão responsável
+  kind            SourceKind
+  baseUrl         String
+  documentationUrl String?
+  termsUrl        String?
+  /// Situação verificada da fonte (documentada em DATA_SOURCES.md).
+  health          IntegrationHealth @default(NOT_CONFIGURED)
+  notes           String?
+  lastCheckedAt   DateTime?         @db.Timestamptz(6)
+  lastSuccessAt   DateTime?         @db.Timestamptz(6)
+  lastChangeAt    DateTime?         @db.Timestamptz(6) // última atualização efetiva de dados
+  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
+
+  municipality    Municipality?     @relation(fields: [municipalityId], references: [id])
+  documents       SourceDocument[]
+  jobs            CollectionJob[]
+
+  @@map("public_sources")
+}
+
+model SourceDocument {
+  id              String          @id @default(cuid())
+  sourceId        String
+  municipalityId  String?
+  externalId      String
+  title           String
+  url             String
+  mimeType        String?
+  publishedAt     DateTime?       @db.Timestamptz(6)
+  collectedAt     DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(6)
+  contentHash     String
+  currentVersion  Int             @default(1)
+  status          EditorialStatus @default(IMPORTED)
+  origin          DataOrigin      @default(AUTOMATED)
+  storageKey      String? // objeto no armazenamento S3 compatível
+  rawData         Json?
+
+  source          PublicSource      @relation(fields: [sourceId], references: [id])
+  versions        DocumentVersion[]
+  chunks          DocumentChunk[]
+
+  @@unique([sourceId, externalId])
+  @@index([status])
+  @@index([publishedAt])
+  @@map("source_documents")
+}
+
+model DocumentVersion {
+  id          String         @id @default(cuid())
+  documentId  String
+  version     Int
+  contentHash String
+  text        String?
+  rawData     Json?
+  diffSummary String? // diferenças em relação à versão anterior
+  collectedAt DateTime       @default(now()) @db.Timestamptz(6)
+  document    SourceDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version])
+  @@map("document_versions")
+}
+
+model DocumentChunk {
+  id          String         @id @default(cuid())
+  documentId  String
+  version     Int
+  ordinal     Int
+  text        String
+  tokenCount  Int?
+  /// Embedding (pgvector). Dimensão definida em ARCHITECTURE.md (ADR-0005).
+  embedding   Unsupported("vector(1024)")?
+  metadata    Json?
+  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+  document    SourceDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version, ordinal])
+  @@map("document_chunks")
+}
+
+model CollectionJob {
+  id             String          @id @default(cuid())
+  sourceId       String
+  agent          String // legislativo, executivo, financeiro, tributario, licitacoes, obras, comunicacao, editorial, verificador, participacao, infraestrutura
+  name           String
+  /// Intervalo em segundos (configurável no painel). Respeita os limites da fonte.
+  intervalSeconds Int
+  enabled        Boolean         @default(false)
+  paused         Boolean         @default(false)
+  config         Json?
+  lastRunAt      DateTime?       @db.Timestamptz(6)
+  nextRunAt      DateTime?       @db.Timestamptz(6)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+
+  source         PublicSource    @relation(fields: [sourceId], references: [id])
+  runs           CollectionRun[]
+
+  @@unique([sourceId, name])
+  @@map("collection_jobs")
+}
+
+model CollectionRun {
+  id            String     @id @default(cuid())
+  jobId         String
+  status        RunStatus  @default(QUEUED)
+  attempt       Int        @default(1)
+  startedAt     DateTime?  @db.Timestamptz(6)
+  finishedAt    DateTime?  @db.Timestamptz(6)
+  durationMs    Int?
+  itemsSeen     Int        @default(0)
+  itemsCreated  Int        @default(0)
+  itemsUpdated  Int        @default(0)
+  itemsSkipped  Int        @default(0)
+  pendingReview Int        @default(0)
+  error         String?
+  createdAt     DateTime   @default(now()) @db.Timestamptz(6)
+  job           CollectionJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  logs          AgentLog[]
+
+  @@index([jobId, createdAt])
+  @@map("collection_runs")
+}
+
+model AgentLog {
+  id        String   @id @default(cuid())
+  runId     String?
+  agent     String
+  level     String // debug | info | warn | error
+  message   String
+  context   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  run       CollectionRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([agent, createdAt])
+  @@map("agent_logs")
+}
+
+// -----------------------------------------------------------------------------
+// Representantes
+// -----------------------------------------------------------------------------
+
+model PoliticalParty {
+  id        String  @id @default(cuid())
+  acronym   String  @unique
+  name      String
+  tseNumber Int?    @unique
+  terms     RepresentativeTerm[]
+
+  @@map("political_parties")
+}
+
+model Representative {
+  id              String          @id @default(cuid())
+  municipalityId  String
+  slug            String
+  fullName        String
+  ballotName      String // nome parlamentar / de urna
+  photoUrl        String?
+  photoSourceUrl  String? // origem e licença da foto oficial
+  bio             String?
+  bioSourceUrl    String?
+  status          EditorialStatus @default(IMPORTED)
+  origin          DataOrigin      @default(EDITORIAL)
+  verifiedAt      DateTime?       @db.Timestamptz(6)
+  createdAt       DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(6)
+
+  municipality    Municipality    @relation(fields: [municipalityId], references: [id])
+  terms           RepresentativeTerm[]
+  contacts        RepresentativeContact[]
+  votes           LegislativeVote[]
+  authoredProjects LegislativeProjectAuthor[]
+  commitments     GovernmentCommitment[]
+  questions       CitizenQuestion[]
+  responses       RepresentativeResponse[]
+  staff           RepresentativeStaff[]
+
+  @@unique([municipalityId, slug])
+  @@map("representatives")
+}
+
+model RepresentativeTerm {
+  id               String               @id @default(cuid())
+  representativeId String
+  office           RepresentativeOffice
+  partyId          String?
+  startDate        DateTime             @db.Date
+  endDate          DateTime?            @db.Date
+  isActive         Boolean              @default(true) // em exercício
+  note             String? // ex.: suplente em exercício
+  sourceUrl        String
+  representative   Representative       @relation(fields: [representativeId], references: [id], onDelete: Cascade)
+  party            PoliticalParty?      @relation(fields: [partyId], references: [id])
+
+  @@index([office, isActive])
+  @@map("representative_terms")
+}
+
+model RepresentativeContact {
+  id               String         @id @default(cuid())
+  representativeId String
+  channel          ContactChannel
+  value            String // somente contatos institucionais/públicos
+  label            String?
+  sourceUrl        String
+  verifiedAt       DateTime       @db.Timestamptz(6)
+  isInstitutional  Boolean        @default(true)
+  representative   Representative @relation(fields: [representativeId], references: [id], onDelete: Cascade)
+
+  @@unique([representativeId, channel, value])
+  @@map("representative_contacts")
+}
+
+/// Vínculo de usuário verificado (vereador ou assessor) a um representante.
+model RepresentativeStaff {
+  userId           String
+  representativeId String
+  isRepresentative Boolean  @default(false) // true = o próprio parlamentar
+  verifiedBy       String?
+  verifiedAt       DateTime? @db.Timestamptz(6)
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  representative   Representative @relation(fields: [representativeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, representativeId])
+  @@map("representative_staff")
+}
+
+// -----------------------------------------------------------------------------
+// Legislativo
+// -----------------------------------------------------------------------------
+
+model LegislativeSession {
+  id             String   @id @default(cuid())
+  municipalityId String
+  externalId     String?
+  kind           String // ordinária, extraordinária, solene…
+  number         String?
+  date           DateTime @db.Timestamptz(6)
+  minutesUrl     String?
+  agendaUrl      String?
+  sourceUrl      String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  votes          LegislativeVote[]
+  attendances    SessionAttendance[]
+
+  @@unique([municipalityId, externalId])
+  @@index([date])
+  @@map("legislative_sessions")
+}
+
+model SessionAttendance {
+  sessionId        String
+  representativeId String
+  present          Boolean
+  justification    String?
+  session          LegislativeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, representativeId])
+  @@map("session_attendances")
+}
+
+model LegislativeProject {
+  id             String          @id @default(cuid())
+  municipalityId String
+  externalId     String
+  kind           String // PL, PLC, PR, PDL, requerimento, indicação…
+  number         Int
+  year           Int
+  summary        String // ementa
+  fullTextUrl    String?
+  filedAt        DateTime?       @db.Date
+  stage          BillStage       @default(FILED)
+  topics         String[]
+  affectsTaxes   Boolean         @default(false)
+  sourceUrl      String
+  contentHash    String
+  version        Int             @default(1)
+  status         EditorialStatus @default(IMPORTED)
+  origin         DataOrigin      @default(AUTOMATED)
+  rawData        Json?
+  publishedAt    DateTime?       @db.Timestamptz(6)
+  collectedAt    DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+
+  municipality   Municipality    @relation(fields: [municipalityId], references: [id])
+  authors        LegislativeProjectAuthor[]
+  documents      LegislativeDocument[]
+  amendments     Amendment[]
+  votes          LegislativeVote[]
+  law            Law?
+  consultations  PublicConsultation[]
+
+  @@unique([municipalityId, kind, number, year])
+  @@unique([municipalityId, externalId])
+  @@index([stage])
+  @@map("legislative_projects")
+}
+
+model LegislativeProjectAuthor {
+  projectId        String
+  representativeId String?
+  authorName       String // texto original (ex.: "Poder Executivo")
+  project          LegislativeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  representative   Representative?    @relation(fields: [representativeId], references: [id])
+
+  @@id([projectId, authorName])
+  @@map("legislative_project_authors")
+}
+
+model LegislativeDocument {
+  id          String   @id @default(cuid())
+  projectId   String
+  kind        String // texto original, parecer, emenda, redação final, autógrafo, veto…
+  title       String
+  url         String
+  date        DateTime? @db.Date
+  documentId  String? // vínculo opcional com SourceDocument versionado
+  project     LegislativeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("legislative_documents")
+}
+
+model Amendment {
+  id         String   @id @default(cuid())
+  projectId  String
+  number     String
+  author     String
+  summary    String?
+  url        String?
+  result     String?
+  project    LegislativeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, number])
+  @@map("amendments")
+}
+
+model LegislativeVote {
+  id               String      @id @default(cuid())
+  projectId        String
+  sessionId        String?
+  representativeId String
+  choice           VoteChoice
+  roundLabel       String? // 1º turno, 2º turno, votação de veto…
+  justification    String?
+  result           String? // resultado da votação como registrado
+  sourceUrl        String
+  votedAt          DateTime    @db.Timestamptz(6)
+  project          LegislativeProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  session          LegislativeSession? @relation(fields: [sessionId], references: [id])
+  representative   Representative      @relation(fields: [representativeId], references: [id])
+
+  @@unique([projectId, representativeId, votedAt, roundLabel])
+  @@index([representativeId, votedAt])
+  @@map("legislative_votes")
+}
+
+model Law {
+  id              String    @id @default(cuid())
+  municipalityId  String
+  projectId       String?   @unique
+  kind            String // lei ordinária, complementar…
+  number          Int
+  year            Int
+  summary         String
+  sanctionedAt    DateTime? @db.Date
+  publishedAt     DateTime? @db.Date
+  effectiveFrom   DateTime? @db.Date
+  revokedAt       DateTime? @db.Date
+  officialUrl     String
+  contentHash     String
+  status          EditorialStatus @default(IMPORTED)
+  origin          DataOrigin @default(AUTOMATED)
+  project         LegislativeProject? @relation(fields: [projectId], references: [id])
+
+  @@unique([municipalityId, kind, number, year])
+  @@map("laws")
+}
+
+model Decree {
+  id             String    @id @default(cuid())
+  municipalityId String
+  number         String
+  year           Int
+  summary        String
+  publishedAt    DateTime? @db.Date
+  officialUrl    String
+  contentHash    String
+  status         EditorialStatus @default(IMPORTED)
+  origin         DataOrigin @default(AUTOMATED)
+
+  @@unique([municipalityId, number, year])
+  @@map("decrees")
+}
+
+model GovernmentCommitment {
+  id               String           @id @default(cuid())
+  municipalityId   String
+  representativeId String?
+  description      String
+  sourceUrl        String
+  announcedAt      DateTime?        @db.Date
+  statedDeadline   String? // prazo como informado na fonte
+  plannedCost      Decimal?         @db.Decimal(18, 2)
+  actualCost       Decimal?         @db.Decimal(18, 2)
+  status           CommitmentStatus @default(INSUFFICIENT_INFO)
+  evidence         Json? // [{ url, title, date }]
+  editorial        EditorialStatus  @default(AWAITING_REVIEW)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(6)
+  representative   Representative?  @relation(fields: [representativeId], references: [id])
+
+  @@map("government_commitments")
+}
+
+// -----------------------------------------------------------------------------
+// Finanças públicas
+// -----------------------------------------------------------------------------
+
+/// Indicador agregado exibido na página inicial e em /indicadores.
+model Indicator {
+  id             String     @id @default(cuid())
+  municipalityId String
+  key            String // ex.: revenue.forecast, revenue.collected, expense.committed…
+  label          String
+  value          Decimal    @db.Decimal(20, 2)
+  unit           String // BRL, pessoas, %, …
+  periodStart    DateTime   @db.Date
+  periodEnd      DateTime   @db.Date
+  sourceId       String?
+  sourceUrl      String
+  methodology    String
+  collectedAt    DateTime   @db.Timestamptz(6)
+  status         EditorialStatus @default(IMPORTED)
+  origin         DataOrigin @default(AUTOMATED)
+  municipality   Municipality @relation(fields: [municipalityId], references: [id])
+
+  @@unique([municipalityId, key, periodStart, periodEnd])
+  @@map("indicators")
+}
+
+model Budget {
+  id             String   @id @default(cuid())
+  municipalityId String
+  fiscalYear     Int
+  lawReference   String? // LOA
+  totalRevenue   Decimal? @db.Decimal(18, 2)
+  totalExpense   Decimal? @db.Decimal(18, 2)
+  sourceUrl      String
+  contentHash    String
+
+  @@unique([municipalityId, fiscalYear])
+  @@map("budgets")
+}
+
+model Revenue {
+  id             String      @id @default(cuid())
+  municipalityId String
+  sourceId       String
+  externalId     String
+  fiscalYear     Int
+  month          Int?
+  code           String? // natureza da receita
+  description    String
+  category       String?
+  stage          BudgetStage
+  amount         Decimal     @db.Decimal(18, 2)
+  isConsolidatedTotal Boolean @default(false) // evita dupla contagem
+  isIntraBudget  Boolean     @default(false)
+  sourceUrl      String
+  contentHash    String
+  collectedAt    DateTime    @default(now()) @db.Timestamptz(6)
+  rawData        Json?
+
+  @@unique([sourceId, externalId, stage])
+  @@index([municipalityId, fiscalYear, month])
+  @@map("revenues")
+}
+
+model Expense {
+  id             String      @id @default(cuid())
+  municipalityId String
+  sourceId       String
+  externalId     String
+  fiscalYear     Int
+  month          Int?
+  agency         String? // órgão / secretaria
+  function       String?
+  subfunction    String?
+  program        String?
+  economicCategory String?
+  fundingSource  String?
+  supplierId     String?
+  description    String?
+  stage          BudgetStage
+  amount         Decimal     @db.Decimal(18, 2)
+  isConsolidatedTotal Boolean @default(false)
+  isIntraBudget  Boolean     @default(false)
+  sourceUrl      String
+  contentHash    String
+  collectedAt    DateTime    @default(now()) @db.Timestamptz(6)
+  rawData        Json?
+  supplier       Supplier?   @relation(fields: [supplierId], references: [id])
+
+  @@unique([sourceId, externalId, stage])
+  @@index([municipalityId, fiscalYear, month])
+  @@index([supplierId])
+  @@map("expenses")
+}
+
+model TaxRule {
+  id             String   @id @default(cuid())
+  municipalityId String
+  tax            TaxKind
+  fiscalYear     Int
+  version        Int      @default(1)
+  name           String
+  /// Parâmetros do motor de cálculo (alíquotas, faixas, descontos) — validados por schema Zod.
+  parameters     Json
+  legalBasis     String // lei/decreto
+  legalBasisUrl  String
+  effectiveFrom  DateTime @db.Date
+  effectiveTo    DateTime? @db.Date
+  status         EditorialStatus @default(AWAITING_REVIEW)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  simulations    TaxSimulation[]
+
+  @@unique([municipalityId, tax, fiscalYear, version])
+  @@map("tax_rules")
+}
+
+model TaxSimulation {
+  id          String   @id @default(cuid())
+  ruleId      String
+  inputs      Json // sem dados pessoais
+  result      Json
+  hypothetical Boolean @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  rule        TaxRule  @relation(fields: [ruleId], references: [id])
+
+  @@map("tax_simulations")
+}
+
+// -----------------------------------------------------------------------------
+// Licitações, contratos, fornecedores e obras
+// -----------------------------------------------------------------------------
+
+model Supplier {
+  id         String   @id @default(cuid())
+  document   String   @unique // CNPJ (pessoa jurídica). CPF de pessoa física deve ser mascarado.
+  name       String
+  sourceUrl  String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  contracts  Contract[]
+  expenses   Expense[]
+  payments   Payment[]
+  awards     ProcurementItem[]
+
+  @@map("suppliers")
+}
+
+model Procurement {
+  id             String   @id @default(cuid())
+  municipalityId String
+  sourceId       String
+  externalId     String // ex.: número de controle PNCP
+  processNumber  String?
+  modality       ProcurementModality
+  object         String
+  agency         String?
+  estimatedValue Decimal? @db.Decimal(18, 2)
+  awardedValue   Decimal? @db.Decimal(18, 2)
+  status         String?
+  publishedAt    DateTime? @db.Timestamptz(6)
+  openingAt      DateTime? @db.Timestamptz(6)
+  participants   Int?
+  sourceUrl      String
+  contentHash    String
+  version        Int      @default(1)
+  editorial      EditorialStatus @default(IMPORTED)
+  origin         DataOrigin @default(AUTOMATED)
+  rawData        Json?
+  collectedAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+  items          ProcurementItem[]
+  contracts      Contract[]
+
+  @@unique([sourceId, externalId])
+  @@index([municipalityId, publishedAt])
+  @@map("procurements")
+}
+
+model ProcurementItem {
+  id            String   @id @default(cuid())
+  procurementId String
+  number        Int
+  description   String
+  quantity      Decimal? @db.Decimal(18, 4)
+  unit          String?
+  estimatedUnit Decimal? @db.Decimal(18, 4)
+  awardedUnit   Decimal? @db.Decimal(18, 4)
+  winnerId      String?
+  procurement   Procurement @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+  winner        Supplier?   @relation(fields: [winnerId], references: [id])
+
+  @@unique([procurementId, number])
+  @@map("procurement_items")
+}
+
+model Contract {
+  id             String   @id @default(cuid())
+  municipalityId String
+  sourceId       String
+  externalId     String
+  number         String
+  procurementId  String?
+  supplierId     String?
+  object         String
+  agency         String?
+  value          Decimal  @db.Decimal(18, 2)
+  signedAt       DateTime? @db.Date
+  startsAt       DateTime? @db.Date
+  endsAt         DateTime? @db.Date
+  sourceUrl      String
+  contentHash    String
+  editorial      EditorialStatus @default(IMPORTED)
+  origin         DataOrigin @default(AUTOMATED)
+  rawData        Json?
+  collectedAt    DateTime @default(now()) @db.Timestamptz(6)
+  procurement    Procurement? @relation(fields: [procurementId], references: [id])
+  supplier       Supplier?    @relation(fields: [supplierId], references: [id])
+  amendments     ContractAmendment[]
+  payments       Payment[]
+  works          PublicWork[]
+
+  @@unique([sourceId, externalId])
+  @@index([supplierId])
+  @@map("contracts")
+}
+
+model ContractAmendment {
+  id          String   @id @default(cuid())
+  contractId  String
+  number      String
+  kind        String // prazo, valor, objeto…
+  valueDelta  Decimal? @db.Decimal(18, 2)
+  newEndsAt   DateTime? @db.Date
+  signedAt    DateTime? @db.Date
+  sourceUrl   String
+  contract    Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, number])
+  @@map("contract_amendments")
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  sourceId    String
+  externalId  String
+  contractId  String?
+  supplierId  String?
+  amount      Decimal  @db.Decimal(18, 2)
+  paidAt      DateTime @db.Date
+  sourceUrl   String
+  contentHash String
+  contract    Contract? @relation(fields: [contractId], references: [id])
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+
+  @@unique([sourceId, externalId])
+  @@map("payments")
+}
+
+model PublicWork {
+  id             String   @id @default(cuid())
+  municipalityId String
+  neighborhoodId String?
+  title          String
+  description    String?
+  agency         String?
+  contractId     String?
+  location       Unsupported("geometry(Point, 4326)")?
+  plannedValue   Decimal? @db.Decimal(18, 2)
+  startedAt      DateTime? @db.Date
+  deadline       DateTime? @db.Date
+  executionStatus CommitmentStatus @default(INSUFFICIENT_INFO)
+  photos         Json? // [{ url, license, verifiedAt }]
+  sourceUrl      String
+  editorial      EditorialStatus @default(AWAITING_REVIEW)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+  neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id])
+  contract       Contract?     @relation(fields: [contractId], references: [id])
+
+  @@map("public_works")
+}
+
+// -----------------------------------------------------------------------------
+// Participação cidadã
+// -----------------------------------------------------------------------------
+
+model CitizenReport {
+  id             String         @id @default(cuid())
+  municipalityId String
+  userId         String
+  neighborhoodId String?
+  category       ReportCategory
+  description    String
+  /// Localização aproximada (arredondada no servidor para proteger residências).
+  location       Unsupported("geometry(Point, 4326)")?
+  photoKey       String?
+  status         ReportStatus   @default(UNDER_MODERATION)
+  forwardedTo    String?
+  forwardedAt    DateTime?      @db.Timestamptz(6)
+  duplicateOfId  String?
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+  user           User           @relation(fields: [userId], references: [id])
+  neighborhood   Neighborhood?  @relation(fields: [neighborhoodId], references: [id])
+  supports       ReportSupport[]
+
+  @@index([municipalityId, status])
+  @@map("citizen_reports")
+}
+
+model ReportSupport {
+  reportId  String
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  report    CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, userId])
+  @@map("report_supports")
+}
+
+model CitizenIdea {
+  id             String     @id @default(cuid())
+  municipalityId String
+  userId         String
+  title          String
+  problem        String
+  justification  String?
+  proposal       String
+  beneficiaries  String?
+  estimatedCosts String?
+  competence     String?
+  references     String?
+  category       String
+  status         IdeaStatus @default(DISCUSSION)
+  moderation     ModerationStatus @default(PENDING)
+  version        Int        @default(1)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(6)
+  user           User       @relation(fields: [userId], references: [id])
+  supports       IdeaSupport[]
+
+  @@index([municipalityId, status])
+  @@map("citizen_ideas")
+}
+
+model IdeaSupport {
+  ideaId    String
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  idea      CitizenIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([ideaId, userId])
+  @@map("idea_supports")
+}
+
+model PublicConsultation {
+  id          String   @id @default(cuid())
+  projectId   String?
+  title       String
+  description String
+  opensAt     DateTime @db.Timestamptz(6)
+  closesAt    DateTime @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  project     LegislativeProject? @relation(fields: [projectId], references: [id])
+  votes       ConsultationVote[]
+
+  @@map("public_consultations")
+}
+
+model ConsultationVote {
+  consultationId String
+  userId         String
+  option         ConsultationOption
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  consultation   PublicConsultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([consultationId, userId])
+  @@map("consultation_votes")
+}
+
+model CitizenQuestion {
+  id               String         @id @default(cuid())
+  protocol         String         @unique // protocolo interno (não oficial)
+  municipalityId   String
+  userId           String
+  representativeId String?
+  agencyName       String? // órgão público, quando não for um representante
+  subject          String
+  body             String
+  relatedProjectId String?
+  visibility       Visibility     @default(PUBLIC)
+  status           QuestionStatus @default(CREATED)
+  deliveredAt      DateTime?      @db.Timestamptz(6)
+  deliveryChannel  String?
+  answeredAt       DateTime?      @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(6)
+  user             User           @relation(fields: [userId], references: [id])
+  representative   Representative? @relation(fields: [representativeId], references: [id])
+  responses        RepresentativeResponse[]
+  supports         QuestionSupport[]
+
+  @@index([municipalityId, status])
+  @@map("citizen_questions")
+}
+
+model QuestionSupport {
+  questionId String
+  userId     String
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  question   CitizenQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, userId])
+  @@map("question_supports")
+}
+
+model RepresentativeResponse {
+  id               String   @id @default(cuid())
+  questionId       String?
+  representativeId String
+  authorUserId     String? // usuário verificado que publicou
+  kind             String   @default("answer") // answer | clarification | document | correction_request
+  body             String
+  attachments      Json?
+  moderation       ModerationStatus @default(PENDING)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  question         CitizenQuestion? @relation(fields: [questionId], references: [id])
+  representative   Representative   @relation(fields: [representativeId], references: [id])
+
+  @@map("representative_responses")
+}
+
+model Comment {
+  id         String           @id @default(cuid())
+  userId     String
+  targetType String // bill | idea | question | work | consultation
+  targetId   String
+  parentId   String?
+  body       String
+  moderation ModerationStatus @default(PENDING)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(6)
+  editedAt   DateTime?        @db.Timestamptz(6)
+  deletedAt  DateTime?        @db.Timestamptz(6)
+  user       User             @relation(fields: [userId], references: [id])
+
+  @@index([targetType, targetId, createdAt])
+  @@map("comments")
+}
+
+model Follow {
+  userId     String
+  targetType FollowTarget
+  targetId   String
+  frequency  NotificationFrequency @default(IMMEDIATE)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@map("follows")
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  userId    String
+  channel   NotificationChannel
+  title     String
+  body      String
+  url       String?
+  dedupeKey String
+  readAt    DateTime?           @db.Timestamptz(6)
+  sentAt    DateTime?           @db.Timestamptz(6)
+  createdAt DateTime            @default(now()) @db.Timestamptz(6)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channel, dedupeKey])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// -----------------------------------------------------------------------------
+// Conteúdo, feed, moderação e auditoria
+// -----------------------------------------------------------------------------
+
+model FeedEvent {
+  id             String        @id @default(cuid())
+  municipalityId String
+  type           FeedEventType
+  title          String
+  summary        String?
+  topics         String[]
+  neighborhood   String?
+  entityType     String
+  entityId       String
+  url            String // rota interna
+  sourceUrl      String // documento oficial
+  occurredAt     DateTime      @db.Timestamptz(6)
+  status         EditorialStatus @default(AWAITING_REVIEW)
+  origin         DataOrigin    @default(AUTOMATED)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  municipality   Municipality  @relation(fields: [municipalityId], references: [id])
+
+  @@unique([entityType, entityId, type])
+  @@index([municipalityId, occurredAt(sort: Desc)])
+  @@map("feed_events")
+}
+
+model NewsArticle {
+  id             String   @id @default(cuid())
+  municipalityId String
+  slug           String
+  title          String
+  summary        String // resumo próprio, nunca cópia integral
+  kind           String // news | official_document | analysis | opinion
+  sourceName     String
+  sourceUrl      String
+  publishedAt    DateTime @db.Timestamptz(6)
+  status         EditorialStatus @default(AWAITING_REVIEW)
+  aiGenerated    Boolean  @default(false)
+  reviewedBy     String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([municipalityId, slug])
+  @@map("news_articles")
+}
+
+model ModerationItem {
+  id          String           @id @default(cuid())
+  targetType  String
+  targetId    String
+  reason      String // automático (agente de participação) ou denúncia
+  flags       String[]
+  status      ModerationStatus @default(PENDING)
+  reviewerId  String?
+  decidedAt   DateTime?        @db.Timestamptz(6)
+  note        String?
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@map("moderation_queue")
+}
+
+model CorrectionRequest {
+  id           String   @id @default(cuid())
+  requesterId  String?
+  requesterEmail String?
+  targetUrl    String
+  description  String
+  evidenceUrl  String?
+  status       ModerationStatus @default(PENDING)
+  resolution   String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  resolvedAt   DateTime? @db.Timestamptz(6)
+
+  @@map("correction_requests")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String // ex.: user.role.grant, agent.pause, content.publish
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ipHash     String? // IP com hash (minimização)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  kind      String // login_failed, mfa_failed, rate_limited, permission_denied…
+  userId    String?
+  ipHash    String?
+  detail    Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([kind, createdAt])
+  @@map("security_events")
+}

@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { AdminNav, type AdminNavItem } from "@/components/admin-nav";
+import { requirePermission } from "@/lib/authz";
+
+export const metadata: Metadata = { title: { default: "Painel", template: "%s · Painel Gravataí360" }, robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+const ITEMS: AdminNavItem[] = [
+  { href: "/admin", label: "Visão geral", ready: true },
+  { href: "/admin/fontes", label: "Fontes e integrações", ready: true },
+  { href: "/admin/agentes", label: "Agentes e filas", ready: true },
+  { href: "/admin/usuarios", label: "Usuários e papéis", ready: true },
+  { href: "/admin/correcoes", label: "Correções", ready: true },
+  { href: "/admin/auditoria", label: "Auditoria", ready: true },
+  { href: "/admin/seguranca", label: "Segurança", ready: true },
+  { href: "/admin/representantes", label: "Representantes", ready: false },
+  { href: "/admin/documentos", label: "Documentos", ready: false },
+  { href: "/admin/moderacao", label: "Moderação", ready: false },
+  { href: "/admin/noticias", label: "Notícias", ready: false },
+  { href: "/admin/projetos", label: "Projetos", ready: false },
+  { href: "/admin/licitacoes", label: "Licitações e contratos", ready: false },
+  { href: "/admin/notificacoes", label: "Notificações", ready: false },
+  { href: "/admin/configuracoes", label: "Configurações", ready: false },
+  { href: "/admin/backup", label: "Backup", ready: false },
+];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const viewer = await requirePermission("admin.access", "/admin");
+  return (
+    <div className="container-page grid gap-6 py-6 lg:grid-cols-[220px_1fr]">
+      <aside aria-label="Menu do painel" className="lg:sticky lg:top-20 lg:self-start">
+        <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Painel · {viewer.user.name}</p>
+        <AdminNav items={ITEMS} />
+      </aside>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}

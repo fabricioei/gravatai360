@@ -1,0 +1,119 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source "../../../../packages/ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens de marca Gravataí360.
+ * Azul profundo #0B192C · Turquesa #24C6C8 · Turquesa escuro #008F91
+ * Fundo claro #F1F5F9 · Texto #0F172A · Texto secundário #64748B
+ * Cores semânticas (aumento/redução/atenção) são neutras em relação a partidos.
+ */
+:root {
+  --background: #f1f5f9;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --muted: #e9eef4;
+  --muted-foreground: #526075; /* #64748B ajustado para contraste AA sobre o fundo claro */
+  --border: #dbe3ec;
+  --primary: #0b192c;
+  --primary-foreground: #ffffff;
+  --accent: #24c6c8;
+  --accent-foreground: #0b192c;
+  --accent-strong: #007a7c; /* turquesa escuro com contraste AA para texto */
+  --ring: #008f91;
+  --info: #1d5fbf;
+  --success: #15803d;
+  --warning: #a16207;
+  --danger: #b42318;
+  --increase: #b45309; /* aumento de tributo/custo */
+  --decrease: #0f766e; /* redução */
+}
+
+.dark {
+  --background: #0b192c;
+  --foreground: #e8eef6;
+  --surface: #102238;
+  --muted: #172c46;
+  --muted-foreground: #a3b2c6;
+  --border: #213a59;
+  --primary: #e8eef6;
+  --primary-foreground: #0b192c;
+  --accent: #24c6c8;
+  --accent-foreground: #0b192c;
+  --accent-strong: #4fdbdd;
+  --ring: #24c6c8;
+  --info: #7cb0ff;
+  --success: #4ade80;
+  --warning: #facc15;
+  --danger: #f87171;
+  --increase: #fbbf24;
+  --decrease: #5eead4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-strong: var(--accent-strong);
+  --color-ring: var(--ring);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-increase: var(--increase);
+  --color-decrease: var(--decrease);
+  --color-brand-navy: #0b192c;
+  --color-brand-teal: #24c6c8;
+  --color-brand-teal-dark: #008f91;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    /* Escala de fonte ajustável pelo cidadão (100–150%), aplicada via data-font-scale. */
+    font-size: calc(100% * var(--font-scale, 1));
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  * {
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "@g360/config/tsconfig/library.json",
+  "compilerOptions": { "jsx": "react-jsx", "lib": ["ES2023", "DOM"], "types": [] },
+  "include": ["src"]
+}

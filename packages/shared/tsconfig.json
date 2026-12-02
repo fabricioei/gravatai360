@@ -1,0 +1,1 @@
+{ "extends": "@g360/config/tsconfig/library.json", "include": ["src"] }
