@@ -13,15 +13,13 @@ export function PageHeader({
 }) {
   return (
     <div className="border-b border-border bg-surface">
-      <div className="container-page py-8 sm:py-12">
-        {eyebrow && (
-          <p className="text-sm font-semibold uppercase tracking-wider text-accent-strong">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+      <div className="container-page pb-10 pt-10 sm:pb-14 sm:pt-16">
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1 className="mt-2 max-w-4xl text-[2rem] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-5xl">
+          {title}
+        </h1>
         {description && (
-          <div className="mt-3 max-w-3xl text-base text-muted-foreground sm:text-lg">
+          <div className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             {description}
           </div>
         )}

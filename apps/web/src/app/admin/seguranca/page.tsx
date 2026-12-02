@@ -12,7 +12,7 @@ export default async function SecurityAdmin() {
       <h1 className="text-2xl font-semibold tracking-tight">Eventos de segurança</h1>
       <p className="text-sm text-muted-foreground">IPs são armazenados apenas como hash.</p>
       <div
-        className="overflow-x-auto rounded-2xl border border-border bg-surface"
+        className="overflow-x-auto rounded-xl border border-border bg-surface"
         role="region"
         aria-label="Tabela com rolagem horizontal"
         tabIndex={0}

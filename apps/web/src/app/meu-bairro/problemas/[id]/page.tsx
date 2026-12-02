@@ -92,7 +92,7 @@ export default async function ReportPage({
           <img
             src={`/api/fotos/${r.photoKey}`}
             alt={`Foto enviada pelo morador: ${REPORT_CATEGORY[r.category]}`}
-            className="max-h-[480px] w-full rounded-2xl border border-border object-contain"
+            className="max-h-[480px] w-full rounded-xl border border-border object-contain"
           />
         )}
         <section className="space-y-1">

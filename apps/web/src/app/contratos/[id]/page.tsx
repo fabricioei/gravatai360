@@ -35,7 +35,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       <PageHeader eyebrow="Contrato" title={`Contrato ${c.number}`} description={c.object} />
       <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <dl className="grid gap-4 rounded-2xl border border-border p-4 sm:grid-cols-2">
+          <dl className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2">
             <Field label="Valor global">{formatBRL(c.globalValue ?? c.value)}</Field>
             {c.initialValue !== null && (
               <Field label="Valor inicial">{formatBRL(c.initialValue)}</Field>

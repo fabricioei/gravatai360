@@ -86,7 +86,7 @@ export function AdminImportForm() {
           <Issues issues={state.issues} title="O arquivo tem problemas" />
         )}
         {state?.kind === "result" && (
-          <div className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+          <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-semibold">
                 {state.result.dryRun ? "Resultado da simulação" : "Importação aplicada"}
@@ -163,7 +163,7 @@ export function AdminImportForm() {
 
 function Issues({ issues, title }: { issues: { path: string; message: string }[]; title: string }) {
   return (
-    <div className="rounded-2xl border border-danger/40 bg-danger/5 p-4 text-sm">
+    <div className="rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm">
       <p className="font-semibold text-danger">{title}</p>
       <ul className="mt-2 space-y-1">
         {issues.map((i, n) => (

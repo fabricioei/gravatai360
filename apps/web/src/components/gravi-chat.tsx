@@ -49,7 +49,7 @@ export function GraviChat({ defaultQuestion = "" }: { defaultQuestion?: string }
         {o && !("message" in o) && (
           <section
             aria-labelledby="resposta"
-            className="space-y-4 rounded-2xl border border-border bg-surface p-5"
+            className="space-y-4 rounded-xl border border-border bg-surface p-5"
           >
             <h2 id="resposta" className="text-lg font-semibold">
               Resposta

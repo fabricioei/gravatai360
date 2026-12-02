@@ -50,7 +50,7 @@ export default async function SearchPage({
                 <Sparkles className="size-4" aria-hidden="true" /> Perguntar ao Gravi
               </Link>
             )}
-            <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
               {hits.map((h) => (
                 <li key={`${h.kind}:${h.id}`} className="space-y-1 p-4">
                   <div className="flex flex-wrap items-center gap-2">

@@ -28,10 +28,12 @@ export interface FeedItemView {
 export function FeedList({ items }: { items: FeedItemView[] }) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
-        <Inbox className="size-8 text-muted-foreground" aria-hidden="true" />
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface px-6 py-14 text-center">
+        <span className="mb-1 inline-flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <Inbox className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
         <p className="font-medium">Nenhum acontecimento publicado ainda</p>
-        <p className="max-w-md text-sm text-muted-foreground">
+        <p className="max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
           O feed exibirá leis, votações, licitações e obras assim que as primeiras integrações
           oficiais forem validadas. Nada aqui é simulado.
         </p>
@@ -46,7 +48,7 @@ export function FeedList({ items }: { items: FeedItemView[] }) {
             className="absolute -left-[1.6rem] top-2 size-2.5 rounded-full bg-accent ring-4 ring-background"
             aria-hidden="true"
           />
-          <article className="rounded-2xl border border-border bg-surface p-4">
+          <article className="rounded-xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Badge tone="accent">{FEED_TYPE_LABEL[item.type] ?? item.type}</Badge>
               <time dateTime={item.occurredAt.toISOString()}>{formatDate(item.occurredAt)}</time>

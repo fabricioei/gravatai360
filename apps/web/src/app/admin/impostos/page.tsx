@@ -31,13 +31,13 @@ export default async function AdminTaxPage() {
           arquiva a anterior do mesmo exercício. O formato está em docs/IMPOSTOS.md.
         </p>
       </div>
-      <section className="rounded-2xl border border-border bg-surface p-4">
+      <section className="rounded-xl border border-border bg-surface p-4">
         <TaxRuleForm action={importTaxRule} />
       </section>
       {rules.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma regra cadastrada.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
           {rules.map((r) => {
             const p = r.parameters as unknown as IptuRule;
             const label = `${r.fiscalYear} v${r.version}`;

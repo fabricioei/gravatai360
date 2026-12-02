@@ -30,7 +30,7 @@ export default async function ConsultationsAdmin() {
         {rows.length === 0 && <p className="text-muted-foreground">Nenhuma consulta criada.</p>}
         <ul className="space-y-2">
           {rows.map((c) => (
-            <li key={c.id} className="rounded-2xl border border-border bg-surface p-3 text-sm">
+            <li key={c.id} className="rounded-xl border border-border bg-surface p-3 text-sm">
               <Link
                 href={`/consultas/${c.id}`}
                 className="font-medium underline-offset-2 hover:underline"

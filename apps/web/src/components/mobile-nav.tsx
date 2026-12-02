@@ -10,7 +10,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Navegação principal (celular)"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-5">
         {MOBILE_NAV.map(({ href, label, icon: Icon }) => {
@@ -21,11 +21,12 @@ export function MobileNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground",
-                  active && "text-accent-strong",
+                  "relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium text-muted-foreground transition-colors",
+                  "before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-full before:bg-transparent",
+                  active && "text-foreground before:bg-accent",
                 )}
               >
-                <Icon className="size-6" aria-hidden="true" />
+                <Icon className="size-[1.35rem]" strokeWidth={1.75} aria-hidden="true" />
                 {label}
               </Link>
             </li>

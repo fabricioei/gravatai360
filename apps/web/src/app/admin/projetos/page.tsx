@@ -76,7 +76,7 @@ export default async function AdminProjectsPage({
           Nenhum projeto {filter || q ? "com esses filtros" : "importado"}.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
           {projects.map((p) => (
             <li key={p.id} className="space-y-2 p-4">
               <div className="flex flex-wrap items-center gap-2">

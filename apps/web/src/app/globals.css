@@ -12,12 +12,12 @@
  * Cores semânticas (aumento/redução/atenção) são neutras em relação a partidos.
  */
 :root {
-  --background: #f1f5f9;
-  --foreground: #0f172a;
+  --background: #f8fafc;
+  --foreground: #0b192c;
   --surface: #ffffff;
-  --muted: #e9eef4;
-  --muted-foreground: #526075; /* #64748B ajustado para contraste AA sobre o fundo claro */
-  --border: #dbe3ec;
+  --muted: #f1f4f8;
+  --muted-foreground: #4f5d72; /* contraste AA sobre fundo e superfície */
+  --border: #e2e8f0;
   --primary: #0b192c;
   --primary-foreground: #ffffff;
   --accent: #24c6c8;
@@ -35,10 +35,10 @@
 .dark {
   --background: #0b192c;
   --foreground: #e8eef6;
-  --surface: #102238;
-  --muted: #172c46;
+  --surface: #0f2034;
+  --muted: #152a43;
   --muted-foreground: #a3b2c6;
-  --border: #213a59;
+  --border: #1e3550;
   --primary: #e8eef6;
   --primary-foreground: #0b192c;
   --accent: #24c6c8;
@@ -89,6 +89,15 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
   }
   * {
     @apply border-border;
@@ -116,4 +125,12 @@
   @media (width >= 40rem) {
     padding-inline: 1.5rem;
   }
+}
+
+/* Rótulo curto acima de títulos de seção (sóbrio: sem caixa alta gritante). */
+@utility eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--accent-strong);
 }
