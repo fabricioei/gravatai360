@@ -41,7 +41,7 @@ export default async function AgentsPage() {
         </p>
       </div>
       <div
-        className="overflow-x-auto rounded-2xl border border-border bg-surface"
+        className="overflow-x-auto rounded-xl border border-border bg-surface"
         role="region"
         aria-label="Tabela com rolagem horizontal"
         tabIndex={0}

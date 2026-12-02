@@ -17,7 +17,7 @@ export default async function CorrectionsAdmin() {
       {items.length === 0 && <p className="text-muted-foreground">Nenhum pedido recebido.</p>}
       <ul className="space-y-3">
         {items.map((c) => (
-          <li key={c.id} className="rounded-2xl border border-border bg-surface p-4">
+          <li key={c.id} className="rounded-xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Badge tone={c.status === "PENDING" ? "warning" : "neutral"}>{c.status}</Badge>
               <time dateTime={c.createdAt.toISOString()}>{formatDateTime(c.createdAt)}</time>

@@ -62,7 +62,7 @@ export default async function IptuPage() {
                 )
               </h2>
               <div
-                className="overflow-x-auto rounded-2xl border border-border"
+                className="overflow-x-auto rounded-xl border border-border"
                 role="region"
                 aria-label="Tabela de alíquotas"
                 tabIndex={0}
@@ -114,7 +114,7 @@ export default async function IptuPage() {
                 Planta de valores ({published.rule.zones.length} zonas)
               </h2>
               <div
-                className="max-h-[60vh] overflow-auto rounded-2xl border border-border"
+                className="max-h-[60vh] overflow-auto rounded-xl border border-border"
                 role="region"
                 aria-label="Tabela da planta de valores"
                 tabIndex={0}

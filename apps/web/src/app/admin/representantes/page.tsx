@@ -58,7 +58,7 @@ export default async function AdminRepresentativesPage({
           importação manual, a partir das páginas oficiais da Câmara e da Prefeitura.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
           {reps.map((r) => {
             const t = r.terms[0];
             return (

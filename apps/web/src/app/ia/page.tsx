@@ -30,10 +30,7 @@ export default async function GraviPage({
       <div className="container-page grid gap-10 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
           {!enabled ? (
-            <div
-              role="status"
-              className="space-y-2 rounded-2xl border border-border bg-surface p-5"
-            >
+            <div role="status" className="space-y-2 rounded-xl border border-border bg-surface p-5">
               <p className="font-medium">O Gravi ainda está desligado.</p>
               <p className="text-sm text-muted-foreground">
                 Ele será ligado quando a equipe configurar o serviço de IA. Enquanto isso, a{" "}

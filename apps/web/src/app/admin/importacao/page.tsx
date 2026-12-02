@@ -43,7 +43,7 @@ export default async function ImportPage() {
         {recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma importação aplicada ainda.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border bg-surface text-sm">
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
             {recent.map((r) => {
               const after = r.after as { source?: { description?: string; url?: string } } | null;
               return (

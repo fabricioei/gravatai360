@@ -152,7 +152,7 @@ export default async function AdminRepresentativePage({
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">Sem alterações registradas no painel.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border bg-surface text-sm">
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
             {history.map((h) => (
               <li key={h.id} className="p-3">
                 <code className="text-xs">{h.action}</code> · {h.actor?.name ?? "sistema"} ·{" "}

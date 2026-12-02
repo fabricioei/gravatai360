@@ -24,7 +24,7 @@ export function AttentionFlags({
     );
   }
   return (
-    <section aria-labelledby="atencao" className="space-y-2 rounded-2xl border border-border p-4">
+    <section aria-labelledby="atencao" className="space-y-2 rounded-xl border border-border p-4">
       <h2 id="atencao" className="font-semibold">
         Indicadores de atenção
       </h2>

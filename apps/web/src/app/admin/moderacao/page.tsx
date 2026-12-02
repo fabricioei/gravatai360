@@ -99,7 +99,7 @@ export default async function ModerationAdmin() {
               comment: "Comentário",
             };
             return (
-              <li key={it.id} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+              <li key={it.id} className="space-y-3 rounded-xl border border-border bg-surface p-4">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <Badge tone="info">{KIND[it.targetType] ?? it.targetType}</Badge>
                   <time dateTime={it.createdAt.toISOString()}>{formatDateTime(it.createdAt)}</time>
@@ -212,7 +212,7 @@ export default async function ModerationAdmin() {
         )}
         <ul className="space-y-4">
           {inProgress.map((q) => (
-            <li key={q.id} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+            <li key={q.id} className="space-y-3 rounded-xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <Badge>{QUESTION_STATUS[q.status]}</Badge>
                 <span>{q.protocol}</span>
@@ -284,7 +284,7 @@ export default async function ModerationAdmin() {
           {openReports.map((r) => {
             const label = `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
             return (
-              <li key={r.id} className="space-y-2 rounded-2xl border border-border bg-surface p-4">
+              <li key={r.id} className="space-y-2 rounded-xl border border-border bg-surface p-4">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <Badge>{REPORT_STATUS[r.status]}</Badge>
                   <span>{r._count.supports} apoios</span>
@@ -345,7 +345,7 @@ export default async function ModerationAdmin() {
           {published.map((i) => (
             <li
               key={i.id}
-              className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
+              className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface p-4"
             >
               <div>
                 <Link
