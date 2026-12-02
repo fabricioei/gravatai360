@@ -43,3 +43,16 @@ permissão de gerenciar papéis embora a interface oferecesse a ação.
 - `docker compose config` (dev/prod) e `caddy validate` válidos.
 
 Não executado aqui: `docker build` das imagens (sem acesso a apt/npm dentro do build neste ambiente) — coberto pelo CI.
+
+## Fase 2 (02/12/2026)
+
+- Unitários/integração: 59 aprovados (shared 17, database 12, collectors 11, worker 8, web 11).
+- E2E: 104 aprovados, 6 ignorados por decisão. Novos cenários:
+  - páginas legislativas com dados fictícios carregados só no banco `_test`;
+  - estado vazio;
+  - axe e rolagem horizontal;
+  - acompanhar;
+  - importação simulada e aplicada;
+  - publicação auditada;
+  - arquivo inválido recusado.
+- Corrigido durante os testes: seletor ambíguo no teste de perfil.

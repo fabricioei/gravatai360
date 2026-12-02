@@ -1,26 +1,64 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Badge, Card, CardContent } from "@g360/ui";
+import { OFFICE_LABEL } from "@g360/shared";
+import { PageHeader } from "@/components/page-header";
+import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
+import { listActiveByOffice } from "@/lib/legislative";
 
 export const metadata: Metadata = {
   title: "Prefeito",
   description:
-    "Mandato, compromissos, decretos, leis sancionadas, vetos e obras — com fonte e evidência para cada item.",
+    "Prefeito(a) e vice em exercício em Gravataí, com mandato, partido e canais oficiais.",
 };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
+export default async function MayorPage() {
+  const reps = await listActiveByOffice(["MAYOR", "VICE_MAYOR"]).catch(() => []);
+  const ordered = [...reps].sort((a, b) =>
+    a.term.office === b.term.office ? 0 : a.term.office === "MAYOR" ? -1 : 1,
+  );
   return (
-    <ComingSoon
-      eyebrow="Política"
-      title="Prefeito"
-      description="Mandato, compromissos, decretos, leis sancionadas, vetos e obras — com fonte e evidência para cada item."
-      phase={2}
-      planned={[
-        "Fotografia oficial, partido, período do mandato e vice",
-        "Compromissos com fonte, prazo, custo e situação documentada",
-        "Leis sancionadas, vetos e decretos",
-        "Linha do tempo completa do mandato",
-      ]}
-      dependsOn={["Diário Oficial do Município", "Portal da Prefeitura de Gravataí"]}
-    />
+    <>
+      <PageHeader
+        eyebrow="Política"
+        title="Prefeito"
+        description="Quem governa a cidade agora, por qual partido e até quando. Compromissos, decretos e leis sancionadas serão ligados a este perfil, sempre com o documento oficial."
+      />
+      <div className="container-page space-y-6 py-8">
+        {ordered.length === 0 ? (
+          <AwaitingData
+            what="dados do Executivo"
+            source="Prefeitura e Diário Oficial de Gravataí"
+          />
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2">
+            {ordered.map((r) => (
+              <li key={r.id}>
+                <Card className="h-full">
+                  <CardContent className="flex h-full flex-col gap-4 p-6 sm:flex-row sm:items-center">
+                    <RepresentativeAvatar name={r.ballotName} photoUrl={r.photoUrl} size="lg" />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Badge tone="accent">{OFFICE_LABEL[r.term.office]}</Badge>
+                      <h2 className="text-xl font-semibold">{r.ballotName}</h2>
+                      <p className="text-sm text-muted-foreground">
+                        <TermLine term={r.term} />
+                      </p>
+                      <Link
+                        href={`/representantes/${r.slug}`}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:underline"
+                      >
+                        Ver perfil completo <ArrowRight className="size-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }

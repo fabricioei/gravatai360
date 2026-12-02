@@ -84,4 +84,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -f apps/web/Dockerfile -t gravatai360-web:ci .
       - run: docker build -f apps/worker/Dockerfile -t gravatai360-worker:ci .
+      - name: Worker roda pnpm como usuário sem privilégios (CLIs usados no VPS)
+        run: |
+          docker run --rm --network none gravatai360-worker:ci pnpm --version
+          printf '"ANO_ELEICAO";"SG_UF"\n' > /tmp/cab.csv
+          set +e
+          docker run --rm --network none -v /tmp/cab.csv:/dados/c.csv:ro gravatai360-worker:ci \
+            pnpm -s tse:candidatos /dados/c.csv --fonte https://example.org/x 2> /tmp/err.txt
+          code=$?
+          set -e
+          cat /tmp/err.txt
+          test "$code" = "1" && grep -q "Colunas ausentes" /tmp/err.txt
       - run: docker build -t gravatai360-postgres:ci infra/postgres

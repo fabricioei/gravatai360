@@ -6,11 +6,13 @@ import { ROLE_LABELS, hasPermission, isRole } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { SignOutButton } from "@/components/mfa-setup";
 import { requireUser } from "@/lib/authz";
+import { listFollows } from "@/lib/legislative";
 
 export const metadata: Metadata = { title: "Meu perfil", robots: { index: false } };
 
 export default async function ProfilePage() {
   const viewer = await requireUser("/perfil");
+  const follows = await listFollows(viewer.user.id);
   return (
     <>
       <PageHeader
@@ -56,10 +58,27 @@ export default async function ProfilePage() {
               Representantes, projetos, bairros e ideias que você acompanha.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Disponível na Fase 2 (acompanhar representantes) e Fase 5 (notificações). Exportação e
-              exclusão de dados da conta estarão disponíveis antes do lançamento público.
+          <CardContent className="space-y-3">
+            {follows.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Você ainda não acompanha nada. Use o botão “Acompanhar” no perfil de um vereador ou
+                na página de um projeto.
+              </p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {follows.map((f) => (
+                  <li key={f.href}>
+                    <Link href={f.href} className="text-accent-strong underline">
+                      {f.label}
+                    </Link>{" "}
+                    <span className="text-muted-foreground">· {f.kind}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Os avisos por e-mail e no aplicativo chegam na Fase 5. Exportação e exclusão de dados
+              da conta estarão disponíveis antes do lançamento público.
             </p>
           </CardContent>
         </Card>

@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "grant-role": "tsx scripts/grant-role.ts"
+    "grant-role": "tsx scripts/grant-role.ts",
+    "e2e:fixture": "tsx scripts/e2e-legislative-fixture.ts"
   },
   "dependencies": {
     "@g360/shared": "workspace:*",

@@ -1,0 +1,183 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { signUp, signUpAdminWithMfa, sql, uniqueEmail } from "./helpers";
+
+// Dados fictícios carregados pela fixture (e2e/global-setup.ts) apenas no banco de testes.
+
+test.describe("páginas legislativas públicas", () => {
+  test("lista de vereadores com busca e filtro por partido", async ({ page }) => {
+    await page.goto("/vereadores");
+    await expect(page.getByText("2 de 2 vereadores em exercício")).toBeVisible();
+    await page.getByLabel("Partido").selectOption("PFB");
+    await page.getByRole("button", { name: "Filtrar" }).click();
+    await expect(page).toHaveURL(/partido=PFB/);
+    await expect(page.getByText("1 de 2 vereadores em exercício")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Vereador Teste Beta/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Vereadora Teste Alfa/ })).toHaveCount(0);
+  });
+
+  test("perfil mostra mandato, contato verificado, presença e votos com fonte", async ({
+    page,
+  }) => {
+    await page.goto("/vereadores");
+    await page.getByRole("link", { name: /Vereadora Teste Alfa/ }).click();
+    await expect(page).toHaveURL(/\/representantes\/vereadora-teste-alfa$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Vereadora Teste Alfa" }),
+    ).toBeVisible();
+    await expect(page.getByText("alfa@example.org")).toBeVisible();
+    await expect(page.getByText(/Verificado em 30 de novembro de 2026/)).toBeVisible();
+    await expect(page.getByText("100%")).toBeVisible(); // presença em 1 de 1 sessão
+    const votes = page.locator("#votos");
+    await expect(votes.getByRole("link", { name: "PL 10/2026" })).toBeVisible();
+    await expect(votes.getByText("Favorável", { exact: true })).toBeVisible();
+    // Datas sem hora não "voltam" um dia no fuso de Brasília
+    await expect(votes.getByText(/10 de março de 2026/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /registro oficial/ }).first()).toHaveAttribute(
+      "href",
+      "https://example.org/e2e",
+    );
+  });
+
+  test("projeto mostra votação nominal, autoria e documentos", async ({ page }) => {
+    await page.goto("/projetos-de-lei?q=ilumina%C3%A7%C3%A3o");
+    await expect(page.getByText("1 projeto")).toBeVisible();
+    await page.getByRole("link", { name: /PL 10\/2026/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "PL 10/2026" })).toBeVisible();
+    await expect(page.getByText("Favorável: 1 · Contrário: 1 · Resultado: Aprovado")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Vereador Teste Beta" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Texto do projeto" })).toBeVisible();
+  });
+
+  test("prefeito sem dados publicados mostra estado vazio honesto", async ({ page }) => {
+    await page.goto("/prefeito");
+    await expect(
+      page.getByRole("heading", { name: /Ainda não há dados do Executivo/ }),
+    ).toBeVisible();
+  });
+
+  test("sem violações de acessibilidade e sem rolagem horizontal", async ({ page }) => {
+    for (const path of [
+      "/vereadores",
+      "/representantes/vereadora-teste-alfa",
+      "/projetos-de-lei",
+      "/prefeito",
+    ]) {
+      await page.goto(path);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(
+        results.violations,
+        `${path}: ${results.violations.map((v) => v.id).join(", ")}`,
+      ).toEqual([]);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(overflow, path).toBe(false);
+    }
+  });
+
+  test("sitemap inclui perfis e projetos publicados", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    expect(xml).toContain("/representantes/vereadora-teste-alfa");
+    expect(xml).toMatch(/\/projetos-de-lei\/c[a-z0-9]+/);
+  });
+});
+
+test("cidadão acompanha e deixa de acompanhar um vereador", async ({ page }) => {
+  await page.goto("/representantes/vereador-teste-beta");
+  await page.getByRole("button", { name: /Acompanhar/ }).click();
+  await expect(page).toHaveURL(/\/entrar\?retorno=%2Frepresentantes%2Fvereador-teste-beta/);
+
+  await signUp(page, "Carla Cidadã", uniqueEmail("segue"));
+  await page.goto("/representantes/vereador-teste-beta");
+  await page.getByRole("button", { name: /^Acompanhar/ }).click();
+  await expect(page.getByRole("button", { name: /Deixar de acompanhar/ })).toBeVisible();
+  await page.goto("/perfil");
+  await expect(page.getByRole("link", { name: "Vereador Teste Beta" })).toBeVisible();
+  await page.goto("/representantes/vereador-teste-beta");
+  await page.getByRole("button", { name: /Deixar de acompanhar/ }).click();
+  await expect(page.getByRole("button", { name: /^Acompanhar/ })).toBeVisible();
+});
+
+test("editor importa arquivo (simulação, aplicação) e publica projeto com auditoria", async ({
+  page,
+  context,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 640,
+    "fluxo administrativo validado em telas ≥ 640px",
+  );
+  await signUpAdminWithMfa(page, context);
+  const id = `e2e-admin-${Date.now()}`;
+  const file = {
+    format: "g360.legislativo/v1",
+    source: {
+      description: `Lote E2E ${id}`,
+      url: "https://example.org/e2e",
+      retrievedAt: "2026-12-01",
+    },
+    projects: [
+      {
+        externalId: id,
+        kind: "PR",
+        number: Number(String(Date.now()).slice(-6)),
+        year: 2026,
+        summary: `Resolução fictícia ${id}`,
+        stage: "FILED",
+        sourceUrl: "https://example.org/e2e",
+        authors: [{ name: "Mesa Diretora" }],
+      },
+    ],
+  };
+
+  await page.goto("/admin/importacao");
+  const apply = page.getByRole("button", { name: "2. Aplicar importação" });
+  await page.getByLabel(/Arquivo JSON/).setInputFiles({
+    name: "lote.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(apply).toBeDisabled();
+  await page.getByRole("button", { name: "1. Simular" }).click();
+  await expect(page.getByText("Resultado da simulação")).toBeVisible();
+  expect(
+    await sql(`SELECT 1 FROM legislative_projects WHERE "externalId" = $1`, [id]),
+  ).toHaveLength(0);
+  await apply.click();
+  await expect(page.getByText("Gravado e auditado")).toBeVisible();
+
+  // Não aparece no site antes de publicar
+  const [row] = await sql<{ id: string }>(
+    `SELECT id FROM legislative_projects WHERE "externalId" = $1 AND status = 'AWAITING_REVIEW'`,
+    [id],
+  );
+  expect(row).toBeTruthy();
+  expect((await page.request.get(`/projetos-de-lei/${row!.id}`)).status()).toBe(404);
+
+  await page.goto("/admin/projetos?status=AWAITING_REVIEW");
+  await page
+    .getByRole("button", { name: new RegExp(`Publicar.*PR .*/2026`) })
+    .first()
+    .click();
+  await expect(page.getByText(`Resolução fictícia ${id}`)).toHaveCount(0); // saiu do filtro
+  expect((await page.request.get(`/projetos-de-lei/${row!.id}`)).status()).toBe(200);
+  const audit = await sql(
+    `SELECT 1 FROM audit_logs WHERE action = 'project.status.published' AND "entityId" = $1`,
+    [row!.id],
+  );
+  expect(audit).toHaveLength(1);
+
+  // Arquivo inválido é recusado com explicação
+  await page.goto("/admin/importacao");
+  await page.getByLabel(/Arquivo JSON/).setInputFiles({
+    name: "ruim.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ ...file, source: { ...file.source, url: "http://inseguro" } }),
+    ),
+  });
+  await page.getByRole("button", { name: "1. Simular" }).click();
+  await expect(page.getByText("O arquivo tem problemas")).toBeVisible();
+});

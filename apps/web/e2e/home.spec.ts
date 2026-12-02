@@ -95,6 +95,7 @@ test.describe("navegação", () => {
       "/politica",
       "/prefeito",
       "/vereadores",
+      "/projetos-de-lei",
       "/impostos",
       "/impostos/simulador",
       "/transparencia",

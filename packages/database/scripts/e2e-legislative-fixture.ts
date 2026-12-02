@@ -1,0 +1,135 @@
+/**
+ * Dados FICTÍCIOS para os testes E2E das páginas legislativas.
+ * Só roda contra um banco cujo nome termina em "_test" — nunca em desenvolvimento ou produção.
+ * Passa pelo mesmo motor da importação manual e depois publica, como faria um editor.
+ */
+import { parseLegislativeImport } from "@g360/shared";
+import { createPrismaClient } from "../src/client";
+import { runLegislativeImport } from "../src/legislative-import";
+
+const url = process.env.DATABASE_URL ?? "";
+const dbName = new URL(url).pathname.replace(/^\//, "");
+if (!dbName.endsWith("_test")) {
+  console.error(`Recusado: "${dbName}" não é um banco de testes (_test).`);
+  process.exit(1);
+}
+
+const prisma = createPrismaClient(url);
+const SRC = "https://example.org/e2e";
+const m = await prisma.municipality.findUniqueOrThrow({ where: { slug: "gravatai" } });
+
+// Estado limpo
+await prisma.follow.deleteMany({ where: { targetType: { in: ["REPRESENTATIVE", "BILL"] } } });
+await prisma.legislativeVote.deleteMany({ where: { project: { municipalityId: m.id } } });
+await prisma.legislativeProject.deleteMany({ where: { municipalityId: m.id } });
+await prisma.legislativeSession.deleteMany({ where: { municipalityId: m.id } });
+await prisma.representative.deleteMany({ where: { municipalityId: m.id } });
+
+const parsed = parseLegislativeImport({
+  format: "g360.legislativo/v1",
+  source: { description: "Fixture E2E (fictícia)", url: SRC, retrievedAt: "2026-12-01" },
+  parties: [
+    { acronym: "PFA", name: "Partido Fictício A" },
+    { acronym: "PFB", name: "Partido Fictício B" },
+  ],
+  representatives: [
+    {
+      slug: "vereadora-teste-alfa",
+      fullName: "Alfa da Silva Teste",
+      ballotName: "Vereadora Teste Alfa",
+      terms: [
+        {
+          office: "COUNCILOR",
+          party: "PFA",
+          startDate: "2025-01-01",
+          endDate: "2028-12-31",
+          isActive: true,
+          sourceUrl: SRC,
+        },
+      ],
+      contacts: [
+        { channel: "EMAIL", value: "alfa@example.org", sourceUrl: SRC, verifiedAt: "2026-11-30" },
+      ],
+    },
+    {
+      slug: "vereador-teste-beta",
+      fullName: "Beta Souza Teste",
+      ballotName: "Vereador Teste Beta",
+      terms: [
+        {
+          office: "COUNCILOR",
+          party: "PFB",
+          startDate: "2025-01-01",
+          endDate: "2028-12-31",
+          isActive: true,
+          sourceUrl: SRC,
+        },
+      ],
+    },
+  ],
+  projects: [
+    {
+      externalId: "e2e-pl-10-2026",
+      kind: "PL",
+      number: 10,
+      year: 2026,
+      summary: "Projeto fictício de teste sobre iluminação de praças",
+      stage: "APPROVED",
+      topics: ["Iluminação"],
+      sourceUrl: SRC,
+      authors: [{ name: "Vereadora Teste Alfa", representative: "vereadora-teste-alfa" }],
+      documents: [{ kind: "texto original", title: "Texto do projeto", url: `${SRC}/pl10.pdf` }],
+    },
+  ],
+  sessions: [
+    {
+      externalId: "e2e-s-1",
+      kind: "Ordinária",
+      number: "1",
+      date: "2026-03-10",
+      sourceUrl: SRC,
+      attendance: [
+        { representative: "vereadora-teste-alfa", present: true },
+        { representative: "vereador-teste-beta", present: true },
+      ],
+    },
+  ],
+  votes: [
+    {
+      project: "e2e-pl-10-2026",
+      session: "e2e-s-1",
+      representative: "vereadora-teste-alfa",
+      choice: "YES",
+      result: "Aprovado",
+      votedAt: "2026-03-10",
+      sourceUrl: SRC,
+    },
+    {
+      project: "e2e-pl-10-2026",
+      session: "e2e-s-1",
+      representative: "vereador-teste-beta",
+      choice: "NO",
+      result: "Aprovado",
+      votedAt: "2026-03-10",
+      sourceUrl: SRC,
+    },
+  ],
+});
+if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
+const r = await runLegislativeImport(prisma, {
+  municipalityId: m.id,
+  data: parsed.data,
+  dryRun: false,
+  actorId: null,
+});
+if (!r.ok) throw new Error(JSON.stringify(r.issues));
+await prisma.representative.updateMany({
+  where: { municipalityId: m.id },
+  data: { status: "PUBLISHED" },
+});
+await prisma.legislativeProject.updateMany({
+  where: { municipalityId: m.id },
+  data: { status: "PUBLISHED" },
+});
+console.warn("Fixture legislativa E2E aplicada e publicada.");
+await prisma.$disconnect();

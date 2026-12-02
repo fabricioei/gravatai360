@@ -2,8 +2,9 @@
 # Worker permanente (BullMQ) e tarefa de migração do banco. Construir a partir da raiz:
 #   docker build -f apps/worker/Dockerfile -t gravatai360-worker .
 FROM node:22-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+# COREPACK_HOME fixo e legível: o usuário "app" (sem home) usa o pnpm já baixado, sem acessar a rede.
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_HOME=/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate && chmod -R a+rX /corepack
 WORKDIR /repo
 
 FROM base AS build

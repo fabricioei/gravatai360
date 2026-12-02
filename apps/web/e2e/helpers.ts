@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import pg from "pg";
-import type { Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 export const DB =
   process.env.TEST_DATABASE_URL ??
@@ -48,4 +48,33 @@ export function totp(secretBase32: string, now = Date.now()) {
   const o = h[h.length - 1]! & 0xf;
   const code = ((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
   return code;
+}
+
+/** Cria conta, concede ADMIN no banco de testes, ativa MFA e faz novo login com 2º fator. */
+export async function signUpAdminWithMfa(page: Page, context: BrowserContext, name = "Ana Admin") {
+  const email = uniqueEmail("admin");
+  await signUp(page, name, email);
+  await sql(
+    `INSERT INTO user_roles ("userId","roleKey") SELECT id, 'ADMIN' FROM users WHERE email = $1`,
+    [email],
+  );
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/perfil\/seguranca\?mfa=obrigatorio/);
+  await page.getByLabel("Confirme sua senha para ativar").fill("senha-segura-123");
+  await page.getByRole("button", { name: "Ativar verificação em duas etapas" }).click();
+  const secret = (await page.locator("code").first().textContent())!.trim();
+  await page.getByLabel("Código de 6 dígitos").fill(totp(secret));
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Verificação em duas etapas ativa")).toBeVisible();
+
+  await context.clearCookies();
+  await page.goto("/entrar?retorno=/admin");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("senha-segura-123");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.waitForURL(/\/entrar\/verificacao/);
+  await page.getByLabel("Código de verificação").fill(totp(secret));
+  await page.getByRole("button", { name: "Verificar" }).click();
+  await page.waitForURL(/\/admin$/);
+  return { email, secret };
 }

@@ -1,0 +1,277 @@
+import "server-only";
+import { cache } from "react";
+import { prisma, type Prisma } from "@g360/database";
+import { getMunicipality } from "./data";
+
+/**
+ * Leitura pública de representantes e do processo legislativo.
+ * Só aparece o que foi revisado e publicado; votos só aparecem quando o
+ * representante E o projeto estão publicados. Dados DEMO nunca aparecem em produção.
+ */
+const notDemo: { origin?: { not: "DEMO" } } =
+  process.env.NODE_ENV === "production" ? { origin: { not: "DEMO" } } : {};
+
+const publishedRep = { status: "PUBLISHED" as const, ...notDemo };
+const publishedProject = { status: "PUBLISHED" as const, ...notDemo };
+
+export type OfficeKey = "MAYOR" | "VICE_MAYOR" | "COUNCILOR";
+
+export const listActiveByOffice = cache(async (offices: OfficeKey[]) => {
+  const m = await getMunicipality();
+  if (!m) return [];
+  const reps = await prisma.representative.findMany({
+    where: {
+      municipalityId: m.id,
+      ...publishedRep,
+      terms: { some: { office: { in: offices }, isActive: true } },
+    },
+    include: {
+      terms: {
+        where: { office: { in: offices }, isActive: true },
+        include: { party: true },
+        orderBy: { startDate: "desc" },
+        take: 1,
+      },
+    },
+    orderBy: { ballotName: "asc" },
+  });
+  return reps.map((r) => ({ ...r, term: r.terms[0]! }));
+});
+
+export const getRepresentativeProfile = cache(async (slug: string) => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const rep = await prisma.representative.findFirst({
+    where: { municipalityId: m.id, slug, ...publishedRep },
+    include: {
+      terms: { include: { party: true }, orderBy: { startDate: "desc" } },
+      contacts: { orderBy: [{ isInstitutional: "desc" }, { channel: "asc" }] },
+    },
+  });
+  if (!rep) return null;
+  const [votesByChoice, authored, attendance, lastVote] = await Promise.all([
+    prisma.legislativeVote.groupBy({
+      by: ["choice"],
+      where: { representativeId: rep.id, project: publishedProject },
+      _count: { _all: true },
+    }),
+    prisma.legislativeProject.count({
+      where: { ...publishedProject, authors: { some: { representativeId: rep.id } } },
+    }),
+    prisma.sessionAttendance.groupBy({
+      by: ["present"],
+      where: { representativeId: rep.id },
+      _count: { _all: true },
+    }),
+    prisma.legislativeVote.findFirst({
+      where: { representativeId: rep.id, project: publishedProject },
+      orderBy: { votedAt: "desc" },
+      select: { votedAt: true },
+    }),
+  ]);
+  const present = attendance.find((a) => a.present)?._count._all ?? 0;
+  const absent = attendance.find((a) => !a.present)?._count._all ?? 0;
+  return {
+    rep,
+    stats: {
+      votes: Object.fromEntries(votesByChoice.map((v) => [v.choice, v._count._all])) as Partial<
+        Record<string, number>
+      >,
+      totalVotes: votesByChoice.reduce((s, v) => s + v._count._all, 0),
+      authored,
+      sessions: present + absent,
+      present,
+      lastVoteAt: lastVote?.votedAt ?? null,
+    },
+  };
+});
+
+export async function listRepresentativeVotes(
+  representativeId: string,
+  filter: { choice?: string; topic?: string; page: number },
+) {
+  const where: Prisma.LegislativeVoteWhereInput = {
+    representativeId,
+    project: {
+      ...publishedProject,
+      ...(filter.topic ? { topics: { has: filter.topic } } : {}),
+    },
+    ...(filter.choice ? { choice: filter.choice as never } : {}),
+  };
+  const take = 25;
+  const [rows, total, topics] = await Promise.all([
+    prisma.legislativeVote.findMany({
+      where,
+      include: {
+        project: { select: { id: true, kind: true, number: true, year: true, summary: true } },
+      },
+      orderBy: { votedAt: "desc" },
+      skip: (filter.page - 1) * take,
+      take,
+    }),
+    prisma.legislativeVote.count({ where }),
+    prisma.legislativeProject.findMany({
+      where: { ...publishedProject, votes: { some: { representativeId } } },
+      select: { topics: true },
+    }),
+  ]);
+  return {
+    rows,
+    total,
+    pages: Math.max(1, Math.ceil(total / take)),
+    topics: [...new Set(topics.flatMap((t) => t.topics))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR"),
+    ),
+  };
+}
+
+export async function listAuthoredProjects(representativeId: string) {
+  return prisma.legislativeProject.findMany({
+    where: { ...publishedProject, authors: { some: { representativeId } } },
+    orderBy: [{ year: "desc" }, { number: "desc" }],
+    take: 20,
+    select: { id: true, kind: true, number: true, year: true, summary: true, stage: true },
+  });
+}
+
+export async function listProjects(filter: {
+  q?: string;
+  stage?: string;
+  year?: number;
+  topic?: string;
+  page: number;
+}) {
+  const m = await getMunicipality();
+  if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[], topics: [] as string[] };
+  const where: Prisma.LegislativeProjectWhereInput = {
+    municipalityId: m.id,
+    ...publishedProject,
+    ...(filter.stage ? { stage: filter.stage as never } : {}),
+    ...(filter.year ? { year: filter.year } : {}),
+    ...(filter.topic ? { topics: { has: filter.topic } } : {}),
+    ...(filter.q
+      ? {
+          OR: [
+            { summary: { contains: filter.q, mode: "insensitive" } },
+            { kind: { contains: filter.q, mode: "insensitive" } },
+            { authors: { some: { authorName: { contains: filter.q, mode: "insensitive" } } } },
+            ...(/^\d+$/.test(filter.q) ? [{ number: Number(filter.q) }] : []),
+          ],
+        }
+      : {}),
+  };
+  const take = 20;
+  const [rows, total, facets] = await Promise.all([
+    prisma.legislativeProject.findMany({
+      where,
+      include: { authors: { select: { authorName: true } } },
+      orderBy: [{ year: "desc" }, { number: "desc" }],
+      skip: (filter.page - 1) * take,
+      take,
+    }),
+    prisma.legislativeProject.count({ where }),
+    prisma.legislativeProject.findMany({
+      where: { municipalityId: m.id, ...publishedProject },
+      select: { year: true, topics: true },
+    }),
+  ]);
+  return {
+    rows,
+    total,
+    pages: Math.max(1, Math.ceil(total / take)),
+    years: [...new Set(facets.map((f) => f.year))].sort((a, b) => b - a),
+    topics: [...new Set(facets.flatMap((f) => f.topics))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR"),
+    ),
+  };
+}
+
+export const getProject = cache(async (id: string) => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  return prisma.legislativeProject.findFirst({
+    where: { id, municipalityId: m.id, ...publishedProject },
+    include: {
+      authors: { include: { representative: { select: { slug: true, status: true } } } },
+      documents: { orderBy: [{ date: "asc" }, { title: "asc" }] },
+      votes: {
+        where: { representative: publishedRep },
+        include: {
+          representative: { select: { slug: true, ballotName: true } },
+          session: { select: { kind: true, number: true, date: true } },
+        },
+        orderBy: [{ votedAt: "asc" }, { roundLabel: "asc" }],
+      },
+      law: { select: { kind: true, number: true, year: true, officialUrl: true, status: true } },
+    },
+  });
+});
+
+export async function isFollowing(
+  userId: string | undefined,
+  targetType: "REPRESENTATIVE" | "BILL",
+  targetId: string,
+) {
+  if (!userId) return false;
+  const row = await prisma.follow.findUnique({
+    where: { userId_targetType_targetId: { userId, targetType, targetId } },
+  });
+  return Boolean(row);
+}
+
+/** Slugs e ids publicados para o sitemap. */
+export async function listPublishedForSitemap() {
+  const m = await getMunicipality();
+  if (!m) return { reps: [], projects: [] };
+  const [reps, projects] = await Promise.all([
+    prisma.representative.findMany({
+      where: { municipalityId: m.id, ...publishedRep },
+      select: { slug: true, updatedAt: true },
+    }),
+    prisma.legislativeProject.findMany({
+      where: { municipalityId: m.id, ...publishedProject },
+      select: { id: true, updatedAt: true },
+    }),
+  ]);
+  return { reps, projects };
+}
+
+/** Itens acompanhados pelo usuário (apenas os ainda publicados). */
+export async function listFollows(userId: string) {
+  const rows = await prisma.follow.findMany({
+    where: { userId, targetType: { in: ["REPRESENTATIVE", "BILL"] } },
+    orderBy: { createdAt: "desc" },
+  });
+  const repIds = rows.filter((r) => r.targetType === "REPRESENTATIVE").map((r) => r.targetId);
+  const billIds = rows.filter((r) => r.targetType === "BILL").map((r) => r.targetId);
+  const [reps, bills] = await Promise.all([
+    prisma.representative.findMany({
+      where: { id: { in: repIds }, ...publishedRep },
+      select: { id: true, slug: true, ballotName: true },
+    }),
+    prisma.legislativeProject.findMany({
+      where: { id: { in: billIds }, ...publishedProject },
+      select: { id: true, kind: true, number: true, year: true },
+    }),
+  ]);
+  const repMap = new Map(reps.map((r) => [r.id, r]));
+  const billMap = new Map(bills.map((b) => [b.id, b]));
+  return rows.flatMap((f) => {
+    if (f.targetType === "REPRESENTATIVE") {
+      const r = repMap.get(f.targetId);
+      return r
+        ? [{ href: `/representantes/${r.slug}`, label: r.ballotName, kind: "Representante" }]
+        : [];
+    }
+    const b = billMap.get(f.targetId);
+    return b
+      ? [
+          {
+            href: `/projetos-de-lei/${b.id}`,
+            label: `${b.kind} ${b.number}/${b.year}`,
+            kind: "Projeto",
+          },
+        ]
+      : [];
+  });
+}

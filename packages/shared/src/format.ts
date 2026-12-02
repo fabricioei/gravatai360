@@ -36,6 +36,14 @@ export function formatDate(
   return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, ...opts }).format(new Date(date));
 }
 
+/** Datas sem hora (colunas DATE, gravadas à meia-noite UTC): formata em UTC para não mudar o dia. */
+export function formatDay(
+  date: Date | string,
+  opts: Intl.DateTimeFormatOptions = { dateStyle: "long" },
+): string {
+  return formatDate(date, { ...opts, timeZone: "UTC" });
+}
+
 export function formatDateTime(date: Date | string): string {
   return formatDate(date, { dateStyle: "short", timeStyle: "short" });
 }

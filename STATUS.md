@@ -1,4 +1,38 @@
-# Status — 02/12/2026 (fim da Fase 1)
+# Status — 02/12/2026 (Fase 2: representantes)
+
+## Fase 2 — concluído no código
+
+- Páginas públicas `/prefeito`, `/vereadores` (busca e filtro por partido), `/representantes/[slug]` (mandatos,
+  canais com data de verificação e fonte, presença, votos com filtros por voto e assunto, autoria) e
+  `/projetos-de-lei` + `/projetos-de-lei/[id]` (busca, filtros, votação nominal por turno, autoria, documentos).
+  Sem dados publicados, cada página mostra um estado vazio que explica o motivo.
+- Acompanhar representantes e projetos (cidadão logado), com lista em `/perfil`. Avisos chegam na Fase 5.
+- Importação manual auditável (`/admin/importacao`, formato `g360.legislativo/v1`, ver
+  [docs/IMPORTACAO.md](docs/IMPORTACAO.md)): simulação obrigatória, idempotente, tudo-ou-nada, fonte https em cada
+  item, arquivo guardado com hash, nada publicado automaticamente, alteração em item publicado volta para revisão.
+- Painel `/admin/representantes` (revisão com fontes, publicar/devolver/arquivar, remover contato, marcar fora do
+  exercício, histórico) e `/admin/projetos`. Todas as ações exigem MFA e ficam na auditoria.
+- Sonda de fontes (`pnpm probe` no worker): páginas, arquivos estruturados, indícios de API, robots.txt, código
+  IBGE e catálogo do TSE. Conversor do CSV de eleitos do TSE (`pnpm tse:candidatos`) com conferência de cabeçalho.
+- Sitemap com perfis e projetos publicados.
+
+## Fase 2 — testado neste ambiente
+
+- 59 testes unitários/integração (antes 46): motor de importação contra banco real (simulação sem gravar,
+  idempotência, volta para revisão, rollback em referência inválida), robots.txt, extração de links, sondagem com
+  respostas simuladas, conversor do TSE.
+- E2E: 104 aprovados e 6 ignorados por decisão (fluxos administrativos só em telas ≥ 640 px), incluindo listas,
+  perfil, projeto, estado vazio, axe WCAG 2.2 AA e rolagem horizontal nas novas páginas, acompanhar/deixar de
+  acompanhar e importação → publicação com auditoria.
+
+## Fase 2 — depende do VPS (rede)
+
+- Rodar a sonda e o conversor do TSE: passo a passo em [docs/VALIDACAO-VPS-FASE2.md](docs/VALIDACAO-VPS-FASE2.md).
+- Nenhum representante, projeto ou voto real foi carregado: este ambiente não acessa os portais.
+
+---
+
+# Fase 1 (02/12/2026)
 
 ## Concluído
 
@@ -58,5 +92,5 @@ validada; ver [DATA_SOURCES.md](DATA_SOURCES.md).
 
 ## Próximas prioridades
 
-1. Fase 3 (investigação das fontes da Câmara e Prefeitura) em paralelo à Fase 2 (perfis com fontes verificadas).
+1. Rodar a sonda de fontes e o conversor do TSE no VPS (docs/VALIDACAO-VPS-FASE2.md) e enviar o relatório.
 2. Importação manual auditável no painel para fontes sem API.

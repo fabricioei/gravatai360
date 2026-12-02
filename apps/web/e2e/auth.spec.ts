@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signUp, sql, totp, uniqueEmail } from "./helpers";
+import { signUp, signUpAdminWithMfa, sql, uniqueEmail } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -45,33 +45,7 @@ test("administrador precisa ativar MFA, depois concede papel com registro em aud
     (page.viewportSize()?.width ?? 0) < 640,
     "fluxo administrativo validado em telas ≥ 640px",
   );
-  const adminEmail = uniqueEmail("admin");
-  await signUp(page, "Ana Admin", adminEmail);
-  await sql(
-    `INSERT INTO user_roles ("userId","roleKey") SELECT id, 'ADMIN' FROM users WHERE email = $1`,
-    [adminEmail],
-  );
-
-  // Sem MFA → redirecionado para ativar
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/perfil\/seguranca\?mfa=obrigatorio/);
-  await page.getByLabel("Confirme sua senha para ativar").fill("senha-segura-123");
-  await page.getByRole("button", { name: "Ativar verificação em duas etapas" }).click();
-  const secret = (await page.locator("code").first().textContent())!.trim();
-  await page.getByLabel("Código de 6 dígitos").fill(totp(secret));
-  await page.getByRole("button", { name: "Confirmar" }).click();
-  await expect(page.getByText("Verificação em duas etapas ativa")).toBeVisible();
-
-  // Novo login exige o segundo fator
-  await context.clearCookies();
-  await page.goto("/entrar?retorno=/admin");
-  await page.getByLabel("E-mail").fill(adminEmail);
-  await page.getByLabel("Senha").fill("senha-segura-123");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL(/\/entrar\/verificacao/);
-  await page.getByLabel("Código de verificação").fill(totp(secret));
-  await page.getByRole("button", { name: "Verificar" }).click();
-  await page.waitForURL(/\/admin$/);
+  await signUpAdminWithMfa(page, context);
   await expect(page.getByRole("heading", { name: "Visão geral" })).toBeVisible();
 
   // Concede papel Editor a um cidadão e verifica auditoria

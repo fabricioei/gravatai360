@@ -1,0 +1,90 @@
+# Validação da Fase 2 no VPS
+
+Execute estes passos no VPS, na pasta do repositório (`git pull` antes), porque o ambiente de desenvolvimento
+em nuvem não alcança os portais da Câmara, da Prefeitura, do IBGE e do TSE.
+
+Nenhum dos comandos abaixo publica dados:
+
+- a sondagem só lê páginas públicas;
+- o conversor do TSE só gera um arquivo;
+- a importação deixa tudo "Aguardando revisão".
+
+## 1. Atualizar a aplicação
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+docker compose -f docker-compose.prod.yml logs --tail 50 migrate   # deve terminar com "All migrations have been successfully applied"
+```
+
+## 2. Sondar as fontes (Câmara, Prefeitura, IBGE, TSE)
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  run --rm --no-deps -T worker pnpm probe > relatorio-fontes.md
+```
+
+Leva alguns minutos: são 2 segundos entre requisições ao mesmo site, respeitando o robots.txt.
+
+O relatório traz:
+
+- as páginas encontradas;
+- os arquivos estruturados (CSV, JSON, XML, PDF);
+- os indícios de API nos scripts;
+- as regras de robots.txt;
+- a confirmação do código IBGE de Gravataí;
+- os arquivos de candidatos de 2024 listados no catálogo do TSE.
+
+**Envie o arquivo `relatorio-fontes.md`**. É com ele que os coletores automáticos são escritos sem presumir
+endpoints.
+
+## 3. Gerar os eleitos de 2024 a partir do TSE
+
+1. No relatório (seção "Verificações"), copie o endereço do arquivo `consulta_cand_2024` listado pelo catálogo do
+   TSE. Copie também o endereço da página do conjunto de dados.
+2. Baixe e extraia o CSV do Rio Grande do Sul:
+
+```bash
+mkdir -p ~/tse && cd ~/tse
+curl -L -o consulta_cand_2024.zip "<ENDEREÇO DO ZIP LISTADO NO RELATÓRIO>"
+python3 -c "import zipfile; zipfile.ZipFile('consulta_cand_2024.zip').extract('consulta_cand_2024_RS.csv')"
+cd -
+```
+
+3. Converta para o formato de importação:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  run --rm --no-deps -T -v ~/tse:/dados:ro worker \
+  pnpm tse:candidatos /dados/consulta_cand_2024_RS.csv \
+  --fonte "<ENDEREÇO DA PÁGINA DO CONJUNTO NO PORTAL DO TSE>" > eleitos-2024.json
+```
+
+A saída de erro mostra o resumo, por exemplo "prefeito 1, vice 1, vereadores N". Se aparecer "Colunas ausentes",
+o formato do TSE mudou: nada foi gerado. Envie a mensagem.
+
+## 4. Importar, conferir e publicar
+
+1. Entre no painel com MFA e abra **/admin/importacao**.
+2. Escolha `eleitos-2024.json` e clique em **1. Simular**. Confira as contagens e então clique em
+   **2. Aplicar importação**.
+3. Em **/admin/representantes**, abra cada nome:
+   - Confira na página oficial da Câmara se a pessoa está **em exercício**.
+   - Se não estiver, use **Marcar fora do exercício** (por exemplo, eleito licenciado).
+   - Suplentes em exercício entram por um arquivo próprio, com a página da Câmara como fonte.
+4. Só então clique em **Publicar**. As páginas /prefeito, /vereadores e /representantes/... passam a mostrar
+   os dados, cada um com a fonte.
+
+## 5. Conferência rápida
+
+```bash
+curl -s https://SEU_DOMINIO/api/health
+curl -s https://SEU_DOMINIO/sitemap.xml | grep -c representantes
+```
+
+## O que ainda depende do relatório de fontes
+
+Projetos, sessões, presenças e votos da Câmara entram:
+
+- por coletor automático, se o relatório mostrar API ou arquivos estruturados; ou
+- por importação manual no mesmo formato (`docs/IMPORTACAO.md`), montada a partir das páginas oficiais.

@@ -680,6 +680,7 @@ model RepresentativeTerm {
   representative   Representative       @relation(fields: [representativeId], references: [id], onDelete: Cascade)
   party            PoliticalParty?      @relation(fields: [partyId], references: [id])
 
+  @@unique([representativeId, office, startDate])
   @@index([office, isActive])
   @@map("representative_terms")
 }
@@ -829,7 +830,7 @@ model LegislativeVote {
   sessionId        String?
   representativeId String
   choice           VoteChoice
-  roundLabel       String? // 1º turno, 2º turno, votação de veto…
+  roundLabel       String      @default("") // 1º turno, 2º turno, votação de veto… ("" = votação única)
   justification    String?
   result           String? // resultado da votação como registrado
   sourceUrl        String

@@ -1,31 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@g360/database";
-import { canGrantRole, hasPermission, ROLES } from "@g360/shared";
-import { getViewer } from "@/lib/authz";
-import { recordAudit, recordSecurityEvent } from "@/lib/audit";
-
-async function clientIp() {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip");
-}
+import { canGrantRole, ROLES, type Permission } from "@g360/shared";
+import { recordAudit } from "@/lib/audit";
+import { authorizeAction, clientIp } from "@/lib/admin-auth";
 
 /** Toda ação administrativa revalida sessão, permissão e MFA no servidor. */
-async function authorize(permission: Parameters<typeof hasPermission>[1]) {
-  const viewer = await getViewer();
-  if (!viewer || !hasPermission(viewer.roles, permission) || !viewer.user.twoFactorEnabled) {
-    await recordSecurityEvent(
-      "admin_action_denied",
-      viewer?.user.id ?? null,
-      { permission },
-      await clientIp(),
-    );
-    throw new Error("Não autorizado.");
-  }
-  return viewer;
-}
+const authorize = (permission: Permission) => authorizeAction(permission);
 
 const roleSchema = z.object({ userId: z.string().min(1), role: z.enum(ROLES) });
 

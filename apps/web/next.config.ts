@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   reactStrictMode: true,
   poweredByHeader: false,
+  // Importação manual de arquivos JSON pelo painel (limite validado também na ação: 4 MB).
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   transpilePackages: ["@g360/ui", "@g360/shared", "@g360/database"],
   serverExternalPackages: ["@prisma/client", "pg"],
   async headers() {
