@@ -22,7 +22,7 @@ export default async function StatusPage() {
             Não foi possível consultar o status agora.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label="Tabela com rolagem horizontal" tabIndex={0}>
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">Situação de cada fonte de dados</caption>
               <thead className="border-b border-border bg-muted/50 text-muted-foreground">

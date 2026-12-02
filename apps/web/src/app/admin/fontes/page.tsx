@@ -12,7 +12,7 @@ export default async function AdminSources() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Fontes e integrações</h1>
       <p className="text-sm text-muted-foreground">Situação de cada fonte. Integrações são validadas na Fase 3; até lá, todas aparecem como “Não configurada”.</p>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label="Tabela com rolagem horizontal" tabIndex={0}>
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-muted-foreground">
             <tr>

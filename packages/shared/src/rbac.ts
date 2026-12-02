@@ -65,6 +65,7 @@ const ADMIN: Permission[] = [
   ...EDITOR,
   "users.read",
   "users.manage",
+  "roles.manage", // limitado por canGrantRole: ADMIN não concede ADMIN/SUPERADMIN
   "representatives.manage",
   "sources.manage",
   "agents.operate",

@@ -15,6 +15,10 @@ describe("RBAC", () => {
     expect(hasPermission(["MODERATOR"], "moderation.review")).toBe(true);
     expect(hasPermission(["MODERATOR"], "agents.operate")).toBe(false);
   });
+  it("admin gerencia papéis (dentro da hierarquia), editor não", () => {
+    expect(hasPermission(["ADMIN"], "roles.manage")).toBe(true);
+    expect(hasPermission(["EDITOR"], "roles.manage")).toBe(false);
+  });
   it("superadmin tem todas as permissões", () => {
     expect(hasPermission(["SUPERADMIN"], "roles.manage")).toBe(true);
   });

@@ -1,6 +1,6 @@
 import { prisma } from "@g360/database";
 import { Badge, Button } from "@g360/ui";
-import { ROLE_LABELS, ROLES, canGrantRole, formatDate, isRole } from "@g360/shared";
+import { ROLE_LABELS, ROLES, canGrantRole, formatDate, hasPermission, isRole } from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
 import { grantRole, revokeRole } from "../actions";
 
@@ -16,7 +16,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     orderBy: { createdAt: "desc" },
     take: 50,
   });
-  const grantable = ROLES.filter((r) => canGrantRole(viewer.roles, r));
+  const canManage = hasPermission(viewer.roles, "roles.manage");
+  const grantable = canManage ? ROLES.filter((r) => canGrantRole(viewer.roles, r)) : [];
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Usuários e papéis</h1>
@@ -25,7 +26,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <input id="q" name="q" defaultValue={query} placeholder="Nome ou e-mail" className="h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-sm" />
         <Button type="submit" variant="outline">Buscar</Button>
       </form>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label="Tabela com rolagem horizontal" tabIndex={0}>
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-muted-foreground">
             <tr>
@@ -52,7 +53,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                           <input type="hidden" name="role" value={r.roleKey} />
                           <Badge tone="accent">
                             {isRole(r.roleKey) ? ROLE_LABELS[r.roleKey] : r.roleKey}
-                            {canGrantRole(viewer.roles, r.roleKey) && (
+                            {canManage && canGrantRole(viewer.roles, r.roleKey) && (
                               <button type="submit" className="ml-1 rounded px-1 hover:bg-danger/20" aria-label={`Remover papel ${ROLE_LABELS[r.roleKey]} de ${u.name}`}>×</button>
                             )}
                           </Badge>
@@ -63,7 +64,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 </td>
                 <td className="px-4 py-3">
                   {grantable.length > 0 && (
-                    <form action={grantRole} className="flex gap-2">
+                    <form action={grantRole} className="flex flex-wrap gap-2">
                       <input type="hidden" name="userId" value={u.id} />
                       <label className="sr-only" htmlFor={`role-${u.id}`}>Papel</label>
                       <select id={`role-${u.id}`} name="role" className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">

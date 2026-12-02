@@ -1,13 +1,14 @@
 -- Índices espaciais (PostGIS)
-CREATE INDEX IF NOT EXISTS "neighborhoods_boundary_gix" ON "neighborhoods" USING GIST ("boundary");
-CREATE INDEX IF NOT EXISTS "public_works_location_gix" ON "public_works" USING GIST ("location");
-CREATE INDEX IF NOT EXISTS "citizen_reports_location_gix" ON "citizen_reports" USING GIST ("location");
+-- Índices parciais (WHERE … IS NOT NULL): ficam fora do controle de drift do Prisma,
+-- que não representa índices sobre colunas Unsupported(...).
+CREATE INDEX IF NOT EXISTS "neighborhoods_boundary_gix" ON "neighborhoods" USING GIST ("boundary") WHERE "boundary" IS NOT NULL;
+CREATE INDEX IF NOT EXISTS "public_works_location_gix" ON "public_works" USING GIST ("location") WHERE "location" IS NOT NULL;
+CREATE INDEX IF NOT EXISTS "citizen_reports_location_gix" ON "citizen_reports" USING GIST ("location") WHERE "location" IS NOT NULL;
 
 -- Busca semântica (pgvector, distância de cosseno)
-CREATE INDEX IF NOT EXISTS "document_chunks_embedding_hnsw" ON "document_chunks" USING hnsw ("embedding" vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS "document_chunks_embedding_hnsw" ON "document_chunks" USING hnsw ("embedding" vector_cosine_ops) WHERE "embedding" IS NOT NULL;
 
 -- Busca textual em português (sem acento) para ementas e trechos de documentos
-CREATE INDEX IF NOT EXISTS "legislative_projects_summary_trgm" ON "legislative_projects" USING GIN ("summary" gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS "document_chunks_text_fts" ON "document_chunks" USING GIN (to_tsvector('portuguese', "text"));
 
 -- Trilha de auditoria imutável: proíbe UPDATE/DELETE em audit_logs.

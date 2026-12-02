@@ -36,7 +36,7 @@ export default async function AgentsPage() {
           após a validação das fontes oficiais.
         </p>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label="Tabela com rolagem horizontal" tabIndex={0}>
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-muted-foreground">
             <tr>

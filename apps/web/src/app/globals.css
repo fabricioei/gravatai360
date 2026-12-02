@@ -25,10 +25,10 @@
   --accent-strong: #007a7c; /* turquesa escuro com contraste AA para texto */
   --ring: #008f91;
   --info: #1d5fbf;
-  --success: #15803d;
-  --warning: #a16207;
+  --success: #166534;
+  --warning: #854d0e;
   --danger: #b42318;
-  --increase: #b45309; /* aumento de tributo/custo */
+  --increase: #9a3412; /* aumento de tributo/custo */
   --decrease: #0f766e; /* redução */
 }
 
