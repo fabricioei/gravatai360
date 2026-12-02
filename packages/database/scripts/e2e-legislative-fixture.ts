@@ -18,7 +18,13 @@ const prisma = createPrismaClient(url);
 const SRC = "https://example.org/e2e";
 const m = await prisma.municipality.findUniqueOrThrow({ where: { slug: "gravatai" } });
 
-// Estado limpo
+// Estado limpo (participação referencia representantes e projetos)
+await prisma.representativeResponse.deleteMany({});
+await prisma.citizenQuestion.deleteMany({ where: { municipalityId: m.id } });
+await prisma.publicConsultation.deleteMany({});
+await prisma.citizenIdea.deleteMany({ where: { municipalityId: m.id } });
+await prisma.moderationItem.deleteMany({});
+await prisma.notification.deleteMany({});
 await prisma.follow.deleteMany({ where: { targetType: { in: ["REPRESENTATIVE", "BILL"] } } });
 await prisma.legislativeVote.deleteMany({ where: { project: { municipalityId: m.id } } });
 await prisma.legislativeProject.deleteMany({ where: { municipalityId: m.id } });

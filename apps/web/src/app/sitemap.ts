@@ -22,6 +22,7 @@ const STATIC = [
   "/participacao",
   "/minha-voz",
   "/ideias",
+  "/consultas",
   "/meu-bairro",
   "/indicadores",
   "/comparar-cidades",

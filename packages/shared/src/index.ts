@@ -8,3 +8,4 @@ export * from "./legislative";
 export * from "./procurement";
 export * from "./rreo";
 export * from "./iptu";
+export * from "./participation";

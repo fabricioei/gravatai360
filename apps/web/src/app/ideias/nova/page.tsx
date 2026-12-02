@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import { PageHeader } from "@/components/page-header";
+import { IdeaForm } from "@/components/participation-forms";
+import { requireUser } from "@/lib/authz";
 
 export const metadata: Metadata = {
-  title: "Minha ideia",
-  description: "Apresente uma sugestão para Gravataí.",
+  title: "Enviar uma ideia",
+  description: "Apresente uma proposta para Gravataí.",
 };
 
-export default function Page() {
+export default async function NewIdeaPage() {
+  await requireUser("/ideias/nova");
   return (
-    <ComingSoon
-      eyebrow="Participação"
-      title="Minha ideia"
-      description="Apresente uma sugestão para Gravataí."
-      phase={5}
-      planned={[
-        "Formulário guiado: problema, justificativa, solução, beneficiários, custos e competência",
-      ]}
-      dependsOn={["Equipe de moderação"]}
-    />
+    <>
+      <PageHeader
+        eyebrow="Participação"
+        title="Enviar uma ideia"
+        description="Explique o problema e a sua proposta. Depois da moderação, a ideia fica pública e outras pessoas podem apoiar."
+      />
+      <div className="container-page py-8">
+        <IdeaForm />
+      </div>
+    </>
   );
 }
