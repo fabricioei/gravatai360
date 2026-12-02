@@ -105,6 +105,13 @@ const JOBS = [
     config: { collector: "tcers.licitacon.licitacoes", ibgeCode: "4309209", cidade: "Gravataí" },
   },
   {
+    source: "tce-rs",
+    name: "tcers.licitacon.contratos",
+    agent: "licitacoes",
+    intervalSeconds: 24 * 3600,
+    config: { collector: "tcers.licitacon.contratos", ibgeCode: "4309209", cidade: "Gravataí" },
+  },
+  {
     source: "siconfi",
     name: "siconfi.rreo",
     agent: "financeiro",

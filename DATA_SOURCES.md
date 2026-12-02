@@ -39,8 +39,14 @@ oficial do dado.
 - Por padrão, coleta licitações dos últimos 5 anos (`config.desdeAno` muda). Quando a mesma licitação já veio
   do PNCP (mesmo processo, ano e modalidade), mantém a do PNCP e conta como duplicata.
 - O LicitaCon não informa data de publicação; a data de abertura vai para "Abertura das propostas".
-- Contratos do LicitaCon (`/dados/licitacon/contrato/orgao/<código>.csv.zip`) ainda não são lidos: as colunas da
-  tabela CONTRATO precisam ser conferidas no arquivo real antes. Por ora, contratos vêm do PNCP.
+- Contratos (`tcers.licitacon.contratos`): ZIP em `/dados/licitacon/contrato/orgao/<código>.csv.zip`, com 9
+  tabelas. Colunas conferidas no arquivo real (VPS, 02/12/2026): CSV com vírgula, BOM UTF-8 e cabeçalho na
+  primeira linha. Usa `contrato.csv` (número/ano, vigência, `VL_CONTRATO`, `DT_ASSINATURA`, `DS_OBJETO`,
+  documento do contratado e `LINK_LICITACON_CIDADAO`, que vira o link da fonte), `pessoas.csv` (só o nome e o
+  tipo de pessoa; endereço, telefone e e-mail **não** são guardados) e `alteracao.csv` (aditivos: acréscimo,
+  redução e novo prazo). O contrato é ligado à licitação do LicitaCon pela chave
+  `NR_LICITACAO + ANO_LICITACAO + CD_TIPO_MODALIDADE`, então convém coletar as licitações antes. Contrato que já
+  veio do PNCP (mesmo fornecedor, valor e data de assinatura) não é duplicado.
 
 ## Limitação encontrada na Fase 1
 

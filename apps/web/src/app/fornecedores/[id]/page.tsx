@@ -72,8 +72,8 @@ export default async function SupplierPage({
           noun="contratos"
         />
         <p className="text-xs text-muted-foreground">
-          Os valores somam os contratos publicados no PNCP pelos órgãos de Gravataí. Não incluem
-          pagamentos nem contratos publicados só em outros sistemas.
+          Os valores somam os contratos publicados no PNCP e no LicitaCon (TCE-RS) pelos órgãos de
+          Gravataí. Não incluem pagamentos nem contratos publicados só em outros sistemas.
         </p>
       </div>
     </>

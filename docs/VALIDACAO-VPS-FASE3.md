@@ -87,15 +87,14 @@ $C pnpm coletar tcers.licitacon.licitacoes --gravar
 - Depois de conferir, ligue a tarefa em **/admin/agentes** (padrão: uma vez por dia; o TCE-RS atualiza por
   semana).
 
-Para eu ler também os **contratos** do LicitaCon, preciso das colunas reais da tabela CONTRATO. Este comando
-mostra só os nomes dos arquivos e a linha de cabeçalho de cada um, sem nenhum dado:
+### Contratos do LicitaCon
+
+Depois das licitações (para os contratos já saírem ligados a elas):
 
 ```bash
-docker run --rm alpine sh -c '
-  apk add -q curl unzip >/dev/null
-  curl -s "https://dados.tce.rs.gov.br/api/3/action/package_search?q=contratos%20gravatai&rows=50" \
-    | grep -o "https://dados.tce.rs.gov.br/dados/licitacon/contrato/orgao/[0-9]*.csv.zip" | sort -u | head -1 \
-    | xargs curl -s -o /tmp/c.zip
-  cd /tmp && unzip -o -q c.zip && for f in *; do [ "$f" = c.zip ] || { echo "== $f"; head -1 "$f"; }; done
-' > colunas-contratos-licitacon.txt
+$C pnpm coletar tcers.licitacon.contratos > simulacao-licitacon-contratos.json
+$C pnpm coletar tcers.licitacon.contratos --gravar
 ```
+
+Traz contratos, contratado (só nome e CNPJ; CPF mascarado) e aditivos. Endereço, telefone e e-mail das pessoas
+não são guardados. Ligue a tarefa em **/admin/agentes** depois de conferir.

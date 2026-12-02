@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 test("lista de licitações com filtro por modalidade e indicador de atenção", async ({ page }) => {
   await page.goto("/licitacoes");
-  await expect(page.getByText("2 contratações")).toBeVisible();
+  await expect(page.getByText("3 contratações")).toBeVisible();
   await page.getByLabel("Modalidade").selectOption("DISPENSA");
   await page.getByRole("button", { name: "Filtrar" }).click();
   await expect(page).toHaveURL(/modalidade=DISPENSA/);
@@ -39,14 +39,46 @@ test("licitação mostra valores, critério do indicador, contrato ligado e font
 
 test("contratos: vigentes, fornecedor pessoa física sem CPF completo", async ({ page }) => {
   await page.goto("/contratos");
-  await expect(page.getByText(/2 contratos · R\$\s138\.000,00 no total/)).toBeVisible();
+  await expect(page.getByText(/3 contratos · R\$\s158\.000,00 no total/)).toBeVisible();
   await page.getByLabel("Só vigentes").check();
   await page.getByRole("button", { name: "Filtrar" }).click();
-  await expect(page.getByText(/1 contrato ·/)).toBeVisible();
+  await expect(page.getByText(/2 contratos ·/)).toBeVisible();
   await page.getByRole("link", { name: "E2E Pessoa Fictícia" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E Pessoa Fictícia" })).toBeVisible();
   await expect(page.getByText(/Pessoa física \(CPF parcialmente oculto\)/)).toBeVisible();
   await expect(page.locator("body")).not.toContainText("456.789");
+});
+
+test("licitação e contrato do LicitaCon (TCE-RS): fonte, aditivo e portal do órgão só como link", async ({
+  page,
+}) => {
+  await page.goto("/licitacoes?q=escola");
+  await page.getByRole("link", { name: /Reforma fictícia de escola infantil/ }).click();
+  await expect(
+    page.getByText("Concorrência Lei 14.133 Eletrônica · Adjudicação/Homologação · Adjudicado"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Dado oficial do LicitaCon, dados abertos do Tribunal de Contas/),
+  ).toBeVisible();
+  await expect(page.getByText("99901 · 2026 · CCE · 900")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Portal de transparência do órgão (Atende.Net)" }),
+  ).toHaveAttribute("href", "https://gravatai.atende.net/");
+  await page.getByRole("link", { name: "Contrato 31/2026" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Contrato 31/2026" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "E2E Construtora Fictícia Ltda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aditivos (1)" })).toBeVisible();
+  await expect(
+    page.getByText(/acréscimo de valor, prazo \(90 dias\) · R\$\s2\.000,00/),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver na fonte oficial" })).toHaveAttribute(
+    "href",
+    "https://example.org/e2e/tce-rs/contrato",
+  );
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 
 test("páginas de transparência sem violações de acessibilidade nem rolagem horizontal", async ({

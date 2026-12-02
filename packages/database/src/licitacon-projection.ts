@@ -4,10 +4,10 @@
  * mesma modalidade), não cria outra: conta como duplicata e mantém a do PNCP.
  * CPF chega mascarado do coletor; nada de pessoa física é guardado completo.
  */
-import type { LicitaconLicitacao } from "@g360/collectors";
+import type { LicitaconContrato, LicitaconLicitacao } from "@g360/collectors";
 import { contentHash } from "@g360/shared";
 import type { Prisma, PrismaClient } from "./generated/prisma/client";
-import type { ProjectionInput, ProjectionResult } from "./pncp-projection";
+import { supplierKey, type ProjectionInput, type ProjectionResult } from "./pncp-projection";
 
 type Modality =
   | "PREGAO"
@@ -183,4 +183,131 @@ export async function projectLicitaconDocument(
     data: { ...fields, version: existing.version + 1 },
   });
   return { outcome: "updated" };
+}
+
+/** Colunas DATE: só o dia, em UTC (mesmo padrão do PNCP). */
+export function licitaconDay(v: string | undefined): Date | null {
+  const d = licitaconDate(v);
+  return d ? new Date(`${d.toISOString().slice(0, 10)}T00:00:00Z`) : null;
+}
+
+/** Descrição do aditivo pelo que ele muda (os códigos de operação não estão no manual lido). */
+export function amendmentKind(a: LicitaconContrato["alteracoes"][number]) {
+  const parts: string[] = [];
+  if ((licitaconMoney(a.acrescimo) ?? 0) > 0) parts.push("acréscimo de valor");
+  if ((licitaconMoney(a.reducao) ?? 0) > 0) parts.push("redução de valor");
+  if (Number(a.diasNovoPrazo) > 0) parts.push(`prazo (${Number(a.diasNovoPrazo)} dias)`);
+  if (!parts.length && a.outraOperacao.trim()) parts.push(a.outraOperacao.trim().slice(0, 120));
+  return parts.join(", ") || "alteração contratual";
+}
+
+type ContractDb = Pick<PrismaClient, "procurement" | "contract" | "supplier" | "contractAmendment">;
+
+export async function projectLicitaconContrato(
+  db: ContractDb,
+  input: ProjectionInput,
+): Promise<ProjectionResult> {
+  const { orgao, row, contratado, alteracoes } = input.data as LicitaconContrato;
+  if (!row?.NR_CONTRATO || !row.ANO_CONTRATO) {
+    return {
+      outcome: "skipped",
+      issue: `LicitaCon: contrato sem número/ano (${input.externalId}).`,
+    };
+  }
+  const value = licitaconMoney(row.VL_CONTRATO);
+  if (value === null) {
+    return { outcome: "skipped", issue: `Contrato ${input.externalId} sem valor na fonte.` };
+  }
+  if (value < 0) return { outcome: "skipped", issue: `Valor negativo em ${input.externalId}.` };
+
+  const hash = contentHash({ row, contratado, alteracoes });
+  const existing = await db.contract.findUnique({
+    where: { sourceId_externalId: { sourceId: input.sourceId, externalId: input.externalId } },
+    select: { id: true, contentHash: true },
+  });
+  if (existing?.contentHash === hash) return { outcome: "unchanged" };
+
+  const name = contratado?.nome?.trim() || null;
+  const key = supplierKey(row.NR_DOCUMENTO, name);
+  const signedAt = licitaconDay(row.DT_ASSINATURA);
+
+  if (!existing && key && signedAt) {
+    // Mesmo contrato já publicado pelo PNCP: mesmo fornecedor, valor e data de assinatura.
+    const twin = await db.contract.findFirst({
+      where: {
+        municipalityId: input.municipalityId,
+        sourceId: { not: input.sourceId },
+        supplier: { document: key },
+        value,
+        signedAt,
+      },
+      select: { id: true },
+    });
+    if (twin) return { outcome: "duplicate" };
+  }
+
+  const supplier = key
+    ? await db.supplier.upsert({
+        where: { document: key },
+        update: name ? { name } : {},
+        create: { document: key, name: name ?? key, sourceUrl: input.url },
+        select: { id: true },
+      })
+    : null;
+  const procurement = await db.procurement.findUnique({
+    where: {
+      sourceId_externalId: {
+        sourceId: input.sourceId,
+        externalId: `licitacon:${row.CD_ORGAO || orgao.code}:${row.ANO_LICITACAO}:${row.CD_TIPO_MODALIDADE}:${row.NR_LICITACAO}`,
+      },
+    },
+    select: { id: true },
+  });
+  const fields = {
+    number: `${row.NR_CONTRATO}/${row.ANO_CONTRATO}`,
+    procurementId: procurement?.id ?? null,
+    supplierId: supplier?.id ?? null,
+    object: row.DS_OBJETO?.trim() || "(objeto não informado na fonte)",
+    agency: orgao?.name ?? null,
+    value,
+    signedAt,
+    startsAt: licitaconDay(row.DT_INICIO_VIGENCIA),
+    endsAt: licitaconDay(row.DT_FINAL_VIGENCIA),
+    sourceUrl: input.url,
+    contentHash: hash,
+    editorial: "VALIDATED" as const,
+    origin: "AUTOMATED" as const,
+    rawData: { orgao, row, contratado, alteracoes } as unknown as Prisma.InputJsonValue,
+    collectedAt: new Date(),
+  };
+  const contract = existing
+    ? await db.contract.update({ where: { id: existing.id }, data: fields, select: { id: true } })
+    : await db.contract.create({
+        data: {
+          municipalityId: input.municipalityId,
+          sourceId: input.sourceId,
+          externalId: input.externalId,
+          ...fields,
+        },
+        select: { id: true },
+      });
+  // Aditivos: espelha a fonte (apaga e recria os deste contrato).
+  await db.contractAmendment.deleteMany({ where: { contractId: contract.id } });
+  if (alteracoes?.length) {
+    await db.contractAmendment.createMany({
+      data: alteracoes.map((a, i) => {
+        const acr = licitaconMoney(a.acrescimo) ?? 0;
+        const red = licitaconMoney(a.reducao) ?? 0;
+        return {
+          contractId: contract.id,
+          number: a.sq || String(i + 1),
+          kind: amendmentKind(a),
+          valueDelta: acr || red ? acr - red : null,
+          sourceUrl: input.url,
+        };
+      }),
+      skipDuplicates: true,
+    });
+  }
+  return { outcome: existing ? "updated" : "created" };
 }

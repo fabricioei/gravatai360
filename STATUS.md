@@ -7,7 +7,8 @@
 - Licitações: PNCP (já existia) e **LicitaCon do TCE-RS** (novo coletor `tcers.licitacon.licitacoes`), sem
   duplicar o que já veio do PNCP. Testado com arquivos simulados no formato do leiaute oficial; a primeira
   coleta real é no VPS (docs/VALIDACAO-VPS-FASE3.md).
-- Contratos do LicitaCon: pendentes até conferir as colunas reais da tabela CONTRATO. Contratos vêm do PNCP.
+- Contratos do LicitaCon: coletor `tcers.licitacon.contratos` com as colunas reais conferidas no VPS
+  (contrato, contratado e aditivos), sem duplicar o PNCP. A página do contrato mostra os aditivos.
 
 ## Fase 6 — concluído no código
 

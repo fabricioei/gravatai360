@@ -1,7 +1,7 @@
 import type { Collector } from "./types";
 import { pncpContratacoesCollector, pncpContratosCollector } from "./pncp";
 import { siconfiRreoCollector } from "./siconfi";
-import { licitaconLicitacoesCollector } from "./licitacon";
+import { licitaconContratosCollector, licitaconLicitacoesCollector } from "./licitacon";
 
 /**
  * Registro de coletores. Só entram fontes com endpoints confirmados em documentação oficial
@@ -13,6 +13,7 @@ export const COLLECTORS: Collector[] = [
   pncpContratosCollector as Collector,
   siconfiRreoCollector as Collector,
   licitaconLicitacoesCollector as Collector,
+  licitaconContratosCollector as Collector,
 ];
 
 export function getCollector(key: string): Collector | undefined {

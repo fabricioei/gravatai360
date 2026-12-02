@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { parseIptuRule } from "@g360/shared";
 import { createPrismaClient } from "../src/client";
 import { projectPncpDocument } from "../src/pncp-projection";
+import { projectLicitaconContrato, projectLicitaconDocument } from "../src/licitacon-projection";
 
 const url = process.env.DATABASE_URL ?? "";
 const dbName = new URL(url).pathname.replace(/^\//, "");
@@ -98,6 +99,65 @@ for (const d of docs) {
   });
   if (r.outcome === "skipped") throw new Error(r.issue);
 }
+// LicitaCon (TCE-RS) fictício, no formato do leiaute: uma licitação e um contrato com aditivo.
+const tce = await prisma.publicSource.findUniqueOrThrow({ where: { slug: "tce-rs" } });
+const orgaoTce = { code: "99901", name: "PM DE GRAVATAÍ" };
+const licRow = {
+  CD_ORGAO: "99901",
+  NR_LICITACAO: "900",
+  ANO_LICITACAO: "2026",
+  CD_TIPO_MODALIDADE: "CCE",
+  NR_PROCESSO: "E2E-900",
+  ANO_PROCESSO: "2026",
+  DS_OBJETO: "Reforma fictícia de escola infantil (teste TCE-RS)",
+  VL_LICITACAO: "20.000,00",
+  VL_HOMOLOGADO: "20.000,00",
+  DT_ABERTURA: "15/04/2026",
+  CD_TIPO_FASE_ATUAL: "ADH",
+  TP_RESULTADO_GLOBAL: "A",
+};
+const lic = await projectLicitaconDocument(prisma, {
+  municipalityId: m.id,
+  sourceId: tce.id,
+  externalId: "licitacon:99901:2026:CCE:900",
+  url: "https://example.org/e2e/tce-rs/licitacoes",
+  data: { orgao: orgaoTce, row: licRow },
+});
+if (lic.outcome === "skipped") throw new Error(lic.issue);
+const con = await projectLicitaconContrato(prisma, {
+  municipalityId: m.id,
+  sourceId: tce.id,
+  externalId: "licitacon:99901:2026:CCE:900:C:31/2026",
+  url: "https://example.org/e2e/tce-rs/contrato",
+  data: {
+    orgao: orgaoTce,
+    row: {
+      ...licRow,
+      NR_CONTRATO: "31",
+      ANO_CONTRATO: "2026",
+      TP_INSTRUMENTO: "C",
+      TP_DOCUMENTO: "J",
+      NR_DOCUMENTO: "00000000000353",
+      DT_INICIO_VIGENCIA: "01/05/2026",
+      DT_FINAL_VIGENCIA: "31/12/2099",
+      VL_CONTRATO: "20.000,00",
+      DT_ASSINATURA: "30/04/2026",
+    },
+    contratado: { nome: "E2E Construtora Fictícia Ltda", tipoPessoa: "J" },
+    alteracoes: [
+      {
+        sq: "1",
+        operacao: "PRZ",
+        outraOperacao: "",
+        diasNovoPrazo: "90",
+        acrescimo: "2.000,00",
+        reducao: "",
+      },
+    ],
+  },
+});
+if (con.outcome === "skipped") throw new Error(con.issue);
+
 // RREO fictício (formato das linhas do SICONFI) para a página de execução orçamentária.
 const siconfi = await prisma.publicSource.findUniqueOrThrow({ where: { slug: "siconfi" } });
 await prisma.sourceDocument.deleteMany({ where: { sourceId: siconfi.id } });

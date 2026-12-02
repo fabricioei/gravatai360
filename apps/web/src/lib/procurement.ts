@@ -185,6 +185,7 @@ export const getContract = cache(async (id: string) => {
     include: {
       supplier: true,
       procurement: { select: { id: true, modality: true, object: true, processNumber: true } },
+      amendments: { orderBy: { number: "asc" } },
     },
   });
   if (!c) return null;

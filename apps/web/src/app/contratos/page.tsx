@@ -9,7 +9,7 @@ import { listContracts } from "@/lib/procurement";
 export const metadata: Metadata = {
   title: "Contratos",
   description:
-    "Contratos e empenhos com força de contrato dos órgãos de Gravataí publicados no PNCP: fornecedor, valor e vigência.",
+    "Contratos e empenhos com força de contrato dos órgãos de Gravataí publicados no PNCP e no LicitaCon (TCE-RS): fornecedor, valor e vigência.",
 };
 export const dynamic = "force-dynamic";
 
@@ -39,14 +39,11 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
       <PageHeader
         eyebrow="Transparência"
         title="Contratos"
-        description="Quem foi contratado, para quê, por quanto e até quando, conforme publicado no PNCP. Cada contrato leva à licitação de origem e ao fornecedor."
+        description="Quem foi contratado, para quê, por quanto e até quando, conforme publicado no PNCP e no LicitaCon do TCE-RS. Cada contrato leva à licitação de origem e ao fornecedor."
       />
       <div className="container-page space-y-6 py-8">
         {!data || (data.total === 0 && !hasFilters) ? (
-          <AwaitingCollection
-            what="contratos"
-            source="Portal Nacional de Contratações Públicas (PNCP)"
-          />
+          <AwaitingCollection what="contratos" source="PNCP e LicitaCon (TCE-RS)" />
         ) : (
           <>
             <form method="get" className="flex flex-wrap items-center gap-2" role="search">

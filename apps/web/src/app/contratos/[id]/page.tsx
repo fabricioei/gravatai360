@@ -24,6 +24,13 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const c = await getContract(id);
   if (!c) notFound();
+  const fromLicitacon = c.externalId.startsWith("licitacon:");
+  // O Atende.Net não permite coleta automática (robots.txt); fica só como link para o portal do órgão.
+  const agencyPortal = /\bCM\b|C[ÂA]MARA/i.test(c.agency ?? "")
+    ? "https://camaragravatai.atende.net/"
+    : /\bPM\b|PREFEITURA/i.test(c.agency ?? "")
+      ? "https://gravatai.atende.net/"
+      : null;
   const flags = contractFlags({
     initialValue: c.initialValue,
     globalValue: c.globalValue,
@@ -66,7 +73,13 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             </Field>
             {c.kind && <Field label="Tipo">{c.kind}</Field>}
             {c.isRevenue && <Field label="Natureza">Gera receita para o órgão</Field>}
-            <Field label="Número de controle no PNCP">{c.externalId}</Field>
+            {fromLicitacon ? (
+              <Field label="Identificação no LicitaCon (TCE-RS)">
+                {c.externalId.replace(/^licitacon:/, "").replace(/:/g, " · ")}
+              </Field>
+            ) : (
+              <Field label="Número de controle no PNCP">{c.externalId}</Field>
+            )}
             <Field label="Licitação de origem">
               {c.procurement ? (
                 <Link href={`/licitacoes/${c.procurement.id}`} className="underline">
@@ -79,11 +92,33 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             </Field>
           </dl>
           <AttentionFlags flags={flags} detailed />
+          {c.amendments.length > 0 && (
+            <section aria-labelledby="aditivos" className="space-y-3">
+              <h2 id="aditivos" className="text-xl font-semibold">
+                Aditivos ({c.amendments.length})
+              </h2>
+              <ul className="space-y-2">
+                {c.amendments.map((a) => (
+                  <li key={a.id} className="rounded-xl border border-border p-3 text-sm">
+                    <span className="font-medium">Alteração {a.number}</span> · {a.kind}
+                    {a.valueDelta !== null ? ` · ${formatBRL(Number(a.valueDelta))}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
         <aside className="space-y-3">
           <SourceLink href={c.sourceUrl} label="Ver na fonte oficial" />
+          {agencyPortal && (
+            <SourceLink href={agencyPortal} label="Portal de transparência do órgão (Atende.Net)" />
+          )}
           <OfficialDataNote
-            source="Portal Nacional de Contratações Públicas (PNCP)"
+            source={
+              fromLicitacon
+                ? "LicitaCon, dados abertos do Tribunal de Contas do RS (TCE-RS)"
+                : "Portal Nacional de Contratações Públicas (PNCP)"
+            }
             collectedAt={c.collectedAt}
           />
           <p className="text-xs">
