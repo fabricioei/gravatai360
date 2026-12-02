@@ -29,17 +29,18 @@
 - Worker iniciado contra Postgres e Redis reais, `/health` e `/metrics` respondendo.
 - Backup criptografado e restauração em banco separado (ida e volta conferida).
 - `docker compose config` (dev e prod) e `caddy validate`: válidos.
+- CI no GitHub (fabricioei/gravatai360): lint, typecheck, testes, build, E2E e build das imagens Docker aprovados.
 
 ## Não testado
 
-- Build das imagens Docker e subida completa do Compose (o ambiente de nuvem não acessa os repositórios apt/npm de
-  dentro do `docker build`). O CI no GitHub executa esses builds.
+- Subida completa do Compose de produção num servidor real (as imagens web, worker e Postgres já são construídas
+  no CI do GitHub; falta rodar o conjunto no VPS).
 - Emissão de certificado HTTPS e acesso pelo domínio real.
 - Login com Google/Apple (sem credenciais).
 
 ## Depende de credenciais / do mantenedor
 
-VPS e SSH; DNS de gravatai360.com.br; repositório no GitHub (para o CI); SMTP; OAuth Google/Apple; chave de IA
+VPS e SSH; DNS de gravatai360.com.br; SMTP; OAuth Google/Apple; chave de IA
 (Fase 6); destino externo para backups; dados de "quem mantém e como é financiado"; contato do encarregado LGPD;
 fotografia licenciada de Gravataí para a página inicial.
 
@@ -57,6 +58,5 @@ validada; ver [DATA_SOURCES.md](DATA_SOURCES.md).
 
 ## Próximas prioridades
 
-1. Criar o repositório no GitHub e ativar o CI.
-2. Fase 3 (investigação das fontes da Câmara e Prefeitura) em paralelo à Fase 2 (perfis com fontes verificadas).
-3. Importação manual auditável no painel para fontes sem API.
+1. Fase 3 (investigação das fontes da Câmara e Prefeitura) em paralelo à Fase 2 (perfis com fontes verificadas).
+2. Importação manual auditável no painel para fontes sem API.
