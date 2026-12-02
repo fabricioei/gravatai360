@@ -30,7 +30,9 @@ do formato, a pessoa vê "O Gravi não conseguiu responder agora" e o resto do s
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `OPENBOT_GRAVI_URL`      | Endereço HTTPS do webhook do OpenBot, alcançável a partir do VPS                                                  |
 | `OPENBOT_GRAVI_TOKEN`    | Segredo enviado como `Authorization: Bearer <token>`. Gere um aleatório longo, por exemplo `openssl rand -hex 32` |
-| `GRAVI_PROVIDER`         | `openbot` ou `anthropic`. Vazio: usa o OpenBot se configurado, senão a Anthropic se houver chave                  |
+| `GRAVI_PROVIDER`         | `openbot`, `openai` ou `anthropic`. Vazio: OpenBot se configurado, senão OpenAI, senão Anthropic                  |
+| `OPENAI_API_KEY`         | Chave da API da OpenAI (provedor `openai`)                                                                        |
+| `OPENAI_MODEL`           | Modelo da OpenAI (padrão `gpt-5-mini`)                                                                            |
 | `GRAVI_ENABLED`          | `false` desliga o Gravi (a página explica e indica a busca)                                                       |
 | `GRAVI_USER_DAILY_LIMIT` | Perguntas por pessoa em 24 h (padrão 10)                                                                          |
 | `GRAVI_DAILY_LIMIT`      | Perguntas no total em 24 h (padrão 200)                                                                           |
@@ -39,6 +41,14 @@ Depois de editar o `.env`: `docker compose -f docker-compose.prod.yml up -d app`
 
 O token nunca vai para o repositório, para o chat ou para logs. No OpenBot, confira o token em cada
 chamada e recuse (HTTP 401) se não bater.
+
+## Provedor OpenAI
+
+Com `GRAVI_PROVIDER=openai`, o site faz o mesmo fluxo do webhook, mas em vez de chamar o OpenBot manda o
+mesmo JSON (`g360.gravi/v1`) para a API de Chat Completions da OpenAI, com o prompt abaixo como instrução
+de sistema e `response_format: json_object`. A resposta passa pelo mesmo verificador. Código em
+`packages/ai/src/openai.ts`; erros de chave (401) e de limite ou saldo (429) ficam registrados em
+`ai_queries.problems`.
 
 ## Contrato do webhook (`g360.gravi/v1`)
 
