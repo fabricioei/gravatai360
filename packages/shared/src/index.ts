@@ -9,3 +9,4 @@ export * from "./procurement";
 export * from "./rreo";
 export * from "./iptu";
 export * from "./participation";
+export * from "./reports";

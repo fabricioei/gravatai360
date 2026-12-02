@@ -1,72 +1,137 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { prisma } from "@g360/database";
+import { Badge, Card } from "@g360/ui";
+import {
+  REPORT_CATEGORIES,
+  REPORT_CATEGORY,
+  REPORT_STATUS,
+  formatDate,
+  type ReportCategoryKey,
+} from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
-import { getMunicipality } from "@/lib/data";
+import { Pager } from "@/components/procurement";
+import { publicName } from "@/lib/participation";
+import { listReports } from "@/lib/reports";
 
 export const metadata: Metadata = {
   title: "Meu bairro",
-  description: "Informações de Gravataí organizadas por bairro.",
+  description: "Problemas da cidade registrados por moradores, com fotos, apoios e acompanhamento.",
 };
 export const dynamic = "force-dynamic";
 
-export default async function NeighborhoodPage() {
-  const m = await getMunicipality().catch(() => null);
-  const neighborhoods = m
-    ? await prisma.neighborhood
-        .findMany({
-          where: { municipalityId: m.id },
-          orderBy: { name: "asc" },
-          select: { name: true, slug: true },
-        })
-        .catch(() => [])
-    : [];
+export default async function NeighborhoodPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tipo?: string; ordem?: string; pagina?: string }>;
+}) {
+  const sp = await searchParams;
+  const category = (REPORT_CATEGORIES as readonly string[]).includes(sp.tipo ?? "")
+    ? (sp.tipo as ReportCategoryKey)
+    : undefined;
+  const order = sp.ordem === "apoios" ? "apoios" : "recentes";
+  const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
+  const data = await listReports({ category, order, page }).catch(() => ({
+    rows: [],
+    total: 0,
+    pages: 1,
+  }));
+  const link = (p: number) => {
+    const u = new URLSearchParams();
+    if (category) u.set("tipo", category);
+    if (order === "apoios") u.set("ordem", "apoios");
+    if (p > 1) u.set("pagina", String(p));
+    const s = u.toString();
+    return s ? `/meu-bairro?${s}` : "/meu-bairro";
+  };
+  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
   return (
     <>
       <PageHeader
         eyebrow="Cidade"
         title="Meu bairro"
-        description="Informações da cidade organizadas por bairro."
-      />
-      <div className="container-page max-w-3xl space-y-6 py-8">
-        {neighborhoods.length === 0 ? (
-          <div className="space-y-3">
-            <p>
-              Esta área ainda não tem dados. Para mostrar informações por bairro de forma correta,
-              precisamos dos limites oficiais dos bairros de Gravataí, e eles ainda não foram
-              carregados de uma fonte oficial. Não vamos desenhar bairros por estimativa.
-            </p>
-            <p className="text-muted-foreground">Enquanto isso, você pode:</p>
-            <ul className="list-disc space-y-1 pl-6">
-              <li>
-                <Link href="/obras" className="underline">
-                  ver obras e contratos de engenharia
-                </Link>
-                ;
-              </li>
-              <li>
-                <Link href="/ideias" className="underline">
-                  propor uma melhoria para o seu bairro
-                </Link>
-                ;
-              </li>
-              <li>
-                <Link href="/minha-voz" className="underline">
-                  perguntar a um vereador
-                </Link>
-                .
-              </li>
-            </ul>
-          </div>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {neighborhoods.map((n) => (
-              <li key={n.slug} className="rounded-xl border border-border p-3">
-                {n.name}
-              </li>
+        description="Buracos, falta de luz, alagamentos, lixo e outros problemas registrados por moradores. Apoie o que também afeta você: registros com mais apoios ganham prioridade no encaminhamento."
+      >
+        <Link
+          href="/meu-bairro/novo"
+          className="mt-4 inline-flex h-11 items-center rounded-xl bg-foreground px-5 text-sm font-medium text-background"
+        >
+          Registrar um problema
+        </Link>
+      </PageHeader>
+      <div className="container-page space-y-6 py-8">
+        <p className="text-sm text-muted-foreground">
+          Registrar aqui não abre protocolo na Prefeitura. A equipe do Gravataí360 encaminha aos
+          canais oficiais e mostra o andamento. Em emergência, ligue para a Defesa Civil (199) ou os
+          Bombeiros (193).
+        </p>
+        <form method="get" className="flex flex-wrap gap-2">
+          <label htmlFor="tipo" className="sr-only">
+            Tipo de problema
+          </label>
+          <select id="tipo" name="tipo" defaultValue={category ?? ""} className={select}>
+            <option value="">Todos os tipos</option>
+            {REPORT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {REPORT_CATEGORY[c]}
+              </option>
             ))}
-          </ul>
+          </select>
+          <label htmlFor="ordem" className="sr-only">
+            Ordem
+          </label>
+          <select id="ordem" name="ordem" defaultValue={order} className={select}>
+            <option value="recentes">Mais recentes</option>
+            <option value="apoios">Mais apoiados</option>
+          </select>
+          <button
+            type="submit"
+            className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+          >
+            Filtrar
+          </button>
+        </form>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {data.total} {data.total === 1 ? "registro publicado" : "registros publicados"}
+        </p>
+        {data.total === 0 && (
+          <p className="text-muted-foreground">
+            Nenhum problema publicado{category ? " deste tipo" : ""} até agora.
+          </p>
         )}
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {data.rows.map((r) => (
+            <li key={r.id}>
+              <Link href={`/meu-bairro/problemas/${r.id}`} className="group block h-full">
+                <Card className="flex h-full gap-3 p-3 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                  {r.photoKey && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/fotos/${r.photoKey}`}
+                      alt=""
+                      loading="lazy"
+                      className="size-20 shrink-0 rounded-lg object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{REPORT_CATEGORY[r.category]}</span>
+                      <Badge tone={r.status === "RESOLVED" ? "success" : "neutral"}>
+                        {REPORT_STATUS[r.status]}
+                      </Badge>
+                    </div>
+                    <p className="line-clamp-2 text-sm">{r.description}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.locationHint ? `${r.locationHint} · ` : ""}por {publicName(r.user.name)} em{" "}
+                      {formatDate(r.createdAt)} · {r._count.supports}{" "}
+                      {r._count.supports === 1 ? "apoio" : "apoios"}
+                    </p>
+                  </div>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Pager page={page} pages={data.pages} href={link} noun="registros" />
       </div>
     </>
   );

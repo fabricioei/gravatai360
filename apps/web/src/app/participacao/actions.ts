@@ -19,6 +19,15 @@ export interface FormState {
   ok: boolean;
   message?: string;
   fieldErrors?: Record<string, string>;
+  /** Devolve o que a pessoa digitou, para o formulário não ser apagado quando há erro. */
+  values?: Record<string, string>;
+}
+
+function typed(fd: FormData) {
+  const out: Record<string, string> = {};
+  for (const [k, v] of fd.entries())
+    if (typeof v === "string" && !k.startsWith("$")) out[k] = v.slice(0, 6000);
+  return out;
 }
 
 async function participant(returnTo: string) {
@@ -39,7 +48,11 @@ function fieldErrors(error: z.ZodError) {
 
 const DAY = 86_400_000;
 
-export async function createIdea(_prev: FormState, fd: FormData): Promise<FormState> {
+export async function createIdea(prev: FormState, fd: FormData): Promise<FormState> {
+  return { ...(await createIdeaInner(prev, fd)), values: typed(fd) };
+}
+
+async function createIdeaInner(_prev: FormState, fd: FormData): Promise<FormState> {
   const viewer = await participant("/ideias/nova");
   const parsed = ideaSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) {
@@ -97,7 +110,11 @@ export async function toggleIdeaSupport(fd: FormData) {
   revalidatePath("/ideias");
 }
 
-export async function createQuestion(_prev: FormState, fd: FormData): Promise<FormState> {
+export async function createQuestion(prev: FormState, fd: FormData): Promise<FormState> {
+  return { ...(await createQuestionInner(prev, fd)), values: typed(fd) };
+}
+
+async function createQuestionInner(_prev: FormState, fd: FormData): Promise<FormState> {
   const viewer = await participant("/minha-voz");
   const parsed = questionSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) {

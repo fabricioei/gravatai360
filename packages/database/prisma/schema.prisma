@@ -1193,6 +1193,8 @@ model CitizenReport {
   neighborhoodId String?
   category       ReportCategory
   description    String
+  /// Ponto de referência escrito pelo morador (rua, esquina, estabelecimento próximo).
+  locationHint   String?
   /// Localização aproximada (arredondada no servidor para proteger residências).
   location       Unsupported("geometry(Point, 4326)")?
   photoKey       String?

@@ -1,4 +1,56 @@
-# Status — 02/12/2026 (Fase 4: transparência)
+# Status — 02/12/2026 (Fase 5: participação)
+
+## Fase 5 — concluído no código
+
+- **Minha Voz** (`/minha-voz`, `/minha-voz/[protocolo]`):
+  - pergunta pública ou privada a representante publicado, com protocolo interno;
+  - apoios, linha do tempo e respostas publicadas.
+- **Ideias** (`/ideias`, `/ideias/nova`, `/ideias/[id]`): envio, filtros, apoios e etapas.
+- **Consultas públicas** (`/consultas`): uma opinião por conta, que pode ser trocada até o encerramento,
+  e resultado parcial com aviso de que a consulta é consultiva. Criação em `/admin/consultas`.
+- **Meu bairro** (`/meu-bairro`), a pedido do Fabricio:
+  - registro de problema com foto, regravada sem EXIF e sem GPS;
+  - localização aproximada (cerca de 100 m) e ponto de referência;
+  - checagem de duplicidade (mesmo tipo, até 150 m, 90 dias);
+  - apoios e comentários moderados;
+  - andamento (encaminhado, recebido, resolvido, duplicado).
+- **Avisos no site** (`/notificacoes`) para o autor e os apoiadores a cada etapa.
+- **Moderação** (`/admin/moderacao`):
+  - fila única com sinais automáticos;
+  - aprovar e recusar, com motivo obrigatório para recusar;
+  - entrega e resposta das perguntas;
+  - etapas das ideias e andamento dos problemas;
+  - tudo auditado.
+- Regras e fluxo descritos em [docs/PARTICIPACAO.md](docs/PARTICIPACAO.md).
+
+## Fase 5 — testado neste ambiente
+
+- 96 testes unitários e de integração (antes 88), cobrindo os sinais de moderação, o protocolo, o
+  arredondamento da localização, a área da cidade e a distância.
+- E2E: 172 aprovados e 18 ignorados por decisão (fluxos administrativos só em telas de 640 px ou
+  mais). Os testes cobrem:
+  - pergunta e ideia, com moderação, entrega, resposta, avisos e auditoria;
+  - nada visível antes da moderação;
+  - só o primeiro nome do autor em público;
+  - consulta com troca de opinião;
+  - formulários que mantêm o texto quando há erro;
+  - foto servida em WebP sem EXIF;
+  - localização gravada arredondada;
+  - foto e página bloqueadas antes da moderação;
+  - aviso de duplicidade, apoio e comentário pendente;
+  - axe WCAG 2.2 AA e ausência de rolagem lateral nos 5 aparelhos.
+
+## Fase 5 — depende de configuração ou dados externos
+
+- No VPS, as fotos vão para o MinIO. É preciso definir `S3_ACCESS_KEY` e `S3_SECRET_KEY` e incluir o
+  volume `miniodata` no backup.
+- Mapa e lista por bairro esperam os limites oficiais dos bairros.
+- E-mail, Web Push e WhatsApp esperam credenciais e autorização.
+- Perguntas só abrem quando houver representantes publicados (importação TSE/Câmara da Fase 2).
+
+---
+
+# Fase 4 (02/12/2026)
 
 ## Fase 4 — concluído no código
 

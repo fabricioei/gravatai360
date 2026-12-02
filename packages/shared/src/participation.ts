@@ -87,7 +87,7 @@ export const PUBLIC_QUESTION_STATUSES = [
 ] as const;
 
 /** Limites por pessoa em 24 horas (contra spam e abuso). */
-export const PARTICIPATION_DAILY_LIMIT = { idea: 3, question: 5 } as const;
+export const PARTICIPATION_DAILY_LIMIT = { idea: 3, question: 5, report: 5, comment: 20 } as const;
 
 export interface ContentSignal {
   key: string;

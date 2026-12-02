@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { prisma } from "@g360/database";
 import { Badge, Button, Input, Label } from "@g360/ui";
-import { IDEA_STATUS, QUESTION_STATUS, formatDateTime } from "@g360/shared";
+import {
+  IDEA_STATUS,
+  QUESTION_STATUS,
+  REPORT_CATEGORY,
+  REPORT_STATUS,
+  formatDateTime,
+} from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
 import {
   decideModeration,
   registerDelivery,
   registerResponse,
   setIdeaStatus,
+  setReportStatus,
 } from "@/app/admin/moderacao-actions";
 
 export const metadata = { title: "Moderação" };
@@ -24,6 +31,20 @@ export default async function ModerationAdmin() {
   });
   const ideaIds = items.filter((i) => i.targetType === "idea").map((i) => i.targetId);
   const questionIds = items.filter((i) => i.targetType === "question").map((i) => i.targetId);
+  const reportIds = items.filter((i) => i.targetType === "report").map((i) => i.targetId);
+  const commentIds = items.filter((i) => i.targetType === "comment").map((i) => i.targetId);
+  const [reports, comments, openReports] = await Promise.all([
+    prisma.citizenReport.findMany({ where: { id: { in: reportIds } } }),
+    prisma.comment.findMany({ where: { id: { in: commentIds } } }),
+    prisma.citizenReport.findMany({
+      where: { status: { in: ["REGISTERED", "FORWARDED", "ACKNOWLEDGED"] } },
+      orderBy: { createdAt: "asc" },
+      take: 50,
+      include: { _count: { select: { supports: true } } },
+    }),
+  ]);
+  const reportById = new Map(reports.map((r) => [r.id, r]));
+  const commentById = new Map(comments.map((c) => [c.id, c]));
   const [ideas, questions, inProgress, published] = await Promise.all([
     prisma.citizenIdea.findMany({ where: { id: { in: ideaIds } } }),
     prisma.citizenQuestion.findMany({
@@ -64,11 +85,23 @@ export default async function ModerationAdmin() {
           {items.map((it) => {
             const idea = it.targetType === "idea" ? ideaById.get(it.targetId) : undefined;
             const q = it.targetType === "question" ? questionById.get(it.targetId) : undefined;
-            const heading = idea?.title ?? q?.subject ?? "(conteúdo removido)";
+            const rep = it.targetType === "report" ? reportById.get(it.targetId) : undefined;
+            const com = it.targetType === "comment" ? commentById.get(it.targetId) : undefined;
+            const heading =
+              idea?.title ??
+              q?.subject ??
+              (rep ? `${REPORT_CATEGORY[rep.category]}: ${rep.locationHint ?? ""}` : undefined) ??
+              (com ? `Comentário: ${com.body.slice(0, 50)}` : "(conteúdo removido)");
+            const KIND: Record<string, string> = {
+              idea: "Ideia",
+              question: "Pergunta",
+              report: "Problema",
+              comment: "Comentário",
+            };
             return (
               <li key={it.id} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <Badge tone="info">{it.targetType === "idea" ? "Ideia" : "Pergunta"}</Badge>
+                  <Badge tone="info">{KIND[it.targetType] ?? it.targetType}</Badge>
                   <time dateTime={it.createdAt.toISOString()}>{formatDateTime(it.createdAt)}</time>
                   {it.flags.map((f) => (
                     <Badge key={f} tone="warning">
@@ -108,6 +141,29 @@ export default async function ModerationAdmin() {
                       {q.visibility === "PUBLIC" ? "pública" : "privada"} · protocolo {q.protocol}
                     </p>
                     <p className="whitespace-pre-wrap">{q.body}</p>
+                  </div>
+                )}
+                {rep && (
+                  <div className="space-y-2 text-sm">
+                    <p className="whitespace-pre-wrap">{rep.description}</p>
+                    {rep.photoKey && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`/api/fotos/${rep.photoKey}`}
+                        alt="Foto enviada (conferir rostos, placas e dados pessoais)"
+                        className="max-h-64 rounded-xl border border-border"
+                      />
+                    )}
+                  </div>
+                )}
+                {com && (
+                  <div className="space-y-1 text-sm">
+                    <p className="whitespace-pre-wrap">{com.body}</p>
+                    {com.targetType === "report" && (
+                      <Link href={`/meu-bairro/problemas/${com.targetId}`} className="underline">
+                        Ver o registro
+                      </Link>
+                    )}
                   </div>
                 )}
                 <form action={decideModeration} className="space-y-2">
@@ -209,6 +265,72 @@ export default async function ModerationAdmin() {
               )}
             </li>
           ))}
+        </ul>
+      </section>
+
+      <section className="space-y-4" aria-labelledby="problemas">
+        <h2 id="problemas" className="text-xl font-semibold">
+          Problemas publicados
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Registre o encaminhamento com o canal e o protocolo oficial, quando houver. Para
+          duplicados, informe o identificador do registro original (aparece no endereço da página
+          dele).
+        </p>
+        {openReports.length === 0 && (
+          <p className="text-muted-foreground">Nenhum problema aberto.</p>
+        )}
+        <ul className="space-y-3">
+          {openReports.map((r) => {
+            const label = `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
+            return (
+              <li key={r.id} className="space-y-2 rounded-2xl border border-border bg-surface p-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <Badge>{REPORT_STATUS[r.status]}</Badge>
+                  <span>{r._count.supports} apoios</span>
+                  <code>{r.id}</code>
+                </div>
+                <Link
+                  href={`/meu-bairro/problemas/${r.id}`}
+                  className="font-medium underline-offset-2 hover:underline"
+                >
+                  {label}
+                </Link>
+                <form action={setReportStatus} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="reportId" value={r.id} />
+                  <div className="grid gap-1">
+                    <Label htmlFor={`rs-${r.id}`}>Nova situação</Label>
+                    <select
+                      id={`rs-${r.id}`}
+                      name="status"
+                      className="h-9 rounded-lg border border-border bg-surface px-2 text-sm"
+                    >
+                      <option value="FORWARDED">{REPORT_STATUS.FORWARDED}</option>
+                      <option value="ACKNOWLEDGED">{REPORT_STATUS.ACKNOWLEDGED}</option>
+                      <option value="RESOLVED">{REPORT_STATUS.RESOLVED}</option>
+                      <option value="DUPLICATE">{REPORT_STATUS.DUPLICATE}</option>
+                    </select>
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`rf-${r.id}`}>Encaminhado para / canal</Label>
+                    <Input
+                      id={`rf-${r.id}`}
+                      name="forwardedTo"
+                      maxLength={200}
+                      placeholder="Ouvidoria, protocolo 123"
+                    />
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`rd-${r.id}`}>Original (se duplicado)</Label>
+                    <Input id={`rd-${r.id}`} name="duplicateOfId" maxLength={64} />
+                  </div>
+                  <Button type="submit" size="sm" variant="outline">
+                    Salvar<span className="sr-only"> situação de {label}</span>
+                  </Button>
+                </form>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

@@ -65,6 +65,7 @@ const PRIVACY =
 export function IdeaForm() {
   const [state, action, pending] = useActionState(createIdea, { ok: false });
   const e = state.fieldErrors ?? {};
+  const v = state.values ?? {};
   const textArea = (name: string, label: string, rows: number, hint?: string, required = true) => (
     <Field name={name} label={label} hint={hint} error={e[name]}>
       <textarea
@@ -72,6 +73,7 @@ export function IdeaForm() {
         name={name}
         rows={rows}
         required={required}
+        defaultValue={v[name]}
         className={area}
         aria-invalid={Boolean(e[name])}
         aria-describedby={describedBy(name, hint, e[name])}
@@ -86,6 +88,7 @@ export function IdeaForm() {
         <Input
           id="title"
           name="title"
+          defaultValue={v.title}
           required
           maxLength={120}
           aria-invalid={Boolean(e.title)}
@@ -98,7 +101,7 @@ export function IdeaForm() {
           name="category"
           required
           className={select}
-          defaultValue=""
+          defaultValue={v.category ?? ""}
           aria-invalid={Boolean(e.category)}
         >
           <option value="" disabled>
@@ -145,6 +148,7 @@ export function QuestionForm({
 }) {
   const [state, action, pending] = useActionState(createQuestion, { ok: false });
   const e = state.fieldErrors ?? {};
+  const v = state.values ?? {};
   return (
     <form action={action} className="space-y-5" noValidate>
       <Summary state={state} />
@@ -155,7 +159,7 @@ export function QuestionForm({
           name="representativeId"
           required
           className={select}
-          defaultValue={defaultRepresentative ?? ""}
+          defaultValue={v.representativeId ?? defaultRepresentative ?? ""}
           aria-invalid={Boolean(e.representativeId)}
         >
           <option value="" disabled>
@@ -172,6 +176,7 @@ export function QuestionForm({
         <Input
           id="subject"
           name="subject"
+          defaultValue={v.subject}
           required
           maxLength={120}
           aria-invalid={Boolean(e.subject)}
@@ -183,6 +188,7 @@ export function QuestionForm({
           id="body"
           name="body"
           rows={6}
+          defaultValue={v.body}
           required
           className={area}
           aria-invalid={Boolean(e.body)}
@@ -192,11 +198,23 @@ export function QuestionForm({
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Quem pode ver</legend>
         <label className="flex items-center gap-2 text-sm">
-          <input type="radio" name="visibility" value="PUBLIC" defaultChecked className="size-4" />
+          <input
+            type="radio"
+            name="visibility"
+            value="PUBLIC"
+            defaultChecked={v.visibility !== "PRIVATE"}
+            className="size-4"
+          />
           Pública: aparece no site (só com seu primeiro nome) e outras pessoas podem apoiar
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="radio" name="visibility" value="PRIVATE" className="size-4" />
+          <input
+            type="radio"
+            name="visibility"
+            value="PRIVATE"
+            defaultChecked={v.visibility === "PRIVATE"}
+            className="size-4"
+          />
           Privada: só você e a moderação veem
         </label>
       </fieldset>
