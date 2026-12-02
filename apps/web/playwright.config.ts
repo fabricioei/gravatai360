@@ -43,21 +43,33 @@ export default defineConfig({
     },
     { name: "tablet", use: asChromium(devices["iPad (gen 7)"]) },
   ],
-  webServer: {
-    command: `pnpm next start -p ${PORT}`,
-    url: `${BASE}/api/health`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-    env: {
-      DATABASE_URL: DB,
-      BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-123456",
-      BETTER_AUTH_URL: BASE,
-      NEXT_PUBLIC_SITE_URL: BASE,
-      // Os testes criam várias contas a partir do mesmo IP; o limite padrão (5) segue valendo em produção.
-      AUTH_SIGNUP_MAX_PER_5MIN: "200",
-      AUTH_SIGNIN_MAX_PER_MIN: "50",
-      AUTH_TOTP_MAX_PER_MIN: "50",
-      AUTH_RATE_MAX_PER_MIN: "600",
+  webServer: [
+    {
+      // API de mensagens falsa para o Gravi (sem chamada real nem custo).
+      command: "node e2e/mock-anthropic.mjs",
+      url: "http://localhost:3199/",
+      reuseExistingServer: !process.env.CI,
+      timeout: 10_000,
     },
-  },
+    {
+      command: `pnpm next start -p ${PORT}`,
+      url: `${BASE}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      env: {
+        DATABASE_URL: DB,
+        BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-123456",
+        BETTER_AUTH_URL: BASE,
+        NEXT_PUBLIC_SITE_URL: BASE,
+        // Os testes criam várias contas a partir do mesmo IP; o limite padrão (5) segue valendo em produção.
+        AUTH_SIGNUP_MAX_PER_5MIN: "200",
+        AUTH_SIGNIN_MAX_PER_MIN: "50",
+        AUTH_TOTP_MAX_PER_MIN: "50",
+        AUTH_RATE_MAX_PER_MIN: "600",
+        OPENBOT_GRAVI_URL: "http://localhost:3199/gravi",
+        OPENBOT_GRAVI_TOKEN: "e2e-token",
+        GRAVI_USER_DAILY_LIMIT: "4",
+      },
+    },
+  ],
 });

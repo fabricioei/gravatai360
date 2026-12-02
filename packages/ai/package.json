@@ -8,11 +8,19 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@g360/config": "workspace:*",
     "@types/node": "22.20.7",
-    "eslint": "9.39.5"
+    "eslint": "9.39.5",
+    "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@g360/database": "workspace:*",
+    "@g360/shared": "workspace:*",
+    "zod": "4.6.7"
   }
 }

@@ -50,10 +50,10 @@ test.describe("página inicial", () => {
 
   test("busca funciona sem JavaScript e responde com honestidade", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("searchbox").fill("Quanto custa a Câmara?");
+    await page.getByRole("searchbox").fill("xyzzy inexistente");
     await page.getByRole("button", { name: "Buscar" }).click();
     await expect(page).toHaveURL(/\/busca\?q=/);
-    await expect(page.getByText(/Ainda não há dados indexados/)).toBeVisible();
+    await expect(page.getByText(/Nada encontrado para “xyzzy inexistente”/)).toBeVisible();
   });
 
   test("filtros do feed geram URL compartilhável", async ({ page }) => {

@@ -3,10 +3,14 @@ import type { Redis } from "ioredis";
 import { prisma } from "@g360/database";
 import { logger } from "../logger";
 
+export const AI_QUERY_RETENTION_DAYS = 90;
+
 export interface InfraReport {
   db: "ok" | "error";
   redis: "ok" | "error";
   queues: Record<string, { waiting: number; active: number; failed: number; delayed: number }>;
+  /** Perguntas ao Gravi apagadas por passarem do prazo de guarda. */
+  aiQueriesPurged?: number;
   checkedAt: string;
 }
 
@@ -43,6 +47,12 @@ export async function runInfraCheck(
     } catch {
       /* Redis indisponível: já sinalizado acima */
     }
+  }
+  if (report.db === "ok") {
+    // Perguntas ao Gravi ficam guardadas por 90 dias (prazo informado na página /ia).
+    const cutoff = new Date(Date.now() - AI_QUERY_RETENTION_DAYS * 86_400_000);
+    const purged = await prisma.aiQuery.deleteMany({ where: { createdAt: { lt: cutoff } } });
+    report.aiQueriesPurged = purged.count;
   }
   const level = report.db === "ok" && report.redis === "ok" ? "info" : "error";
   logger[level]({ report }, "Verificação de infraestrutura");

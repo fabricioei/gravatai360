@@ -2,7 +2,7 @@ import { Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { SEARCH_SUGGESTIONS } from "@/lib/site";
 
-/** Busca inteligente. Funciona sem JavaScript (GET /busca). A resposta por IA chega na Fase 6. */
+/** Busca nos dados publicados. Funciona sem JavaScript (GET /busca). */
 export function SmartSearch({
   autoFocus = false,
   defaultValue = "",

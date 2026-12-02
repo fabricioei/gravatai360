@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
-    "./pncp-projection": "./src/pncp-projection.ts"
+    "./pncp-projection": "./src/pncp-projection.ts",
+    "./search": "./src/search.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

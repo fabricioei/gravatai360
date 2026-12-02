@@ -1,5 +1,37 @@
 # Status — 02/12/2026 (Fase 5: participação)
 
+## Fase 6 — concluído no código
+
+- **Busca do site** (`/busca`) com resultados reais: representantes, projetos de lei, leis, licitações,
+  contratos, fornecedores, ideias, perguntas, problemas do bairro e documentos. Busca textual do Postgres
+  em português (sem acento) com reserva por trecho do texto. Diz "Nada encontrado" quando não acha.
+- **Gravi** (`/ia`), só com login, respondendo pelo **OpenBot** por webhook (`g360.gravi/v1`), com o
+  Claude pela API como alternativa. O site busca os dados, o agente escreve, e o **agente verificador**
+  (determinístico) confere que toda fonte veio dos dados e que todo valor em R$ e número de 4+ dígitos
+  aparece neles. Resposta que não passa não é mostrada.
+- Sem dados encontrados, responde "Não encontrei" sem chamar o agente.
+- O portal não depende do agente: fora do ar, lento ou fora do formato, a pessoa vê um aviso e a busca.
+- Limites por pessoa (10/24 h) e total (200/24 h), configuráveis.
+- Registro em `ai_queries` (pergunta, situação, fontes, problemas, duração, tokens), apagado após 90 dias
+  pelo worker.
+- Contrato do webhook e prompt pronto para o OpenBot em [docs/GRAVI-OPENBOT.md](docs/GRAVI-OPENBOT.md).
+
+## Fase 6 — testado neste ambiente
+
+- Unitários de `packages/ai` (12): verificador, webhook (envio, formato inválido) e fluxo com Claude contra
+  uma API falsa (resposta conferida e valor inventado barrado).
+- E2E `gravi.spec.ts` em 5 aparelhos com um OpenBot falso: busca, resposta com fonte, pergunta sem dados,
+  número inventado barrado, agente fora do ar, limite diário, exigência de login e acessibilidade (axe).
+- Suíte E2E completa: 187 passaram, 18 pulados (testes só de celular/desktop). Lint, typecheck e formatação ok.
+- **Não testado:** chamada ao OpenBot real (falta URL e token) e à API da Anthropic real.
+
+## Fase 6 — ainda não feito / depende de configuração
+
+- URL do webhook do OpenBot e token no `.env` do VPS.
+- Busca semântica com embeddings (pgvector) e resumos em linguagem simples com revisão humana:
+  não implementados nesta etapa.
+- Painel de uso da IA no admin: hoje a consulta é direto em `ai_queries`.
+
 ## Fase 5 — concluído no código
 
 - **Minha Voz** (`/minha-voz`, `/minha-voz/[protocolo]`):
@@ -222,7 +254,7 @@
 
 ## Depende de credenciais / do mantenedor
 
-VPS e SSH; DNS de gravatai360.com.br; SMTP; OAuth Google/Apple; chave de IA
+VPS e SSH; DNS de gravatai360.com.br; SMTP; OAuth Google/Apple; URL e token do OpenBot
 (Fase 6); destino externo para backups; dados de "quem mantém e como é financiado"; contato do encarregado LGPD;
 fotografia licenciada de Gravataí para a página inicial.
 

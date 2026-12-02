@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Importação JSON pelo painel (até 1 MB) e fotos de problemas urbanos (até 8 MB, validado na ação).
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
-  transpilePackages: ["@g360/ui", "@g360/shared", "@g360/database"],
+  transpilePackages: ["@g360/ui", "@g360/shared", "@g360/database", "@g360/ai"],
   serverExternalPackages: ["@prisma/client", "pg"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

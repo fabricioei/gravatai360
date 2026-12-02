@@ -1,0 +1,113 @@
+/**
+ * Busca textual nos dados publicados do site (português, sem acento, com radicais).
+ * Não usa IA nem serviço externo: só PostgreSQL (unaccent + full text search 'portuguese').
+ * Só entra o que já aparece em público: mesmas regras de visibilidade das páginas.
+ */
+import type { PrismaClient } from "./generated/prisma/client";
+
+export const SEARCH_KINDS = {
+  representative: "Representante",
+  bill: "Projeto de lei",
+  law: "Lei",
+  procurement: "Licitação",
+  contract: "Contrato",
+  supplier: "Fornecedor",
+  idea: "Ideia",
+  question: "Pergunta",
+  report: "Problema no bairro",
+  document: "Documento oficial",
+} as const;
+export type SearchKind = keyof typeof SEARCH_KINDS;
+
+export interface SearchHit {
+  kind: SearchKind;
+  id: string;
+  title: string;
+  snippet: string;
+  url: string;
+  date: Date | null;
+  rank: number;
+}
+
+const VISIBLE = `('VALIDATED','PUBLISHED','CORRECTED')`;
+
+export function normalizeQuery(q: string) {
+  return q.replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+/**
+ * @param hideDemo em produção, dados DEMO nunca aparecem.
+ */
+export async function siteSearch(
+  prisma: PrismaClient,
+  municipalityId: string,
+  rawQuery: string,
+  opts: { limit?: number; kinds?: SearchKind[]; hideDemo?: boolean } = {},
+): Promise<SearchHit[]> {
+  const q = normalizeQuery(rawQuery);
+  if (q.length < 2) return [];
+  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
+  const demo = opts.hideDemo ? `AND t.origin <> 'DEMO'` : "";
+  // $1 = consulta, $2 = município. Cada bloco devolve (kind, id, title, snippet, url, date, doc).
+  const blocks: Record<SearchKind, string> = {
+    representative: `SELECT 'representative' AS kind, t.id, t."ballotName" AS title, t."fullName" AS snippet,
+        '/representantes/' || t.slug AS url, NULL::timestamptz AS date,
+        t."ballotName" || ' ' || t."fullName" AS doc
+      FROM representatives t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
+    bill: `SELECT 'bill', t.id, t.kind || ' ' || t.number || '/' || t.year, t.summary,
+        '/projetos-de-lei/' || t.id, t."filedAt"::timestamptz,
+        t.kind || ' ' || t.number || '/' || t.year || ' ' || t.summary || ' ' || array_to_string(t.topics, ' ')
+      FROM legislative_projects t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
+    law: `SELECT 'law', t.id, t.kind || ' ' || t.number || '/' || t.year, t.summary,
+        t."officialUrl", t."publishedAt"::timestamptz,
+        t.kind || ' ' || t.number || '/' || t.year || ' ' || t.summary
+      FROM laws t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
+    procurement: `SELECT 'procurement', t.id, coalesce(t."processNumber", 'Licitação'), t.object,
+        '/licitacoes/' || t.id, t."publishedAt",
+        coalesce(t."processNumber", '') || ' ' || t.object || ' ' || coalesce(t.agency, '')
+      FROM procurements t WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} ${demo}`,
+    contract: `SELECT 'contract', t.id, 'Contrato ' || t.number, t.object,
+        '/contratos/' || t.id, t."signedAt"::timestamptz,
+        t.number || ' ' || t.object || ' ' || coalesce(t.agency, '') || ' ' || coalesce(s.name, '')
+      FROM contracts t LEFT JOIN suppliers s ON s.id = t."supplierId"
+      WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} ${demo}`,
+    supplier: `SELECT DISTINCT ON (s.id) 'supplier', s.id, s.name, s.document,
+        '/fornecedores/' || s.id, NULL::timestamptz, s.name || ' ' || s.document
+      FROM suppliers s JOIN contracts t ON t."supplierId" = s.id
+      WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} ${demo}`,
+    idea: `SELECT 'idea', t.id, t.title, t.proposal, '/ideias/' || t.id, t."createdAt",
+        t.title || ' ' || t.problem || ' ' || t.proposal || ' ' || t.category
+      FROM citizen_ideas t WHERE t."municipalityId" = $2 AND t.moderation = 'APPROVED'`,
+    question: `SELECT 'question', t.id, t.subject, t.body, '/minha-voz/' || t.protocol, t."createdAt",
+        t.subject || ' ' || t.body
+      FROM citizen_questions t WHERE t."municipalityId" = $2 AND t.visibility = 'PUBLIC'
+        AND t.status IN ('FORWARDING_AUTHORIZED','DELIVERED','AWAITING_RESPONSE','ANSWERED','PUBLISHED','FOLLOW_UP')`,
+    report: `SELECT 'report', t.id, coalesce(t."locationHint", 'Problema registrado'), t.description,
+        '/meu-bairro/problemas/' || t.id, t."createdAt",
+        t.description || ' ' || coalesce(t."locationHint", '')
+      FROM citizen_reports t WHERE t."municipalityId" = $2
+        AND t.status IN ('REGISTERED','FORWARDED','ACKNOWLEDGED','RESOLVED')`,
+    document: `SELECT 'document', c.id, d.title, c.text, d.url, d."publishedAt", d.title || ' ' || c.text
+      FROM document_chunks c JOIN source_documents d ON d.id = c."documentId"
+      WHERE (d."municipalityId" = $2 OR d."municipalityId" IS NULL) AND d.status IN ${VISIBLE}
+        AND c.version = d."currentVersion" ${opts.hideDemo ? `AND d.origin <> 'DEMO'` : ""}`,
+  };
+  const kinds = (opts.kinds?.length ? opts.kinds : (Object.keys(blocks) as SearchKind[])).filter(
+    (k) => k in blocks,
+  );
+  const union = kinds.map((k) => blocks[k]).join("\nUNION ALL\n");
+  const sql = `
+    WITH q AS (
+      SELECT websearch_to_tsquery('portuguese', unaccent($1::text)) AS tsq,
+             '%' || replace(replace(unaccent($1::text), '%', ''), '_', '') || '%' AS pat
+    ), docs AS (${union})
+    SELECT kind, id, title, left(snippet, 280) AS snippet, url, date,
+      (ts_rank(to_tsvector('portuguese', unaccent(doc)), q.tsq)
+        + CASE WHEN unaccent(doc) ILIKE q.pat THEN 0.5 ELSE 0 END)::float8 AS rank
+    FROM docs, q
+    WHERE to_tsvector('portuguese', unaccent(doc)) @@ q.tsq OR unaccent(doc) ILIKE q.pat
+    ORDER BY rank DESC, date DESC NULLS LAST
+    LIMIT ${limit}`;
+  const rows = await prisma.$queryRawUnsafe<SearchHit[]>(sql, q, municipalityId);
+  return rows.map((r) => ({ ...r, rank: Number(r.rank) }));
+}

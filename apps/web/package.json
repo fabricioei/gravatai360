@@ -13,7 +13,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@aws-sdk/client-s3": "^3.1184.0",
+    "@g360/ai": "workspace:*",
     "@g360/database": "workspace:*",
     "@g360/shared": "workspace:*",
     "@g360/ui": "workspace:*",
