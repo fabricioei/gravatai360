@@ -1,5 +1,14 @@
 # Status — 02/12/2026 (Fase 5: participação)
 
+## Fontes de licitações (02/12/2026)
+
+- Atende.Net (Prefeitura e Câmara): **não é coletado**. A sondagem com navegador mostrou que os dados vêm de
+  chamadas que o robots.txt proíbe. Fica só como link para o portal do órgão.
+- Licitações: PNCP (já existia) e **LicitaCon do TCE-RS** (novo coletor `tcers.licitacon.licitacoes`), sem
+  duplicar o que já veio do PNCP. Testado com arquivos simulados no formato do leiaute oficial; a primeira
+  coleta real é no VPS (docs/VALIDACAO-VPS-FASE3.md).
+- Contratos do LicitaCon: pendentes até conferir as colunas reais da tabela CONTRATO. Contratos vêm do PNCP.
+
 ## Fase 6 — concluído no código
 
 - **Busca do site** (`/busca`) com resultados reais: representantes, projetos de lei, leis, licitações,

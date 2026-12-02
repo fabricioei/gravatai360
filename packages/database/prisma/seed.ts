@@ -46,10 +46,12 @@ const SOURCES = [
   },
   {
     slug: "tce-rs",
-    name: "Tribunal de Contas do Estado do RS",
+    name: "Tribunal de Contas do Estado do RS (LicitaCon, dados abertos)",
     publisher: "TCE-RS",
     kind: "OPEN_DATA",
-    baseUrl: "https://tcers.tc.br/",
+    baseUrl: "https://dados.tce.rs.gov.br/",
+    documentationUrl:
+      "https://tcers.tc.br/repo/cex/licitacon/cpt/eValidador_LicitaCon_Manual_Leiaute_1.4.pdf",
   },
   {
     slug: "ibge",
@@ -93,6 +95,14 @@ const JOBS = [
     agent: "licitacoes",
     intervalSeconds: 6 * 3600,
     config: { collector: "pncp.contratos", ibgeCode: "4309209", startDate: "2025-01-01" },
+  },
+  {
+    source: "tce-rs",
+    name: "tcers.licitacon.licitacoes",
+    agent: "licitacoes",
+    // O TCE-RS atualiza os arquivos por órgão uma vez por semana.
+    intervalSeconds: 24 * 3600,
+    config: { collector: "tcers.licitacon.licitacoes", ibgeCode: "4309209", cidade: "Gravataí" },
   },
   {
     source: "siconfi",

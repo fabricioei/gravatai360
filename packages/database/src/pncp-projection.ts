@@ -11,7 +11,8 @@ import { modalityFromPncp, type PncpContratacao, type PncpContrato } from "@g360
 import { contentHash } from "@g360/shared";
 import type { Prisma, PrismaClient } from "./generated/prisma/client";
 
-export type ProjectionOutcome = "created" | "updated" | "unchanged" | "skipped";
+/** "duplicate": a mesma licitação já veio de outra fonte (ex.: LicitaCon e PNCP). */
+export type ProjectionOutcome = "created" | "updated" | "unchanged" | "skipped" | "duplicate";
 
 export interface ProjectionInput {
   municipalityId: string;

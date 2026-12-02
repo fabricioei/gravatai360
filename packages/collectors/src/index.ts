@@ -7,3 +7,4 @@ export * from "./probe";
 export * from "./tse";
 export * from "./pncp";
 export * from "./siconfi";
+export * from "./licitacon";

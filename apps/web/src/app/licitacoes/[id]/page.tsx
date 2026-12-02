@@ -37,6 +37,16 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
   const raw = (p.rawData ?? {}) as Record<string, unknown>;
   const legal = raw.amparoLegal as { nome?: string } | undefined;
   const flags = procurementFlags(p);
+  const fromLicitacon = p.externalId.startsWith("licitacon:");
+  const sourceName = fromLicitacon
+    ? "LicitaCon, dados abertos do Tribunal de Contas do RS (TCE-RS)"
+    : "Portal Nacional de Contratações Públicas (PNCP)";
+  // O Atende.Net não permite coleta automática (robots.txt); fica só como link para o portal do órgão.
+  const agencyPortal = /\bCM\b|C[ÂA]MARA/i.test(p.agency ?? "")
+    ? "https://camaragravatai.atende.net/"
+    : /\bPM\b|PREFEITURA/i.test(p.agency ?? "")
+      ? "https://gravatai.atende.net/"
+      : null;
 
   return (
     <>
@@ -59,7 +69,13 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
             <Field label="Órgão">{p.agency ?? "Não informado"}</Field>
             <Field label="Situação na fonte">{p.status ?? "Não informada"}</Field>
             <Field label="Processo">{p.processNumber ?? "Não informado"}</Field>
-            <Field label="Número de controle no PNCP">{p.externalId}</Field>
+            {fromLicitacon ? (
+              <Field label="Identificação no LicitaCon (TCE-RS)">
+                {p.externalId.replace(/^licitacon:/, "").replace(/:/g, " · ")}
+              </Field>
+            ) : (
+              <Field label="Número de controle no PNCP">{p.externalId}</Field>
+            )}
             {p.publishedAt && <Field label="Publicada em">{formatDate(p.publishedAt)}</Field>}
             {p.openingAt && (
               <Field label="Abertura das propostas">{formatDateTime(p.openingAt)}</Field>
@@ -74,7 +90,7 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
             </h2>
             {p.contracts.length === 0 ? (
               <p className="text-muted-foreground">
-                Nenhum contrato ligado a esta licitação foi publicado no PNCP até a última coleta.
+                Nenhum contrato ligado a esta licitação foi publicado na fonte até a última coleta.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -96,10 +112,10 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
         </div>
         <aside className="space-y-3">
           <SourceLink href={p.sourceUrl} label="Ver na fonte oficial" />
-          <OfficialDataNote
-            source="Portal Nacional de Contratações Públicas (PNCP)"
-            collectedAt={p.collectedAt}
-          />
+          {agencyPortal && (
+            <SourceLink href={agencyPortal} label="Portal de transparência do órgão (Atende.Net)" />
+          )}
+          <OfficialDataNote source={sourceName} collectedAt={p.collectedAt} />
           {p.version > 1 && (
             <p className="text-xs text-muted-foreground">
               Este registro mudou na origem {p.version - 1} vez(es) desde a primeira coleta.

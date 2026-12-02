@@ -9,7 +9,7 @@ import { listProcurements } from "@/lib/procurement";
 export const metadata: Metadata = {
   title: "Licitações",
   description:
-    "Licitações, dispensas e inexigibilidades de Gravataí publicadas no Portal Nacional de Contratações Públicas (PNCP).",
+    "Licitações, dispensas e inexigibilidades de Gravataí publicadas no Portal Nacional de Contratações Públicas (PNCP) e no LicitaCon do TCE-RS.",
 };
 export const dynamic = "force-dynamic";
 
@@ -43,14 +43,11 @@ export default async function ProcurementsPage({
       <PageHeader
         eyebrow="Transparência"
         title="Licitações"
-        description="Compras e contratações da Prefeitura e de outros órgãos sediados em Gravataí, como publicadas no PNCP: o que foi comprado, por qual modalidade, valores estimado e homologado e o link para o processo."
+        description="Compras e contratações da Prefeitura e de outros órgãos sediados em Gravataí, como publicadas no PNCP e no LicitaCon (TCE-RS): o que foi comprado, por qual modalidade, valores estimado e homologado e o link para o processo."
       />
       <div className="container-page space-y-6 py-8">
         {!data || (data.total === 0 && !hasFilters) ? (
-          <AwaitingCollection
-            what="licitações"
-            source="Portal Nacional de Contratações Públicas (PNCP)"
-          />
+          <AwaitingCollection what="licitações" source="PNCP e LicitaCon (TCE-RS)" />
         ) : (
           <>
             <form method="get" className="flex flex-wrap gap-2" role="search">

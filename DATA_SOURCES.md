@@ -7,13 +7,40 @@ As demais fontes estão registradas no banco (`public_sources`) e ainda não ali
 | Fonte                   | URL informada                                      | Tipo esperado                   | Situação                       |
 | ----------------------- | -------------------------------------------------- | ------------------------------- | ------------------------------ |
 | Portal da Prefeitura    | https://gravatai.rs.gov.br/                        | HTML / notícias                 | A investigar                   |
-| Prefeitura (Atende.Net) | https://gravatai.atende.net/                       | Transparência, Diário Oficial   | A investigar                   |
-| Câmara (Atende.Net)     | https://camaragravatai.atende.net/                 | Proposições, votações, sessões  | A investigar                   |
+| Prefeitura (Atende.Net) | https://gravatai.atende.net/                       | Transparência, Diário Oficial   | Só link (robots.txt proíbe)    |
+| Câmara (Atende.Net)     | https://camaragravatai.atende.net/                 | Proposições, votações, sessões  | Só link (robots.txt proíbe)    |
 | PNCP                    | https://pncp.gov.br/api/consulta                   | API pública de contratações     | Coletor pronto; validar no VPS |
-| TCE-RS                  | https://tcers.tc.br/                               | Dados abertos                   | A investigar                   |
+| TCE-RS (LicitaCon)      | https://dados.tce.rs.gov.br/                       | Dados abertos (CKAN, ZIP/CSV)   | Coletor pronto; validar no VPS |
 | IBGE                    | https://www.ibge.gov.br/                           | APIs de localidades e agregados | A investigar                   |
 | SICONFI                 | https://apidatalake.tesouro.gov.br/ords/siconfi/tt | API de demonstrativos fiscais   | Coletor pronto; validar no VPS |
 | TSE                     | https://dadosabertos.tse.jus.br/                   | Arquivos de dados abertos       | A investigar                   |
+
+## Atende.Net (Prefeitura e Câmara): não coletar
+
+A sondagem com navegador no VPS (02/12/2026) mostrou que os dados de transparência do Atende.Net chegam por
+`POST atende.php?rot=1&aca=90&processo=processaDados`, e o robots.txt dos dois portais proíbe `rot=`, `aca=` e
+`processo=`. Decisão: **não coletar do Atende.Net**. O site mostra o portal do órgão só como link, ao lado da fonte
+oficial do dado.
+
+## LicitaCon / TCE-RS (`tcers.licitacon.licitacoes`)
+
+- Catálogo: https://dados.tce.rs.gov.br (CKAN). Cada órgão tem o conjunto "Licitações <ÓRGÃO>" com um ZIP em
+  `https://dados.tce.rs.gov.br/dados/licitacon/licitacao/orgao/<CD_ORGAO>.csv.zip` (ex.: Canoas, 44500),
+  atualizado semanalmente, com 14 arquivos CSV do leiaute LicitaCon mais o campo `CD_ORGAO`.
+- Colunas: "LicitaCon Manual do leiaute do e-Validador" 1.4
+  (https://tcers.tc.br/repo/cex/licitacon/cpt/eValidador_LicitaCon_Manual_Leiaute_1.4.pdf), tabela LICITACAO.
+  Chave da licitação: `NR_LICITACAO + ANO_LICITACAO + CD_TIPO_MODALIDADE`. Valores com vírgula decimal, datas
+  DD/MM/AAAA, CPF identificado por `TP_DOCUMENTO = F`.
+- Os órgãos de Gravataí são achados pela busca padrão do CKAN (`/api/3/action/package_search`), filtrando
+  títulos "Licitações ..." com "GRAVATAI". Também dá para fixar os códigos em `config.orgaos`.
+- **Não confirmado ainda** (só no VPS): separador e codificação dos CSV de dados abertos (o leitor detecta),
+  nome exato do arquivo dentro do ZIP (o leitor aceita LICITACAO ou LICITACOES) e os códigos dos órgãos de
+  Gravataí.
+- Por padrão, coleta licitações dos últimos 5 anos (`config.desdeAno` muda). Quando a mesma licitação já veio
+  do PNCP (mesmo processo, ano e modalidade), mantém a do PNCP e conta como duplicata.
+- O LicitaCon não informa data de publicação; a data de abertura vai para "Abertura das propostas".
+- Contratos do LicitaCon (`/dados/licitacon/contrato/orgao/<código>.csv.zip`) ainda não são lidos: as colunas da
+  tabela CONTRATO precisam ser conferidas no arquivo real antes. Por ora, contratos vêm do PNCP.
 
 ## Limitação encontrada na Fase 1
 

@@ -5,6 +5,7 @@ import {
   projectPncpDocument,
   type ProjectionResult,
 } from "@g360/database/pncp-projection";
+import { projectLicitaconDocument } from "@g360/database/licitacon-projection";
 import { createPoliteFetch, getCollector, type CollectedRecord } from "@g360/collectors";
 import { logger } from "../logger";
 import { upsertSourceDocument } from "../persist";
@@ -25,6 +26,8 @@ const PROJECTORS: Record<string, Projector> = {
     projectPncpDocument(prisma, { municipalityId, sourceId, ...record }),
   "pncp.contratos": ({ municipalityId, sourceId, record }) =>
     projectPncpDocument(prisma, { municipalityId, sourceId, ...record }),
+  "tcers.licitacon.licitacoes": ({ municipalityId, sourceId, record }) =>
+    projectLicitaconDocument(prisma, { municipalityId, sourceId, ...record }),
 };
 
 export interface CollectionSummary {
