@@ -11,8 +11,16 @@ export interface InfraReport {
 }
 
 /** Agente de infraestrutura: verifica banco, Redis e filas; registra em agent_logs. */
-export async function runInfraCheck(connection: Redis, queues: Map<string, Queue>): Promise<InfraReport> {
-  const report: InfraReport = { db: "ok", redis: "ok", queues: {}, checkedAt: new Date().toISOString() };
+export async function runInfraCheck(
+  connection: Redis,
+  queues: Map<string, Queue>,
+): Promise<InfraReport> {
+  const report: InfraReport = {
+    db: "ok",
+    redis: "ok",
+    queues: {},
+    checkedAt: new Date().toISOString(),
+  };
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
@@ -26,7 +34,12 @@ export async function runInfraCheck(connection: Redis, queues: Map<string, Queue
   for (const [name, q] of queues) {
     try {
       const c = await q.getJobCounts("waiting", "active", "failed", "delayed");
-      report.queues[name] = { waiting: c.waiting ?? 0, active: c.active ?? 0, failed: c.failed ?? 0, delayed: c.delayed ?? 0 };
+      report.queues[name] = {
+        waiting: c.waiting ?? 0,
+        active: c.active ?? 0,
+        failed: c.failed ?? 0,
+        delayed: c.delayed ?? 0,
+      };
     } catch {
       /* Redis indisponível: já sinalizado acima */
     }
@@ -34,7 +47,14 @@ export async function runInfraCheck(connection: Redis, queues: Map<string, Queue
   const level = report.db === "ok" && report.redis === "ok" ? "info" : "error";
   logger[level]({ report }, "Verificação de infraestrutura");
   if (report.db === "ok") {
-    await prisma.agentLog.create({ data: { agent: "infraestrutura", level, message: "Verificação periódica", context: report as never } });
+    await prisma.agentLog.create({
+      data: {
+        agent: "infraestrutura",
+        level,
+        message: "Verificação periódica",
+        context: report as never,
+      },
+    });
   }
   return report;
 }

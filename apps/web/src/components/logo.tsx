@@ -6,7 +6,13 @@ export function LogoMark({ className }: { className?: string }) {
     <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-8", className)}>
       <rect width="32" height="32" rx="9" fill="#0B192C" />
       <circle cx="16" cy="16" r="9" fill="none" stroke="#1E3553" strokeWidth="3.2" />
-      <path d="M16 7a9 9 0 0 1 8.66 11.47" fill="none" stroke="#24C6C8" strokeWidth="3.2" strokeLinecap="round" />
+      <path
+        d="M16 7a9 9 0 0 1 8.66 11.47"
+        fill="none"
+        stroke="#24C6C8"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
       <circle cx="16" cy="16" r="2.6" fill="#24C6C8" />
     </svg>
   );

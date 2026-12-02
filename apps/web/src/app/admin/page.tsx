@@ -9,16 +9,17 @@ function since24h() {
 
 export default async function AdminHome() {
   const dayAgo = since24h();
-  const [users, sources, healthy, jobs, runsFailed, corrections, moderation, security] = await Promise.all([
-    prisma.user.count({ where: { deletedAt: null } }),
-    prisma.publicSource.count(),
-    prisma.publicSource.count({ where: { health: "HEALTHY" } }),
-    prisma.collectionJob.count({ where: { enabled: true } }),
-    prisma.collectionRun.count({ where: { status: "FAILED", createdAt: { gte: dayAgo } } }),
-    prisma.correctionRequest.count({ where: { status: "PENDING" } }),
-    prisma.moderationItem.count({ where: { status: "PENDING" } }),
-    prisma.securityEvent.count({ where: { createdAt: { gte: dayAgo } } }),
-  ]);
+  const [users, sources, healthy, jobs, runsFailed, corrections, moderation, security] =
+    await Promise.all([
+      prisma.user.count({ where: { deletedAt: null } }),
+      prisma.publicSource.count(),
+      prisma.publicSource.count({ where: { health: "HEALTHY" } }),
+      prisma.collectionJob.count({ where: { enabled: true } }),
+      prisma.collectionRun.count({ where: { status: "FAILED", createdAt: { gte: dayAgo } } }),
+      prisma.correctionRequest.count({ where: { status: "PENDING" } }),
+      prisma.moderationItem.count({ where: { status: "PENDING" } }),
+      prisma.securityEvent.count({ where: { createdAt: { gte: dayAgo } } }),
+    ]);
   const stats = [
     { label: "Usuários ativos", value: users },
     { label: "Fontes registradas", value: sources },

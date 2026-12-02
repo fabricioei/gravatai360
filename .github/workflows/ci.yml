@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://gravatai:gravatai_dev@localhost:5432/gravatai360
+  TEST_DATABASE_URL: postgresql://gravatai:gravatai_dev@localhost:5432/gravatai360_test
+  REDIS_URL: redis://localhost:6379
+  BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-00
+  BETTER_AUTH_URL: http://localhost:3100
+
+jobs:
+  qualidade:
+    name: Lint, typecheck, testes, build e E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PostgreSQL 16 + PostGIS + pgvector (mesma imagem do VPS)
+        run: |
+          docker build -t g360-postgres infra/postgres
+          docker run -d --name pg -p 5432:5432 \
+            -e POSTGRES_USER=gravatai -e POSTGRES_PASSWORD=gravatai_dev -e POSTGRES_DB=gravatai360 g360-postgres
+          for i in $(seq 1 30); do docker exec pg pg_isready -U gravatai && break; sleep 2; done
+          docker exec pg psql -U gravatai -c "CREATE DATABASE gravatai360_test"
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Migrações e seed
+        run: |
+          pnpm --filter @g360/database db:deploy
+          DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @g360/database db:deploy
+          DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @g360/database db:seed
+      - name: Verifica drift entre schema e migrações
+        run: pnpm --filter @g360/database exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Playwright (Chromium)
+        run: pnpm --filter @g360/web exec playwright install --with-deps chromium
+      - name: E2E (desktop, Android, iPhone, 320px, tablet + axe)
+        run: pnpm test:e2e
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  docker:
+    name: Build das imagens Docker
+    runs-on: ubuntu-24.04
+    needs: qualidade
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/web/Dockerfile -t gravatai360-web:ci .
+      - run: docker build -f apps/worker/Dockerfile -t gravatai360-worker:ci .
+      - run: docker build -t gravatai360-postgres:ci infra/postgres

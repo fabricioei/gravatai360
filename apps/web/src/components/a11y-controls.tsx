@@ -67,7 +67,13 @@ export function A11yControls() {
       >
         <AArrowUp />
       </Button>
-      <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={dark ? "Ativar modo claro" : "Ativar modo escuro"} aria-pressed={dark}>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={toggleTheme}
+        aria-label={dark ? "Ativar modo claro" : "Ativar modo escuro"}
+        aria-pressed={dark}
+      >
         {dark ? <Sun /> : <Moon />}
       </Button>
     </div>

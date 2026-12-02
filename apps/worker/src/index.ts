@@ -41,9 +41,18 @@ async function main() {
     w.on("failed", async (job, err) => {
       if (!job) return;
       const attempts = job.opts.attempts ?? 1;
-      logger.warn({ queue: w.name, jobId: job.id, attempt: job.attemptsMade, err: err.message }, "Tarefa falhou");
+      logger.warn(
+        { queue: w.name, jobId: job.id, attempt: job.attemptsMade, err: err.message },
+        "Tarefa falhou",
+      );
       if (job.attemptsMade >= attempts) {
-        await queues.get(DLQ)!.add("dead", { queue: w.name, jobId: job.id, name: job.name, data: job.data, error: err.message }, { jobId: `${w.name}:${job.id}:${job.attemptsMade}` });
+        await queues
+          .get(DLQ)!
+          .add(
+            "dead",
+            { queue: w.name, jobId: job.id, name: job.name, data: job.data, error: err.message },
+            { jobId: `${w.name}:${job.id}:${job.attemptsMade}` },
+          );
         logger.error({ queue: w.name, jobId: job.id }, "Tarefa movida para a dead-letter queue");
       }
     });
@@ -51,7 +60,9 @@ async function main() {
   }
 
   // Agendamento persistente do agente de infraestrutura.
-  await queues.get("infraestrutura")!.upsertJobScheduler("infra-check", { every: config.infraHeartbeatMs }, { name: "infra-check" });
+  await queues
+    .get("infraestrutura")!
+    .upsertJobScheduler("infra-check", { every: config.infraHeartbeatMs }, { name: "infra-check" });
   state.lastInfra = await runInfraCheck(connection, queues);
 
   const sync = async () => {

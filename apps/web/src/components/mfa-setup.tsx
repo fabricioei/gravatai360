@@ -22,7 +22,8 @@ export function MfaSetup({ enabled, returnTo }: { enabled: boolean; returnTo?: s
     const password = String(fd.get("password") ?? "");
     start(async () => {
       const { data, error } = await authClient.twoFactor.enable({ password });
-      if (error || !data || !("totpURI" in data)) return setError("Senha incorreta ou não foi possível iniciar a configuração.");
+      if (error || !data || !("totpURI" in data))
+        return setError("Senha incorreta ou não foi possível iniciar a configuração.");
       setQr(await QRCode.toDataURL(data.totpURI, { margin: 1, width: 220 }));
       setSecret(new URL(data.totpURI).searchParams.get("secret"));
       setBackup(data.backupCodes);
@@ -34,7 +35,8 @@ export function MfaSetup({ enabled, returnTo }: { enabled: boolean; returnTo?: s
     const code = String(fd.get("code") ?? "").replace(/\s/g, "");
     start(async () => {
       const { error } = await authClient.twoFactor.verifyTotp({ code });
-      if (error) return setError("Código inválido. Confira o horário do celular e tente novamente.");
+      if (error)
+        return setError("Código inválido. Confira o horário do celular e tente novamente.");
       setStep("done");
       router.refresh();
     });
@@ -66,7 +68,10 @@ export function MfaSetup({ enabled, returnTo }: { enabled: boolean; returnTo?: s
   return (
     <div className="space-y-4">
       {error && (
-        <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+        >
           {error}
         </p>
       )}
@@ -75,31 +80,52 @@ export function MfaSetup({ enabled, returnTo }: { enabled: boolean; returnTo?: s
           <Badge tone="warning">Desativada</Badge>
           <div className="grid gap-1.5">
             <Label htmlFor="mfa-password">Confirme sua senha para ativar</Label>
-            <Input id="mfa-password" name="password" type="password" autoComplete="current-password" required />
+            <Input
+              id="mfa-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
           </div>
           <Button type="submit" disabled={pending}>
-            {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Ativar verificação em duas etapas
+            {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Ativar verificação
+            em duas etapas
           </Button>
         </form>
       )}
       {step === "scan" && (
         <form action={confirm} className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Escaneie o QR code com um aplicativo autenticador (por exemplo, Google Authenticator, Microsoft
-            Authenticator ou 1Password) e digite o código gerado.
+            Escaneie o QR code com um aplicativo autenticador (por exemplo, Google Authenticator,
+            Microsoft Authenticator ou 1Password) e digite o código gerado.
           </p>
           {qr && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr} alt="QR code para configurar o aplicativo autenticador" width={220} height={220} className="rounded-xl border border-border bg-white p-2" />
+            <img
+              src={qr}
+              alt="QR code para configurar o aplicativo autenticador"
+              width={220}
+              height={220}
+              className="rounded-xl border border-border bg-white p-2"
+            />
           )}
           {secret && (
             <p className="text-sm">
-              Ou digite a chave manualmente: <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono">{secret}</code>
+              Ou digite a chave manualmente:{" "}
+              <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono">{secret}</code>
             </p>
           )}
           <div className="grid max-w-xs gap-1.5">
             <Label htmlFor="mfa-code">Código de 6 dígitos</Label>
-            <Input id="mfa-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
+            <Input
+              id="mfa-code"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+            />
           </div>
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Confirmar

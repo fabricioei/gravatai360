@@ -4,11 +4,28 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe("página inicial", () => {
   test("mostra hero, busca, atalhos, indicadores honestos e feed", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gravataí mais transparente, participativa e próxima de você.");
-    await expect(page.getByRole("searchbox", { name: "O que você quer saber sobre Gravataí?" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Sugestões de perguntas" }).getByRole("link")).toHaveCount(5);
-    for (const label of ["Prefeito", "Vereadores", "Impostos", "Projetos de lei", "Licitações", "Gastos públicos", "Meu bairro", "Minha ideia"]) {
-      await expect(page.locator("#atalhos + ul").getByRole("link", { name: new RegExp(`^${label}`) })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Gravataí mais transparente, participativa e próxima de você.",
+    );
+    await expect(
+      page.getByRole("searchbox", { name: "O que você quer saber sobre Gravataí?" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Sugestões de perguntas" }).getByRole("link"),
+    ).toHaveCount(5);
+    for (const label of [
+      "Prefeito",
+      "Vereadores",
+      "Impostos",
+      "Projetos de lei",
+      "Licitações",
+      "Gastos públicos",
+      "Meu bairro",
+      "Minha ideia",
+    ]) {
+      await expect(
+        page.locator("#atalhos + ul").getByRole("link", { name: new RegExp(`^${label}`) }),
+      ).toBeVisible();
     }
     // Sem integrações validadas, nenhum valor é exibido: só o estado honesto.
     await expect(page.getByText("Aguardando integração validada")).toHaveCount(9);
@@ -17,13 +34,17 @@ test.describe("página inicial", () => {
 
   test("sem violações de acessibilidade (WCAG 2.2 AA, axe)", async ({ page }) => {
     await page.goto("/");
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 
   test("sem rolagem horizontal", async ({ page }) => {
     await page.goto("/");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
@@ -61,13 +82,44 @@ test.describe("navegação", () => {
       await expect(desktop).toBeVisible();
       await desktop.getByRole("link", { name: "Transparência" }).click();
       await expect(page).toHaveURL(/\/transparencia$/);
-      await expect(desktop.getByRole("link", { name: "Transparência" })).toHaveAttribute("aria-current", "page");
+      await expect(desktop.getByRole("link", { name: "Transparência" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
     }
     info.annotations.push({ type: "viewport", description: JSON.stringify(page.viewportSize()) });
   });
 
   test("todas as rotas públicas respondem", async ({ request }) => {
-    const routes = ["/politica", "/prefeito", "/vereadores", "/impostos", "/impostos/simulador", "/transparencia", "/transparencia/despesas", "/licitacoes", "/obras", "/participacao", "/minha-voz", "/ideias/nova", "/meu-bairro", "/indicadores", "/comparar-cidades", "/ia", "/noticias", "/sobre", "/metodologia", "/fontes", "/status", "/correcoes", "/privacidade", "/termos", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest"];
+    const routes = [
+      "/politica",
+      "/prefeito",
+      "/vereadores",
+      "/impostos",
+      "/impostos/simulador",
+      "/transparencia",
+      "/transparencia/despesas",
+      "/licitacoes",
+      "/obras",
+      "/participacao",
+      "/minha-voz",
+      "/ideias/nova",
+      "/meu-bairro",
+      "/indicadores",
+      "/comparar-cidades",
+      "/ia",
+      "/noticias",
+      "/sobre",
+      "/metodologia",
+      "/fontes",
+      "/status",
+      "/correcoes",
+      "/privacidade",
+      "/termos",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/manifest.webmanifest",
+    ];
     for (const r of routes) {
       const res = await request.get(r);
       expect(res.status(), r).toBe(200);
@@ -86,11 +138,12 @@ test.describe("navegação", () => {
 });
 
 test.describe("acessibilidade pessoal", () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) < 640, "controles ficam no cabeçalho a partir de 640px");
+  // No celular os controles ficam no rodapé; a partir de 640px, no cabeçalho.
 
   test("aumentar letras e modo escuro persistem", async ({ page }) => {
     await page.goto("/");
-    const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const size = () =>
+      page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     const before = await size();
     await page.getByRole("button", { name: /Aumentar tamanho das letras/ }).click();
     expect(await size()).toBeGreaterThan(before);
@@ -103,9 +156,19 @@ test.describe("acessibilidade pessoal", () => {
 });
 
 test("páginas institucionais sem violações de acessibilidade", async ({ page }) => {
-  for (const path of ["/status", "/fontes", "/sobre", "/entrar", "/cadastrar", "/correcoes", "/vereadores"]) {
+  for (const path of [
+    "/status",
+    "/fontes",
+    "/sobre",
+    "/entrar",
+    "/cadastrar",
+    "/correcoes",
+    "/vereadores",
+  ]) {
     await page.goto(path);
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
     expect(results.violations.map((v) => `${path} ${v.id}`)).toEqual([]);
   }
 });

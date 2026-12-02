@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "Dívida municipal", description: "Endividamento consolidado e evolução histórica." };
+export const metadata: Metadata = {
+  title: "Dívida municipal",
+  description: "Endividamento consolidado e evolução histórica.",
+};
 
 export default function Page() {
   return (

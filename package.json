@@ -3,7 +3,9 @@
   "private": true,
   "description": "Gravataí360 — plataforma independente de inteligência pública e participação popular.",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",

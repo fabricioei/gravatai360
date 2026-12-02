@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "Receitas", description: "Previsto e arrecadado, por categoria e fonte." };
+export const metadata: Metadata = {
+  title: "Receitas",
+  description: "Previsto e arrecadado, por categoria e fonte.",
+};
 
 export default function Page() {
   return (

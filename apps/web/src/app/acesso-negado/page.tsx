@@ -10,7 +10,9 @@ export default function Denied() {
       <div className="space-y-4">
         <ShieldAlert className="mx-auto size-10 text-warning" aria-hidden="true" />
         <h1 className="text-2xl font-semibold">Você não tem permissão para acessar esta área</h1>
-        <p className="text-muted-foreground">Se acredita que isso é um erro, fale com a administração do projeto.</p>
+        <p className="text-muted-foreground">
+          Se acredita que isso é um erro, fale com a administração do projeto.
+        </p>
         <Button asChild>
           <Link href="/">Voltar ao início</Link>
         </Button>

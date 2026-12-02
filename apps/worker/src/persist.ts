@@ -33,18 +33,30 @@ export async function upsertSourceDocument(
           publishedAt: record.publishedAt ?? null,
           contentHash: hash,
           rawData: raw,
-          versions: { create: { version: 1, contentHash: hash, rawData: raw, text: opts.text ?? null } },
+          versions: {
+            create: { version: 1, contentHash: hash, rawData: raw, text: opts.text ?? null },
+          },
         },
       });
       return "created";
     }
     if (existing.contentHash === hash) {
-      await tx.sourceDocument.update({ where: { id: existing.id }, data: { collectedAt: new Date() } });
+      await tx.sourceDocument.update({
+        where: { id: existing.id },
+        data: { collectedAt: new Date() },
+      });
       return "unchanged";
     }
     const version = existing.currentVersion + 1;
     await tx.documentVersion.create({
-      data: { documentId: existing.id, version, contentHash: hash, rawData: raw, text: opts.text ?? null, diffSummary: "Conteúdo alterado na origem." },
+      data: {
+        documentId: existing.id,
+        version,
+        contentHash: hash,
+        rawData: raw,
+        text: opts.text ?? null,
+        diffSummary: "Conteúdo alterado na origem.",
+      },
     });
     await tx.sourceDocument.update({
       where: { id: existing.id },

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "ISS", description: "Alíquotas, regras e arrecadação do ISS." };
+export const metadata: Metadata = {
+  title: "ISS",
+  description: "Alíquotas, regras e arrecadação do ISS.",
+};
 
 export default function Page() {
   return (

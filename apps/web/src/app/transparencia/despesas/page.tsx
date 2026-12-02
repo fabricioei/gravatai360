@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "Gastos públicos", description: "Empenhado, liquidado e pago, por órgão, função, programa e fornecedor." };
+export const metadata: Metadata = {
+  title: "Gastos públicos",
+  description: "Empenhado, liquidado e pago, por órgão, função, programa e fornecedor.",
+};
 
 export default function Page() {
   return (
@@ -10,7 +13,10 @@ export default function Page() {
       title="Gastos públicos"
       description="Empenhado, liquidado e pago, por órgão, função, programa e fornecedor."
       phase={4}
-      planned={["Destaques: saúde, educação, publicidade, diárias, aluguéis, combustível, pessoal", "Exportação CSV/JSON"]}
+      planned={[
+        "Destaques: saúde, educação, publicidade, diárias, aluguéis, combustível, pessoal",
+        "Exportação CSV/JSON",
+      ]}
       dependsOn={["Portal da Transparência municipal", "SICONFI"]}
     />
   );

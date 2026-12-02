@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "IPTU", description: "Regras vigentes, histórico e alterações do IPTU em Gravataí." };
+export const metadata: Metadata = {
+  title: "IPTU",
+  description: "Regras vigentes, histórico e alterações do IPTU em Gravataí.",
+};
 
 export default function Page() {
   return (

@@ -7,7 +7,11 @@ import { getSession, safeReturnTo } from "@/lib/authz";
 
 export const metadata: Metadata = { title: "Entrar", robots: { index: false } };
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ retorno?: string }> }) {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ retorno?: string }>;
+}) {
   const { retorno } = await searchParams;
   if (await getSession()) redirect(safeReturnTo(retorno, "/perfil"));
   return (
@@ -17,7 +21,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Entrar no Gravataí360</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Consultar informações públicas não exige cadastro. A conta serve para participar e acompanhar temas.
+              Consultar informações públicas não exige cadastro. A conta serve para participar e
+              acompanhar temas.
             </p>
           </div>
           <SignInForm returnTo={retorno} providers={enabledSocialProviders} />

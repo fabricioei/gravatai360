@@ -1,0 +1,42 @@
+# Proxy reverso com HTTPS automático (Let's Encrypt). DOMAIN e ACME_EMAIL vêm do .env.production.
+{
+	email {$ACME_EMAIL}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Arquivos estáticos do Next.js com cache longo (nomes com hash)
+	@static path /_next/static/*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	# Limite de tamanho de requisição (uploads entram com validação própria na Fase 5)
+	request_body {
+		max_size 10MB
+	}
+
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {remote_host}
+		health_uri /api/health
+		health_interval 30s
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

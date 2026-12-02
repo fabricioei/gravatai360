@@ -13,7 +13,13 @@ beforeAll(async () => {
   const s = await prisma.publicSource.upsert({
     where: { slug: "teste-filas" },
     update: {},
-    create: { slug: "teste-filas", name: "Fonte filas", publisher: "Teste", kind: "MANUAL", baseUrl: "https://example.invalid/" },
+    create: {
+      slug: "teste-filas",
+      name: "Fonte filas",
+      publisher: "Teste",
+      kind: "MANUAL",
+      baseUrl: "https://example.invalid/",
+    },
   });
   sourceId = s.id;
   await prisma.collectionJob.deleteMany({ where: { sourceId } });
@@ -35,7 +41,13 @@ describe("filas e agendamento persistente", () => {
 
   it("cria agendamento para tarefa ativa e remove ao pausar", async () => {
     const job = await prisma.collectionJob.create({
-      data: { sourceId, agent: "legislativo", name: "teste.coleta", intervalSeconds: 1800, enabled: true },
+      data: {
+        sourceId,
+        agent: "legislativo",
+        name: "teste.coleta",
+        intervalSeconds: 1800,
+        enabled: true,
+      },
     });
     expect(await syncSchedulers(queues)).toBe(1);
     let s = await queues.get("legislativo")!.getJobSchedulers();
@@ -50,7 +62,13 @@ describe("filas e agendamento persistente", () => {
 
   it("intervalo mínimo de 60s protege as fontes", async () => {
     const job = await prisma.collectionJob.create({
-      data: { sourceId, agent: "financeiro", name: "teste.rapido", intervalSeconds: 5, enabled: true },
+      data: {
+        sourceId,
+        agent: "financeiro",
+        name: "teste.rapido",
+        intervalSeconds: 5,
+        enabled: true,
+      },
     });
     await syncSchedulers(queues);
     const s = await queues.get("financeiro")!.getJobSchedulers();
@@ -59,7 +77,10 @@ describe("filas e agendamento persistente", () => {
 
   it("deduplica tarefas com o mesmo jobId (idempotência) e reexecuta após falha", async () => {
     const q = new Queue("teste-retry", { connection, prefix: "g360test" });
-    const events = new QueueEvents("teste-retry", { connection: createConnection(), prefix: "g360test" });
+    const events = new QueueEvents("teste-retry", {
+      connection: createConnection(),
+      prefix: "g360test",
+    });
     let calls = 0;
     const w = new Worker(
       "teste-retry",

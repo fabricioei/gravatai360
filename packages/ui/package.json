@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
@@ -14,7 +16,9 @@
     "clsx": "2.1.1",
     "tailwind-merge": "3.7.3"
   },
-  "peerDependencies": { "react": "^19" },
+  "peerDependencies": {
+    "react": "^19"
+  },
   "devDependencies": {
     "@g360/config": "workspace:*",
     "@types/react": "19.3.3",

@@ -39,7 +39,16 @@ export const paginationSchema = z.object({
 
 export const feedFilterSchema = z.object({
   type: z
-    .enum(["LAW", "BILL", "VOTE", "PROCUREMENT", "PUBLIC_WORK", "TAX_CHANGE", "RESPONSE", "CONSULTATION"])
+    .enum([
+      "LAW",
+      "BILL",
+      "VOTE",
+      "PROCUREMENT",
+      "PUBLIC_WORK",
+      "TAX_CHANGE",
+      "RESPONSE",
+      "CONSULTATION",
+    ])
     .optional(),
   topic: z.string().max(40).optional(),
   neighborhood: z.string().max(80).optional(),

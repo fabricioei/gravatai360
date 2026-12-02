@@ -5,7 +5,8 @@ describe("CircuitBreaker", () => {
   it("abre após N falhas e fecha após o cooldown", () => {
     let t = 0;
     const b = new CircuitBreaker(3, 1000, () => t);
-    b.failure("h"); b.failure("h");
+    b.failure("h");
+    b.failure("h");
     expect(b.isOpen("h")).toBe(false);
     b.failure("h");
     expect(b.isOpen("h")).toBe(true);
@@ -15,7 +16,9 @@ describe("CircuitBreaker", () => {
   });
   it("sucesso zera falhas", () => {
     const b = new CircuitBreaker(2, 1000);
-    b.failure("h"); b.success("h"); b.failure("h");
+    b.failure("h");
+    b.success("h");
+    b.failure("h");
     expect(b.isOpen("h")).toBe(false);
   });
 });
@@ -30,7 +33,9 @@ describe("politeFetch", () => {
         calls.push({ url: String(url), ua: new Headers(init?.headers).get("User-Agent") });
         return new Response("ok");
       },
-      sleep: async (ms) => { slept.push(ms); },
+      sleep: async (ms) => {
+        slept.push(ms);
+      },
     });
     await f("https://a.example/1");
     await f("https://a.example/2");
@@ -41,7 +46,11 @@ describe("politeFetch", () => {
   });
   it("conta 5xx como falha no circuito", async () => {
     const breaker = new CircuitBreaker(2, 60_000);
-    const f = createPoliteFetch({ minIntervalMs: 0, breaker, fetchImpl: async () => new Response("x", { status: 503 }) });
+    const f = createPoliteFetch({
+      minIntervalMs: 0,
+      breaker,
+      fetchImpl: async () => new Response("x", { status: 503 }),
+    });
     await f("https://c.example/");
     await f("https://c.example/");
     await expect(f("https://c.example/")).rejects.toBeInstanceOf(CircuitOpenError);

@@ -34,7 +34,14 @@ export function createConnection() {
 export function createQueues(connection: Redis) {
   const queues = new Map<string, Queue>();
   for (const name of [...AGENT_QUEUES, DLQ]) {
-    queues.set(name, new Queue(name, { connection, prefix: config.prefix, defaultJobOptions: DEFAULT_JOB_OPTIONS }));
+    queues.set(
+      name,
+      new Queue(name, {
+        connection,
+        prefix: config.prefix,
+        defaultJobOptions: DEFAULT_JOB_OPTIONS,
+      }),
+    );
   }
   return queues;
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { applyRate, centsToDecimalString, parseToCents, percentChange, sumCents } from "../src/money";
+import {
+  applyRate,
+  centsToDecimalString,
+  parseToCents,
+  percentChange,
+  sumCents,
+} from "../src/money";
 
 describe("money", () => {
   it("converte formatos brasileiros e internacionais", () => {

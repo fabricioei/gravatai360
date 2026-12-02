@@ -32,8 +32,8 @@ export function FeedList({ items }: { items: FeedItemView[] }) {
         <Inbox className="size-8 text-muted-foreground" aria-hidden="true" />
         <p className="font-medium">Nenhum acontecimento publicado ainda</p>
         <p className="max-w-md text-sm text-muted-foreground">
-          O feed exibirá leis, votações, licitações e obras assim que as primeiras integrações oficiais forem validadas.
-          Nada aqui é simulado.
+          O feed exibirá leis, votações, licitações e obras assim que as primeiras integrações
+          oficiais forem validadas. Nada aqui é simulado.
         </p>
       </div>
     );
@@ -42,7 +42,10 @@ export function FeedList({ items }: { items: FeedItemView[] }) {
     <ol className="relative space-y-3 border-l border-border pl-5">
       {items.map((item) => (
         <li key={item.id} className="relative">
-          <span className="absolute -left-[1.6rem] top-2 size-2.5 rounded-full bg-accent ring-4 ring-background" aria-hidden="true" />
+          <span
+            className="absolute -left-[1.6rem] top-2 size-2.5 rounded-full bg-accent ring-4 ring-background"
+            aria-hidden="true"
+          />
           <article className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Badge tone="accent">{FEED_TYPE_LABEL[item.type] ?? item.type}</Badge>
@@ -54,7 +57,12 @@ export function FeedList({ items }: { items: FeedItemView[] }) {
               </Link>
             </h3>
             {item.summary && <p className="mt-1 text-sm text-muted-foreground">{item.summary}</p>}
-            <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-accent-strong underline">
+            <a
+              href={item.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-xs text-accent-strong underline"
+            >
               Documento oficial <ExternalLink className="size-3" aria-hidden="true" />
             </a>
           </article>

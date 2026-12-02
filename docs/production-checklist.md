@@ -1,0 +1,24 @@
+# Checklist de produção
+
+## Infraestrutura
+
+- [ ] VPS contratado (mín. 2 vCPU/4 GB), Ubuntu 24.04, atualizações automáticas de segurança
+- [ ] SSH só com chave, root desabilitado, ufw com 22/80/443, fail2ban
+- [ ] DNS de `gravatai360.com.br` e `www` apontando para o VPS
+- [ ] `.env.production` preenchido com segredos fortes, `chmod 600`
+- [ ] `docker compose up` sem erros; `migrate` concluído; certificado HTTPS emitido
+- [ ] Rotação de logs do Docker configurada
+- [ ] Backups copiados para fora do VPS; restauração testada
+
+## Aplicação
+
+- [ ] Superadministrador criado e MFA ativo
+- [ ] Nenhum registro com `origin = DEMO` no banco de produção
+- [ ] Todas as informações públicas exibidas têm fonte e data
+- [ ] Pelo menos uma integração legislativa e uma financeira validadas (critério do MVP)
+- [ ] SMTP configurado e verificação de e-mail obrigatória
+- [ ] CSP com nonce; teste de intrusão básico
+- [ ] Privacidade, termos e diretrizes revisados juridicamente; contatos publicados em `/sobre`
+- [ ] Fotografia licenciada de Gravataí com crédito
+- [ ] Lighthouse mobile ≥ 90 em desempenho e acessibilidade
+- [ ] Monitoramento externo de `/api/health` com alerta

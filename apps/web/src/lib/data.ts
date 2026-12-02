@@ -46,7 +46,12 @@ export async function getFeed(filter: {
       ...(filter.topic ? { topics: { has: filter.topic } } : {}),
       ...(filter.neighborhood ? { neighborhood: filter.neighborhood } : {}),
       ...(filter.from || filter.to
-        ? { occurredAt: { ...(filter.from ? { gte: filter.from } : {}), ...(filter.to ? { lte: filter.to } : {}) } }
+        ? {
+            occurredAt: {
+              ...(filter.from ? { gte: filter.from } : {}),
+              ...(filter.to ? { lte: filter.to } : {}),
+            },
+          }
         : {}),
     },
     orderBy: { occurredAt: "desc" },
@@ -57,6 +62,19 @@ export async function getFeed(filter: {
 export async function getSourcesStatus() {
   return prisma.publicSource.findMany({
     orderBy: [{ municipalityId: "desc" }, { name: "asc" }],
-    include: { jobs: { select: { id: true, name: true, agent: true, enabled: true, paused: true, lastRunAt: true, nextRunAt: true, intervalSeconds: true } } },
+    include: {
+      jobs: {
+        select: {
+          id: true,
+          name: true,
+          agent: true,
+          enabled: true,
+          paused: true,
+          lastRunAt: true,
+          nextRunAt: true,
+          intervalSeconds: true,
+        },
+      },
+    },
   });
 }

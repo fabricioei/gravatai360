@@ -23,6 +23,8 @@ await prisma.userRole.upsert({
   update: {},
   create: { userId: user.id, roleKey: role, grantedBy: "cli" },
 });
-await prisma.auditLog.create({ data: { action: "user.role.grant.cli", entityType: "user", entityId: user.id, after: { role } } });
+await prisma.auditLog.create({
+  data: { action: "user.role.grant.cli", entityType: "user", entityId: user.id, after: { role } },
+});
 console.warn(`Papel ${role} concedido a ${email}. O acesso ao painel exigirá MFA.`);
 await prisma.$disconnect();

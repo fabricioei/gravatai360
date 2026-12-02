@@ -29,12 +29,18 @@ export default async function SourcesPage() {
                     <SourceHealthBadge health={s.health} />
                   </div>
                   <p className="text-sm text-muted-foreground">{s.publisher}</p>
-                  <a href={s.baseUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-accent-strong underline">
+                  <a
+                    href={s.baseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-accent-strong underline"
+                  >
                     {s.baseUrl} <ExternalLink className="size-3" aria-hidden="true" />
                   </a>
                   {s.notes && <p className="text-sm text-muted-foreground">{s.notes}</p>}
                   <p className="text-xs text-muted-foreground">
-                    Última verificação: {s.lastCheckedAt ? formatDateTime(s.lastCheckedAt) : "ainda não verificada"}
+                    Última verificação:{" "}
+                    {s.lastCheckedAt ? formatDateTime(s.lastCheckedAt) : "ainda não verificada"}
                   </p>
                 </CardContent>
               </Card>

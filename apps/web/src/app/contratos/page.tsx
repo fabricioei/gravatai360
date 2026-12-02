@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "Contratos", description: "Contratos, aditivos, vigência e pagamentos." };
+export const metadata: Metadata = {
+  title: "Contratos",
+  description: "Contratos, aditivos, vigência e pagamentos.",
+};
 
 export default function Page() {
   return (

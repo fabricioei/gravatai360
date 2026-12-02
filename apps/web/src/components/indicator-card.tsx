@@ -30,7 +30,9 @@ export function IndicatorCard({ label, data }: { label: string; data?: Indicator
             <CircleDashed className="size-5" aria-hidden="true" />
             <span className="text-sm">Aguardando integração validada</span>
           </div>
-          <Badge tone="neutral" className="mt-auto w-fit">Sem dado publicado</Badge>
+          <Badge tone="neutral" className="mt-auto w-fit">
+            Sem dado publicado
+          </Badge>
         </CardContent>
       </Card>
     );
@@ -43,7 +45,8 @@ export function IndicatorCard({ label, data }: { label: string; data?: Indicator
           <data value={data.value}>{formatValue(data)}</data>
         </p>
         <p className="text-xs text-muted-foreground">
-          Período: {formatDate(data.periodStart, { dateStyle: "short" })} a {formatDate(data.periodEnd, { dateStyle: "short" })}
+          Período: {formatDate(data.periodStart, { dateStyle: "short" })} a{" "}
+          {formatDate(data.periodEnd, { dateStyle: "short" })}
         </p>
         <details className="mt-auto text-xs text-muted-foreground">
           <summary className="flex cursor-pointer items-center gap-1 py-1 hover:text-foreground">
@@ -51,7 +54,12 @@ export function IndicatorCard({ label, data }: { label: string; data?: Indicator
           </summary>
           <p className="mt-1">{data.methodology}</p>
           <p className="mt-1">Atualizado em {formatDateTime(data.collectedAt)}</p>
-          <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-accent-strong underline">
+          <a
+            href={data.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 inline-flex items-center gap-1 text-accent-strong underline"
+          >
             Fonte oficial <ExternalLink className="size-3" aria-hidden="true" />
           </a>
         </details>

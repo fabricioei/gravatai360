@@ -51,14 +51,54 @@ export const MOBILE_NAV: NavItem[] = [
 ];
 
 export const SHORTCUTS: (NavItem & { description: string })[] = [
-  { href: "/prefeito", label: "Prefeito", icon: Building2, description: "Mandato, compromissos e decisões" },
-  { href: "/vereadores", label: "Vereadores", icon: Users, description: "Perfis, projetos e votos" },
-  { href: "/impostos", label: "Impostos", icon: Receipt, description: "IPTU, ISS e mudanças tributárias" },
-  { href: "/projetos-de-lei", label: "Projetos de lei", icon: Gavel, description: "Tramitação e explicações simples" },
-  { href: "/licitacoes", label: "Licitações", icon: ShoppingCart, description: "Editais, contratos e fornecedores" },
-  { href: "/transparencia/despesas", label: "Gastos públicos", icon: Wallet, description: "Empenhado, liquidado e pago" },
-  { href: "/meu-bairro", label: "Meu bairro", icon: MapPin, description: "Obras, serviços e demandas" },
-  { href: "/ideias/nova", label: "Minha ideia", icon: Lightbulb, description: "Proponha melhorias para a cidade" },
+  {
+    href: "/prefeito",
+    label: "Prefeito",
+    icon: Building2,
+    description: "Mandato, compromissos e decisões",
+  },
+  {
+    href: "/vereadores",
+    label: "Vereadores",
+    icon: Users,
+    description: "Perfis, projetos e votos",
+  },
+  {
+    href: "/impostos",
+    label: "Impostos",
+    icon: Receipt,
+    description: "IPTU, ISS e mudanças tributárias",
+  },
+  {
+    href: "/projetos-de-lei",
+    label: "Projetos de lei",
+    icon: Gavel,
+    description: "Tramitação e explicações simples",
+  },
+  {
+    href: "/licitacoes",
+    label: "Licitações",
+    icon: ShoppingCart,
+    description: "Editais, contratos e fornecedores",
+  },
+  {
+    href: "/transparencia/despesas",
+    label: "Gastos públicos",
+    icon: Wallet,
+    description: "Empenhado, liquidado e pago",
+  },
+  {
+    href: "/meu-bairro",
+    label: "Meu bairro",
+    icon: MapPin,
+    description: "Obras, serviços e demandas",
+  },
+  {
+    href: "/ideias/nova",
+    label: "Minha ideia",
+    icon: Lightbulb,
+    description: "Proponha melhorias para a cidade",
+  },
 ];
 
 export const SEARCH_SUGGESTIONS = [

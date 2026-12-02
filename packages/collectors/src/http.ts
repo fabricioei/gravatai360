@@ -3,7 +3,10 @@
  * retentativa só em erros transitórios e circuit breaker.
  */
 export class CircuitOpenError extends Error {
-  constructor(host: string, public readonly retryAt: number) {
+  constructor(
+    host: string,
+    public readonly retryAt: number,
+  ) {
     super(`Circuito aberto para ${host} até ${new Date(retryAt).toISOString()}`);
   }
 }
@@ -69,7 +72,11 @@ export function createPoliteFetch(opts: {
       const res = await doFetch(url, {
         ...init,
         signal: init.signal ?? controller.signal,
-        headers: { "User-Agent": USER_AGENT, Accept: "application/json, text/csv, text/html;q=0.8, */*;q=0.5", ...(init.headers ?? {}) },
+        headers: {
+          "User-Agent": USER_AGENT,
+          Accept: "application/json, text/csv, text/html;q=0.8, */*;q=0.5",
+          ...(init.headers ?? {}),
+        },
       });
       if (res.status >= 500 || res.status === 429) breaker.failure(host);
       else breaker.success(host);

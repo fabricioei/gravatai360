@@ -9,10 +9,16 @@ export interface HealthState {
 /** /health (liveness/readiness) e /metrics (JSON) para monitoramento. Escuta só na rede interna. */
 export function startHealthServer(port: number, state: HealthState): Server {
   const server = createServer((req, res) => {
-    const ok = !state.shuttingDown && state.lastInfra?.db === "ok" && state.lastInfra?.redis === "ok";
+    const ok =
+      !state.shuttingDown && state.lastInfra?.db === "ok" && state.lastInfra?.redis === "ok";
     if (req.url === "/health") {
       res.writeHead(ok ? 200 : 503, { "content-type": "application/json" });
-      res.end(JSON.stringify({ status: ok ? "ok" : "degraded", uptimeSec: Math.round((Date.now() - state.startedAt.getTime()) / 1000) }));
+      res.end(
+        JSON.stringify({
+          status: ok ? "ok" : "degraded",
+          uptimeSec: Math.round((Date.now() - state.startedAt.getTime()) / 1000),
+        }),
+      );
       return;
     }
     if (req.url === "/metrics") {

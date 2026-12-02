@@ -18,7 +18,10 @@ export function toNumber(value: string | number | bigint | { toString(): string 
   return n;
 }
 
-export function formatBRL(value: string | number | bigint | { toString(): string }, compact = false): string {
+export function formatBRL(
+  value: string | number | bigint | { toString(): string },
+  compact = false,
+): string {
   return (compact ? brlCompact : brl).format(toNumber(value));
 }
 
@@ -26,7 +29,10 @@ export function formatPercent(ratio: number): string {
   return pct.format(ratio);
 }
 
-export function formatDate(date: Date | string, opts: Intl.DateTimeFormatOptions = { dateStyle: "long" }): string {
+export function formatDate(
+  date: Date | string,
+  opts: Intl.DateTimeFormatOptions = { dateStyle: "long" },
+): string {
   return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, ...opts }).format(new Date(date));
 }
 

@@ -24,9 +24,21 @@ export function HeroArt() {
       <rect width="1200" height="600" fill="url(#g360-grid)" />
       <rect width="1200" height="600" fill="url(#g360-glow)" />
       <g fill="none" stroke="#24C6C8" strokeLinecap="round">
-        <path d="M640 520 C 720 420, 760 360, 900 330 S 1120 250, 1220 180" strokeOpacity="0.35" strokeWidth="2" />
-        <path d="M560 80 C 680 160, 780 180, 900 160 S 1100 120, 1220 140" strokeOpacity="0.18" strokeWidth="1.5" />
-        <path d="M700 600 L 760 420 L 980 380 L 1060 240 L 1200 220" strokeOpacity="0.22" strokeWidth="1.5" />
+        <path
+          d="M640 520 C 720 420, 760 360, 900 330 S 1120 250, 1220 180"
+          strokeOpacity="0.35"
+          strokeWidth="2"
+        />
+        <path
+          d="M560 80 C 680 160, 780 180, 900 160 S 1100 120, 1220 140"
+          strokeOpacity="0.18"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M700 600 L 760 420 L 980 380 L 1060 240 L 1200 220"
+          strokeOpacity="0.22"
+          strokeWidth="1.5"
+        />
         <circle cx="900" cy="330" r="120" strokeOpacity="0.12" strokeWidth="1.5" />
         <circle cx="900" cy="330" r="200" strokeOpacity="0.07" strokeWidth="1.5" />
       </g>

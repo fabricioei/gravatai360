@@ -11,7 +11,10 @@ const globalForPrisma = globalThis as unknown as { __g360Prisma?: PrismaClient }
 
 export function createPrismaClient(connectionString = process.env.DATABASE_URL): PrismaClient {
   if (!connectionString) throw new Error("DATABASE_URL não definida.");
-  const adapter = new PrismaPg({ connectionString, max: Number(process.env.DATABASE_POOL_MAX ?? 10) });
+  const adapter = new PrismaPg({
+    connectionString,
+    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+  });
   return new PrismaClient({ adapter });
 }
 

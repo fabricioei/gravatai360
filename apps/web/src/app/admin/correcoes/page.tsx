@@ -7,7 +7,10 @@ export const metadata = { title: "Correções" };
 
 export default async function CorrectionsAdmin() {
   await requirePermission("corrections.review", "/admin/correcoes");
-  const items = await prisma.correctionRequest.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+  const items = await prisma.correctionRequest.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Pedidos de correção</h1>
@@ -22,7 +25,14 @@ export default async function CorrectionsAdmin() {
             <p className="mt-2 font-medium">{c.targetUrl}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm">{c.description}</p>
             {c.evidenceUrl && (
-              <a href={c.evidenceUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-block text-sm text-accent-strong underline">Evidência</a>
+              <a
+                href={c.evidenceUrl}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="mt-1 inline-block text-sm text-accent-strong underline"
+              >
+                Evidência
+              </a>
             )}
           </li>
         ))}

@@ -2,3 +2,6 @@ pnpm-lock.yaml
 **/generated/**
 **/.next/**
 **/dist/**
+**/playwright-report/**
+**/test-results/**
+**/migrations/**

@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/playwright-report
+**/test-results
+**/src/generated
+.git
+.env
+.env.*
+!.env.example
+**/*.log

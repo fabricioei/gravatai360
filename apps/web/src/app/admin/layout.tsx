@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { AdminNav, type AdminNavItem } from "@/components/admin-nav";
 import { requirePermission } from "@/lib/authz";
 
-export const metadata: Metadata = { title: { default: "Painel", template: "%s · Painel Gravataí360" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: { default: "Painel", template: "%s · Painel Gravataí360" },
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
 
 const ITEMS: AdminNavItem[] = [
@@ -29,7 +32,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-6 py-6 lg:grid-cols-[220px_minmax(0,1fr)]">
       <aside aria-label="Menu do painel" className="lg:sticky lg:top-20 lg:self-start">
-        <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Painel · {viewer.user.name}</p>
+        <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Painel · {viewer.user.name}
+        </p>
         <AdminNav items={ITEMS} />
       </aside>
       <div className="min-w-0">{children}</div>

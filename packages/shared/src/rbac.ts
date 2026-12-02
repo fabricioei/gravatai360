@@ -52,8 +52,19 @@ const REPRESENTATIVE: Permission[] = [
   "representative.respond",
   "representative.update_contacts",
 ];
-const ANALYST: Permission[] = [...CITIZEN, "admin.access", "sources.read", "agents.read", "audit.read"];
-const MODERATOR: Permission[] = [...CITIZEN, "admin.access", "moderation.review", "corrections.review"];
+const ANALYST: Permission[] = [
+  ...CITIZEN,
+  "admin.access",
+  "sources.read",
+  "agents.read",
+  "audit.read",
+];
+const MODERATOR: Permission[] = [
+  ...CITIZEN,
+  "admin.access",
+  "moderation.review",
+  "corrections.review",
+];
 const EDITOR: Permission[] = [
   ...ANALYST,
   "content.edit",
@@ -96,7 +107,10 @@ export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
 }
 
-export function hasPermission(roles: readonly string[] | undefined | null, permission: Permission): boolean {
+export function hasPermission(
+  roles: readonly string[] | undefined | null,
+  permission: Permission,
+): boolean {
   if (!roles) return false;
   return roles.some((r) => isRole(r) && ROLE_PERMISSIONS[r].has(permission));
 }

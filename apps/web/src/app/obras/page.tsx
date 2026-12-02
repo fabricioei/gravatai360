@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ComingSoon } from "@/components/coming-soon";
 
-export const metadata: Metadata = { title: "Obras públicas", description: "Mapa das obras com contrato, valores, prazos e situação documentada." };
+export const metadata: Metadata = {
+  title: "Obras públicas",
+  description: "Mapa das obras com contrato, valores, prazos e situação documentada.",
+};
 
 export default function Page() {
   return (

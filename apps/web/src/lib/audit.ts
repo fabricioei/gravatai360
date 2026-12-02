@@ -5,7 +5,10 @@ import { prisma, type Prisma } from "@g360/database";
 /** IP nunca é gravado em claro: apenas hash com segredo (minimização LGPD). */
 export function hashIp(ip: string | null | undefined): string | null {
   if (!ip) return null;
-  return createHash("sha256").update(`${process.env.BETTER_AUTH_SECRET ?? ""}:${ip}`).digest("hex").slice(0, 32);
+  return createHash("sha256")
+    .update(`${process.env.BETTER_AUTH_SECRET ?? ""}:${ip}`)
+    .digest("hex")
+    .slice(0, 32);
 }
 
 export async function recordAudit(input: {
@@ -30,7 +33,12 @@ export async function recordAudit(input: {
   });
 }
 
-export async function recordSecurityEvent(kind: string, userId: string | null, detail?: Prisma.InputJsonValue, ip?: string | null) {
+export async function recordSecurityEvent(
+  kind: string,
+  userId: string | null,
+  detail?: Prisma.InputJsonValue,
+  ip?: string | null,
+) {
   try {
     await prisma.securityEvent.create({ data: { kind, userId, detail, ipHash: hashIp(ip) } });
   } catch (e) {

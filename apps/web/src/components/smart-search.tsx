@@ -3,14 +3,23 @@ import Link from "next/link";
 import { SEARCH_SUGGESTIONS } from "@/lib/site";
 
 /** Busca inteligente. Funciona sem JavaScript (GET /busca). A resposta por IA chega na Fase 6. */
-export function SmartSearch({ autoFocus = false, defaultValue = "" }: { autoFocus?: boolean; defaultValue?: string }) {
+export function SmartSearch({
+  autoFocus = false,
+  defaultValue = "",
+}: {
+  autoFocus?: boolean;
+  defaultValue?: string;
+}) {
   return (
     <div className="w-full">
       <form action="/busca" method="get" role="search" className="relative">
         <label htmlFor="busca-inteligente" className="sr-only">
           O que você quer saber sobre Gravataí?
         </label>
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search
+          className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <input
           id="busca-inteligente"
           name="q"

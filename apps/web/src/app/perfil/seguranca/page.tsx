@@ -7,7 +7,11 @@ import { requireUser } from "@/lib/authz";
 
 export const metadata: Metadata = { title: "Segurança da conta", robots: { index: false } };
 
-export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ mfa?: string; retorno?: string }> }) {
+export default async function SecurityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mfa?: string; retorno?: string }>;
+}) {
   const { mfa, retorno } = await searchParams;
   const viewer = await requireUser("/perfil/seguranca");
   const mandatory = requiresMfa(viewer.roles);
@@ -26,7 +30,10 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
           </CardHeader>
           <CardContent>
             {mfa === "obrigatorio" && !viewer.user.twoFactorEnabled && (
-              <p role="status" className="mb-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm">
+              <p
+                role="status"
+                className="mb-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"
+              >
                 Para acessar o painel administrativo, ative a verificação em duas etapas.
               </p>
             )}

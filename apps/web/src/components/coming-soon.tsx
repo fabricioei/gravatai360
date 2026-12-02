@@ -34,8 +34,8 @@ export function ComingSoon({
               <Badge tone="warning">Previsto na Fase {phase}</Badge>
             </div>
             <p className="text-muted-foreground">
-              Esta seção ainda não exibe dados. Preferimos mostrar uma página vazia a publicar informações sem fonte
-              verificada.
+              Esta seção ainda não exibe dados. Preferimos mostrar uma página vazia a publicar
+              informações sem fonte verificada.
             </p>
             <div>
               <h3 className="font-medium">O que estará disponível</h3>

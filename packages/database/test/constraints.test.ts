@@ -5,13 +5,19 @@ afterAll(() => prisma.$disconnect());
 
 describe("integridade no banco", () => {
   it("extensões PostGIS e pgvector instaladas", async () => {
-    const rows = await prisma.$queryRaw<{ extname: string }[]>`SELECT extname FROM pg_extension WHERE extname IN ('postgis','vector','pg_trgm','unaccent') ORDER BY extname`;
+    const rows = await prisma.$queryRaw<
+      { extname: string }[]
+    >`SELECT extname FROM pg_extension WHERE extname IN ('postgis','vector','pg_trgm','unaccent') ORDER BY extname`;
     expect(rows.map((r) => r.extname)).toEqual(["pg_trgm", "postgis", "unaccent", "vector"]);
   });
 
   it("audit_logs é somente inserção", async () => {
-    const log = await prisma.auditLog.create({ data: { action: "test.insert", entityType: "test" } });
-    await expect(prisma.auditLog.update({ where: { id: log.id }, data: { action: "x" } })).rejects.toThrow();
+    const log = await prisma.auditLog.create({
+      data: { action: "test.insert", entityType: "test" },
+    });
+    await expect(
+      prisma.auditLog.update({ where: { id: log.id }, data: { action: "x" } }),
+    ).rejects.toThrow();
     await expect(prisma.auditLog.delete({ where: { id: log.id } })).rejects.toThrow();
   });
 
@@ -31,17 +37,31 @@ describe("integridade no banco", () => {
     const s = await prisma.publicSource.upsert({
       where: { slug: "teste-constraints" },
       update: {},
-      create: { slug: "teste-constraints", name: "t", publisher: "t", kind: "MANUAL", baseUrl: "https://example.invalid/" },
+      create: {
+        slug: "teste-constraints",
+        name: "t",
+        publisher: "t",
+        kind: "MANUAL",
+        baseUrl: "https://example.invalid/",
+      },
     });
     await prisma.sourceDocument.deleteMany({ where: { sourceId: s.id } });
-    const data = { sourceId: s.id, externalId: "X", title: "t", url: "https://example.invalid/x", contentHash: "h" };
+    const data = {
+      sourceId: s.id,
+      externalId: "X",
+      title: "t",
+      url: "https://example.invalid/x",
+      contentHash: "h",
+    };
     await prisma.sourceDocument.create({ data });
     await expect(prisma.sourceDocument.create({ data })).rejects.toThrow();
     await prisma.sourceDocument.deleteMany({ where: { sourceId: s.id } });
   });
 
   it("embedding com dimensão 1024 aceita busca por similaridade", async () => {
-    const r = await prisma.$queryRaw<{ d: number }[]>`SELECT ('[' || array_to_string(array_fill(0.1::float, ARRAY[1024]), ',') || ']')::vector(1024) <=> ('[' || array_to_string(array_fill(0.1::float, ARRAY[1024]), ',') || ']')::vector(1024) AS d`;
+    const r = await prisma.$queryRaw<
+      { d: number }[]
+    >`SELECT ('[' || array_to_string(array_fill(0.1::float, ARRAY[1024]), ',') || ']')::vector(1024) <=> ('[' || array_to_string(array_fill(0.1::float, ARRAY[1024]), ',') || ']')::vector(1024) AS d`;
     expect(Number(r[0]!.d)).toBeCloseTo(0, 6);
   });
 });

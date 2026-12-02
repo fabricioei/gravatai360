@@ -11,18 +11,37 @@ export default async function SecurityAdmin() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Eventos de segurança</h1>
       <p className="text-sm text-muted-foreground">IPs são armazenados apenas como hash.</p>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label="Tabela com rolagem horizontal" tabIndex={0}>
+      <div
+        className="overflow-x-auto rounded-2xl border border-border bg-surface"
+        role="region"
+        aria-label="Tabela com rolagem horizontal"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[600px] text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-muted-foreground">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium">Quando</th>
-              <th scope="col" className="px-4 py-3 font-medium">Tipo</th>
-              <th scope="col" className="px-4 py-3 font-medium">Usuário</th>
-              <th scope="col" className="px-4 py-3 font-medium">IP (hash)</th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                Quando
+              </th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                Tipo
+              </th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                Usuário
+              </th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                IP (hash)
+              </th>
             </tr>
           </thead>
           <tbody>
-            {events.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">Nenhum evento.</td></tr>}
+            {events.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
+                  Nenhum evento.
+                </td>
+              </tr>
+            )}
             {events.map((e) => (
               <tr key={e.id} className="border-b border-border last:border-0">
                 <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(e.createdAt)}</td>
