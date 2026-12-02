@@ -1,4 +1,41 @@
-# Status — 02/12/2026 (Fase 2: representantes)
+# Status — 02/12/2026 (Fase 3: coletores)
+
+## Fase 3 — concluído no código
+
+- Coletores do PNCP (licitações e contratos de Gravataí) e do SICONFI (RREO por bimestre).
+  - Escritos a partir da documentação oficial; nenhum endpoint presumido (ver DATA_SOURCES.md).
+- Gravação idempotente com versões: documento bruto, depois tabelas de licitações, contratos e fornecedores.
+  - CPF de pessoa física é mascarado antes de gravar.
+  - Contrato sem valor ou com valor negativo é recusado e registrado como aviso na execução.
+- Tarefas agendadas no worker, criadas desligadas pelo seed:
+  - PNCP a cada 6 h, com reconsulta dos últimos 15 dias;
+  - SICONFI diário.
+- `/admin/agentes`: ligar/desligar e pausar/retomar, com auditoria, e erro da última execução.
+- `pnpm coletar <coletor> [--gravar]` para a coleta de teste no VPS.
+- Limites de autenticação ajustáveis por variável (`AUTH_TOTP_MAX_PER_MIN`, `AUTH_RATE_MAX_PER_MIN`), com
+  padrões de produção mantidos.
+
+## Fase 3 — testado neste ambiente
+
+- 80 testes unitários/integração (antes 59):
+  - paginação e HTTP 204 do PNCP;
+  - descarte de outro município;
+  - máscara de CPF;
+  - janelas de datas e cursor com sobreposição;
+  - paginação ORDS e recusa de formato inesperado do SICONFI;
+  - projeção contra banco real (criar, repetir sem gravar, versionar, ligar contrato à licitação e ao
+    fornecedor);
+  - execução completa no worker (simulação sem gravar, idempotência, falha marcando a fonte como degradada).
+- E2E: 106 aprovados e 9 ignorados por decisão. Inclui ligar e desligar uma tarefa no painel, com auditoria.
+
+## Fase 3 — depende do VPS (rede)
+
+- Primeira coleta real: [docs/VALIDACAO-VPS-FASE3.md](docs/VALIDACAO-VPS-FASE3.md).
+- Pendente da Fase 2: sonda e eleitos do TSE ([docs/VALIDACAO-VPS-FASE2.md](docs/VALIDACAO-VPS-FASE2.md)).
+
+---
+
+# Fase 2 (02/12/2026)
 
 ## Fase 2 — concluído no código
 

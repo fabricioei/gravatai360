@@ -4,7 +4,7 @@
 | ------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | 1 — Fundação       | Monorepo, banco, Docker, autenticação, design system, página inicial, navegação, painel inicial | **Concluída**                                           |
 | 2 — Representantes | Prefeito, vereadores, contatos verificados, histórico legislativo, votações, acompanhar         | **Concluída (código)**; dados aguardam validação no VPS |
-| 3 — Dados reais    | Investigar fontes, primeiros coletores, importação manual auditável, agentes ativos             | Planejada                                               |
+| 3 — Dados reais    | Investigar fontes, primeiros coletores, importação manual auditável, agentes ativos             | **Concluída (código)**; primeira coleta real no VPS     |
 | 4 — Transparência  | Receitas, despesas, impostos e simulador de IPTU, licitações, contratos, obras                  | Planejada                                               |
 | 5 — Participação   | Minha Voz, ideias, consultas, comentários, Meu bairro, notificações                             | Planejada                                               |
 | 6 — IA             | Gravi, busca semântica, RAG com citações, resumos, agente verificador                           | Planejada                                               |

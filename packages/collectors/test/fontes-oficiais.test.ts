@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import {
+  collectionRange,
+  dateWindows,
+  fetchOrdsAll,
+  maskCpf,
+  modalityFromPncp,
+  parseDay,
+  pncpContratacoesCollector,
+  pncpContratosCollector,
+  readPncpConfig,
+  siconfiRreoCollector,
+  SiconfiFormatError,
+} from "../src";
+
+// Respostas no formato descrito nos manuais (PNCP seção 4.2/6.3/6.6; SICONFI items/hasMore/offset/limit).
+// Os valores são fictícios: servem só para testar o código.
+const IBGE = "4309209";
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function mockFetch(handler: (url: URL) => Response) {
+  const calls: URL[] = [];
+  const fetch = async (u: string) => {
+    const url = new URL(u);
+    calls.push(url);
+    return handler(url);
+  };
+  return { fetch, calls };
+}
+
+const contratacao = (n: string, ibge = IBGE) => ({
+  numeroControlePNCP: n,
+  numeroCompra: "12",
+  anoCompra: 2026,
+  processo: "100/2026",
+  modalidadeId: 6,
+  modalidadeNome: "Pregão - Eletrônico",
+  situacaoCompraNome: "Divulgada no PNCP",
+  objetoCompra: "Aquisição fictícia de material de teste",
+  valorTotalEstimado: 1000.5,
+  dataPublicacaoPncp: "2026-03-10T10:00:00",
+  orgaoEntidade: { cnpj: "00000000000191", razaosocial: "MUNICIPIO FICTICIO" },
+  unidadeOrgao: { codigoIbge: Number(ibge), municipioNome: "Gravataí", ufSigla: "RS" },
+  linkSistemaOrigem: "https://example.org/edital/12",
+});
+
+describe("utilitários do PNCP", () => {
+  it("mapeia as 13 modalidades da seção 5.2", () => {
+    expect(modalityFromPncp(6)).toBe("PREGAO");
+    expect(modalityFromPncp(7)).toBe("PREGAO");
+    expect(modalityFromPncp(4)).toBe("CONCORRENCIA");
+    expect(modalityFromPncp(8)).toBe("DISPENSA");
+    expect(modalityFromPncp(9)).toBe("INEXIGIBILIDADE");
+    expect(modalityFromPncp(13)).toBe("LEILAO");
+    expect(modalityFromPncp(10)).toBe("OTHER");
+    expect(modalityFromPncp(undefined)).toBe("OTHER");
+  });
+
+  it("mascara CPF e mantém CNPJ", () => {
+    expect(maskCpf("123.456.789-01")).toBe("***.456.789-**");
+    expect(maskCpf("12345678901")).toBe("***.456.789-**");
+    expect(maskCpf("00000000000191")).toBe("00000000000191");
+    expect(maskCpf(null)).toBeNull();
+  });
+
+  it("divide períodos em janelas inclusivas", () => {
+    const w = dateWindows(parseDay("2026-01-01"), parseDay("2026-03-01"), 30);
+    expect(w.map(([a, b]) => [a.toISOString().slice(0, 10), b.toISOString().slice(0, 10)])).toEqual(
+      [
+        ["2026-01-01", "2026-01-30"],
+        ["2026-01-31", "2026-03-01"],
+      ],
+    );
+  });
+
+  it("recomeça do cursor com sobreposição para captar retificações", () => {
+    const cfg = readPncpConfig({ ibgeCode: IBGE, overlapDays: 15 });
+    const r = collectionRange(cfg, "2026-03-31", new Date("2026-04-02T12:00:00Z"));
+    expect(r.start.toISOString().slice(0, 10)).toBe("2026-03-16");
+    expect(r.end.toISOString().slice(0, 10)).toBe("2026-04-02");
+  });
+
+  it("recusa configuração sem código IBGE", () => {
+    expect(() => readPncpConfig({})).toThrow(/ibgeCode/);
+  });
+});
+
+describe("coletor pncp.contratacoes", () => {
+  it("consulta cada modalidade, pagina, trata 204 e descarta outro município", async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      const mod = url.searchParams.get("codigoModalidadeContratacao");
+      const pagina = Number(url.searchParams.get("pagina"));
+      if (mod === "6" && pagina === 1)
+        return json({
+          data: [contratacao("A-1"), contratacao("X-9", "4314902")],
+          totalPaginas: 2,
+          numeroPagina: 1,
+          paginasRestantes: 1,
+          empty: false,
+        });
+      if (mod === "6" && pagina === 2)
+        return json({ data: [contratacao("A-2")], totalPaginas: 2, paginasRestantes: 0 });
+      return new Response(null, { status: 204 });
+    });
+    const r = await pncpContratacoesCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, startDate: "2026-03-01", modalidades: [6, 8] },
+      now: () => new Date("2026-03-20T12:00:00Z"),
+    });
+    expect(r.records.map((x) => x.externalId)).toEqual(["contratacao:A-1", "contratacao:A-2"]);
+    expect(r.records[0]!.url).toBe("https://example.org/edital/12");
+    expect(r.nextCursor).toBe("2026-03-20");
+    const first = calls[0]!;
+    expect(first.origin + first.pathname).toBe(
+      "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao",
+    );
+    expect(first.searchParams.get("dataInicial")).toBe("20260301");
+    expect(first.searchParams.get("dataFinal")).toBe("20260320");
+    expect(first.searchParams.get("codigoMunicipioIbge")).toBe(IBGE);
+    expect(calls).toHaveLength(3); // modalidade 6 (2 páginas) + modalidade 8 (204)
+  });
+
+  it("falha com mensagem clara em erro HTTP", async () => {
+    const { fetch } = mockFetch(() => json({ message: "erro" }, 422));
+    await expect(
+      pncpContratacoesCollector.run({
+        fetch,
+        config: { ibgeCode: IBGE, startDate: "2026-03-01", modalidades: [6] },
+        now: () => new Date("2026-03-02T12:00:00Z"),
+      }),
+    ).rejects.toThrow(/HTTP 422/);
+  });
+});
+
+describe("coletor pncp.contratos", () => {
+  it("exige CNPJs conhecidos", async () => {
+    await expect(
+      pncpContratosCollector.run({ fetch: async () => json({}), config: { ibgeCode: IBGE } }),
+    ).rejects.toThrow(/Nenhum CNPJ/);
+  });
+
+  it("consulta por CNPJ do órgão e mascara CPF do fornecedor", async () => {
+    const { fetch, calls } = mockFetch(() =>
+      json({
+        data: [
+          {
+            numeroControlePNCP: "C-1",
+            numeroControlePNCPCompra: "A-1",
+            numeroContratoEmpenho: "55/2026",
+            objetoContrato: "Serviço fictício",
+            tipoPessoa: "PF",
+            niFornecedor: "12345678901",
+            nomeRazaoSocialFornecedor: "PESSOA FICTICIA",
+            valorGlobal: 500,
+            unidadeOrgao: { codigoIbge: Number(IBGE) },
+          },
+        ],
+        totalPaginas: 1,
+        paginasRestantes: 0,
+      }),
+    );
+    const r = await pncpContratosCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, startDate: "2026-03-01", cnpjs: ["00.000.000/0001-91"] },
+      now: () => new Date("2026-03-05T12:00:00Z"),
+    });
+    expect(calls[0]!.pathname).toBe("/api/consulta/v1/contratos");
+    expect(calls[0]!.searchParams.get("cnpjOrgao")).toBe("00000000000191");
+    expect(r.records[0]!.externalId).toBe("contrato:C-1");
+    expect(r.records[0]!.data.niFornecedor).toBe("***.456.789-**");
+    expect(JSON.stringify(r.records)).not.toContain("12345678901");
+  });
+});
+
+describe("SICONFI", () => {
+  const row = (periodo: number, valor: number) => ({
+    exercicio: 2026,
+    periodo,
+    cod_ibge: Number(IBGE),
+    anexo: "RREO-Anexo 01",
+    coluna: "COLUNA FICTÍCIA",
+    conta: "CONTA FICTÍCIA",
+    valor,
+  });
+
+  it("pagina com offset + limit enquanto hasMore", async () => {
+    const { fetch, calls } = mockFetch((url) =>
+      url.searchParams.get("offset") === "2"
+        ? json({ items: [{ a: 3 }], hasMore: false, offset: 2, limit: 2 })
+        : json({ items: [{ a: 1 }, { a: 2 }], hasMore: true, offset: 0, limit: 2 }),
+    );
+    const r = await fetchOrdsAll({ fetch }, "https://x.test/rreo", { a: 1 });
+    expect(r.items).toHaveLength(3);
+    expect(calls[1]!.searchParams.get("offset")).toBe("2");
+    expect(calls[1]!.searchParams.get("a")).toBe("1");
+  });
+
+  it("coleta os bimestres já vencidos e pula os não entregues", async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      const p = Number(url.searchParams.get("nr_periodo"));
+      return json({ items: p === 1 ? [row(1, 10), row(1, 20)] : [], hasMore: false });
+    });
+    const r = await siconfiRreoCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, exercicios: [2026] },
+      now: () => new Date("2026-05-15T12:00:00Z"),
+    });
+    expect(calls).toHaveLength(3); // bimestres 1 a 3 de 2026
+    expect(calls[0]!.origin + calls[0]!.pathname).toBe(
+      "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rreo",
+    );
+    expect(calls[0]!.searchParams.get("id_ente")).toBe(IBGE);
+    expect(calls[0]!.searchParams.get("co_tipo_demonstrativo")).toBe("RREO");
+    expect(r.records).toHaveLength(1);
+    expect(r.records[0]!.externalId).toBe("rreo:2026:1:RREO-Anexo 01");
+    expect(r.records[0]!.data.rows).toHaveLength(2);
+  });
+
+  it("recusa resposta fora do formato esperado", async () => {
+    const { fetch } = mockFetch(() => json({ rows: [] }));
+    await expect(
+      siconfiRreoCollector.run({
+        fetch,
+        config: { ibgeCode: IBGE, exercicios: [2025] },
+        now: () => new Date("2026-05-15T12:00:00Z"),
+      }),
+    ).rejects.toBeInstanceOf(SiconfiFormatError);
+  });
+});

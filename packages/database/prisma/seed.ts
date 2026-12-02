@@ -40,7 +40,9 @@ const SOURCES = [
     name: "Portal Nacional de Contratações Públicas",
     publisher: "Governo Federal",
     kind: "API",
-    baseUrl: "https://pncp.gov.br/",
+    baseUrl: "https://pncp.gov.br/api/consulta",
+    documentationUrl:
+      "https://www.gov.br/pncp/pt-br/pncp/manuais/ManualPNCPAPIConsultasVerso1.0.pdf",
   },
   {
     slug: "tce-rs",
@@ -61,7 +63,8 @@ const SOURCES = [
     name: "SICONFI — Tesouro Nacional",
     publisher: "Secretaria do Tesouro Nacional",
     kind: "API",
-    baseUrl: "https://siconfi.tesouro.gov.br/",
+    baseUrl: "https://apidatalake.tesouro.gov.br/ords/siconfi/tt",
+    documentationUrl: "https://apidatalake.tesouro.gov.br/docs/siconfi/",
   },
   {
     slug: "tse-dados-abertos",
@@ -69,6 +72,34 @@ const SOURCES = [
     publisher: "Tribunal Superior Eleitoral",
     kind: "OPEN_DATA",
     baseUrl: "https://dadosabertos.tse.jus.br/",
+  },
+] as const;
+
+/**
+ * Tarefas de coleta (Fase 3). Nascem DESLIGADAS: são ligadas no painel depois da coleta de teste
+ * no VPS (docs/VALIDACAO-VPS-FASE3.md). O seed nunca liga, desliga nem apaga uma tarefa existente.
+ */
+const JOBS = [
+  {
+    source: "pncp",
+    name: "pncp.contratacoes",
+    agent: "licitacoes",
+    intervalSeconds: 6 * 3600,
+    config: { collector: "pncp.contratacoes", ibgeCode: "4309209", startDate: "2025-01-01" },
+  },
+  {
+    source: "pncp",
+    name: "pncp.contratos",
+    agent: "licitacoes",
+    intervalSeconds: 6 * 3600,
+    config: { collector: "pncp.contratos", ibgeCode: "4309209", startDate: "2025-01-01" },
+  },
+  {
+    source: "siconfi",
+    name: "siconfi.rreo",
+    agent: "financeiro",
+    intervalSeconds: 24 * 3600,
+    config: { collector: "siconfi.rreo", ibgeCode: "4309209" },
   },
 ] as const;
 
@@ -100,7 +131,11 @@ async function main() {
   for (const s of SOURCES) {
     await prisma.publicSource.upsert({
       where: { slug: s.slug },
-      update: { name: s.name, baseUrl: s.baseUrl },
+      update: {
+        name: s.name,
+        baseUrl: s.baseUrl,
+        documentationUrl: "documentationUrl" in s ? s.documentationUrl : undefined,
+      },
       create: {
         ...s,
         municipalityId: ["pncp", "tce-rs", "ibge", "siconfi", "tse-dados-abertos"].includes(s.slug)
@@ -113,8 +148,24 @@ async function main() {
     });
   }
 
+  for (const j of JOBS) {
+    const source = await prisma.publicSource.findUniqueOrThrow({ where: { slug: j.source } });
+    await prisma.collectionJob.upsert({
+      where: { sourceId_name: { sourceId: source.id, name: j.name } },
+      update: {},
+      create: {
+        sourceId: source.id,
+        name: j.name,
+        agent: j.agent,
+        intervalSeconds: j.intervalSeconds,
+        enabled: false,
+        config: j.config,
+      },
+    });
+  }
+
   console.warn(
-    `Seed concluído: município ${municipality.name}, ${ROLES.length} papéis, ${PERMISSIONS.length} permissões, ${SOURCES.length} fontes.`,
+    `Seed concluído: município ${municipality.name}, ${ROLES.length} papéis, ${PERMISSIONS.length} permissões, ${SOURCES.length} fontes, ${JOBS.length} tarefas de coleta (desligadas).`,
   );
 }
 

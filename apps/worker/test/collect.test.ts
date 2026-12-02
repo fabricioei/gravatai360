@@ -1,0 +1,132 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { prisma } from "@g360/database";
+import { runCollection } from "../src/processors/collect";
+
+// Fonte, município e tarefa isolados. A API do PNCP é simulada com respostas no formato do manual.
+const IBGE = "9999903";
+let jobId = "";
+let sourceId = "";
+
+const page = (valor: number) => ({
+  data: [
+    {
+      numeroControlePNCP: "TESTE-WORKER-1",
+      modalidadeId: 6,
+      modalidadeNome: "Pregão - Eletrônico",
+      objetoCompra: "Objeto fictício do teste do worker",
+      valorTotalEstimado: valor,
+      dataPublicacaoPncp: "2026-03-02T10:00:00",
+      orgaoEntidade: { cnpj: "00000000000272", razaosocial: "ÓRGÃO TESTE" },
+      unidadeOrgao: { codigoIbge: Number(IBGE), nomeUnidade: "Unidade Teste" },
+    },
+  ],
+  totalPaginas: 1,
+  paginasRestantes: 0,
+});
+
+function stubPncp(valor: number) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(page(valor)), { status: 200 })),
+  );
+}
+
+beforeAll(async () => {
+  await prisma.municipality.upsert({
+    where: { slug: "teste-worker" },
+    update: {},
+    create: { ibgeCode: IBGE, name: "Município Teste Worker", slug: "teste-worker", state: "RS" },
+  });
+  const s = await prisma.publicSource.upsert({
+    where: { slug: "teste-worker-pncp" },
+    update: {},
+    create: {
+      slug: "teste-worker-pncp",
+      name: "PNCP (teste)",
+      publisher: "Teste",
+      kind: "API",
+      baseUrl: "https://example.invalid/",
+    },
+  });
+  sourceId = s.id;
+  await prisma.procurement.deleteMany({ where: { sourceId } });
+  await prisma.sourceDocument.deleteMany({ where: { sourceId } });
+  await prisma.collectionJob.deleteMany({ where: { sourceId } });
+  const j = await prisma.collectionJob.create({
+    data: {
+      sourceId,
+      agent: "licitacoes",
+      name: "teste-contratacoes",
+      intervalSeconds: 3600,
+      enabled: false,
+      config: {
+        collector: "pncp.contratacoes",
+        ibgeCode: IBGE,
+        startDate: "2026-03-01",
+        windowDays: 400,
+        modalidades: [6],
+      },
+    },
+  });
+  jobId = j.id;
+});
+afterEach(() => vi.unstubAllGlobals());
+afterAll(async () => {
+  await prisma.collectionJob.deleteMany({ where: { sourceId } });
+  await prisma.$disconnect();
+});
+
+describe("execução de coleta", () => {
+  it("tarefa desligada não roda pelo agendamento", async () => {
+    expect((await runCollection(jobId)).skipped).toBe(true);
+  });
+
+  it("simulação consulta a fonte e não grava nada", async () => {
+    stubPncp(100);
+    const s = await runCollection(jobId, { dryRun: true, ignoreDisabled: true });
+    expect(s.seen).toBe(1);
+    expect(s.sample?.[0]?.externalId).toBe("contratacao:TESTE-WORKER-1");
+    expect(await prisma.sourceDocument.count({ where: { sourceId } })).toBe(0);
+    expect(await prisma.collectionRun.count({ where: { jobId } })).toBe(0);
+  });
+
+  it("grava documento e licitação, é idempotente e versiona mudança", async () => {
+    stubPncp(100);
+    const first = await runCollection(jobId, { ignoreDisabled: true });
+    expect(first).toMatchObject({ created: 1, projected: { created: 1 } });
+    const again = await runCollection(jobId, { ignoreDisabled: true });
+    expect(again).toMatchObject({ created: 0, unchanged: 1, projected: { unchanged: 1 } });
+    stubPncp(120);
+    const changed = await runCollection(jobId, { ignoreDisabled: true });
+    expect(changed).toMatchObject({ updated: 1, projected: { updated: 1 } });
+
+    const p = await prisma.procurement.findFirstOrThrow({ where: { sourceId } });
+    expect(Number(p.estimatedValue)).toBe(120);
+    expect(p.version).toBe(2);
+    const doc = await prisma.sourceDocument.findFirstOrThrow({ where: { sourceId } });
+    expect(doc.currentVersion).toBe(2);
+    const runs = await prisma.collectionRun.findMany({ where: { jobId } });
+    expect(runs.every((r) => r.status === "SUCCEEDED")).toBe(true);
+    const job = await prisma.collectionJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect((job.config as { cursor?: string }).cursor).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const src = await prisma.publicSource.findUniqueOrThrow({ where: { id: sourceId } });
+    expect(src.health).toBe("HEALTHY");
+  });
+
+  it("falha da fonte marca execução e saúde da fonte", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("indisponível", { status: 500 })),
+    );
+    await expect(runCollection(jobId, { ignoreDisabled: true })).rejects.toThrow(/HTTP 500/);
+    const last = await prisma.collectionRun.findFirstOrThrow({
+      where: { jobId },
+      orderBy: { createdAt: "desc" },
+      include: { logs: true },
+    });
+    expect(last.status).toBe("FAILED");
+    expect(last.logs[0]?.level).toBe("error");
+    const src = await prisma.publicSource.findUniqueOrThrow({ where: { id: sourceId } });
+    expect(src.health).toBe("DEGRADED");
+  });
+});

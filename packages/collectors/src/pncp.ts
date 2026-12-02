@@ -1,0 +1,408 @@
+/**
+ * Coletores do PNCP (Portal Nacional de Contratações Públicas), API de consultas.
+ *
+ * Referência: "Manual das APIs de Consultas PNCP", versão 1.0
+ * (https://www.gov.br/pncp/pt-br/pncp/manuais/ManualPNCPAPIConsultasVerso1.0.pdf).
+ *  - URL base (seção 3.1): https://pncp.gov.br/api/consulta
+ *  - Envelope padronizado (seção 4.2): data, totalRegistros, totalPaginas, numeroPagina, paginasRestantes, empty
+ *  - Modalidades (seção 5.2): códigos 1 a 13
+ *  - Contratações por data de publicação (seção 6.3): GET /v1/contratacoes/publicacao
+ *  - Contratos por data de publicação (seção 6.6): GET /v1/contratos
+ *  - Sem conteúdo: HTTP 204
+ * O manual não informa limite de requisições nem intervalo máximo de datas: usamos janelas curtas
+ * e intervalo mínimo entre chamadas, ajustáveis na configuração da tarefa.
+ */
+import type { CollectedRecord, Collector, CollectorContext } from "./types";
+
+export const PNCP_BASE_URL = "https://pncp.gov.br/api/consulta";
+
+/** Seção 5.2 do manual. */
+export const PNCP_MODALIDADES: Record<number, string> = {
+  1: "Leilão - Eletrônico",
+  2: "Diálogo Competitivo",
+  3: "Concurso",
+  4: "Concorrência - Eletrônica",
+  5: "Concorrência - Presencial",
+  6: "Pregão - Eletrônico",
+  7: "Pregão - Presencial",
+  8: "Dispensa de Licitação",
+  9: "Inexigibilidade",
+  10: "Manifestação de Interesse",
+  11: "Pré-qualificação",
+  12: "Credenciamento",
+  13: "Leilão - Presencial",
+};
+
+export type ProcurementModalityKey =
+  | "PREGAO"
+  | "CONCORRENCIA"
+  | "CONCURSO"
+  | "LEILAO"
+  | "DIALOGO_COMPETITIVO"
+  | "DISPENSA"
+  | "INEXIGIBILIDADE"
+  | "CREDENCIAMENTO"
+  | "OTHER";
+
+export function modalityFromPncp(id: number | null | undefined): ProcurementModalityKey {
+  switch (id) {
+    case 1:
+    case 13:
+      return "LEILAO";
+    case 2:
+      return "DIALOGO_COMPETITIVO";
+    case 3:
+      return "CONCURSO";
+    case 4:
+    case 5:
+      return "CONCORRENCIA";
+    case 6:
+    case 7:
+      return "PREGAO";
+    case 8:
+      return "DISPENSA";
+    case 9:
+      return "INEXIGIBILIDADE";
+    case 12:
+      return "CREDENCIAMENTO";
+    default:
+      return "OTHER";
+  }
+}
+
+interface PncpOrgao {
+  cnpj?: string | null;
+  razaosocial?: string | null; // grafia da seção 6.3
+  razaoSocial?: string | null; // grafia da seção 6.6
+  poderId?: string | null;
+  esferaId?: string | null;
+}
+interface PncpUnidade {
+  codigoUnidade?: string | null;
+  nomeUnidade?: string | null;
+  codigoIbge?: number | string | null;
+  municipioNome?: string | null;
+  ufSigla?: string | null;
+  ufNome?: string | null;
+}
+
+/** Campos da seção 6.3 (contratações). */
+export interface PncpContratacao {
+  numeroControlePNCP: string;
+  numeroCompra?: string | null;
+  anoCompra?: number | null;
+  processo?: string | null;
+  modalidadeId?: number | null;
+  modalidadeNome?: string | null;
+  modoDisputaNome?: string | null;
+  situacaoCompraId?: number | null;
+  situacaoCompraNome?: string | null;
+  objetoCompra?: string | null;
+  informacaoComplementar?: string | null;
+  srp?: boolean | null;
+  amparoLegal?: { codigo?: number; nome?: string; descricao?: string } | null;
+  valorTotalEstimado?: number | null;
+  valorTotalHomologado?: number | null;
+  dataAberturaProposta?: string | null;
+  dataEncerramentoProposta?: string | null;
+  dataPublicacaoPncp?: string | null;
+  dataInclusao?: string | null;
+  dataAtualizacao?: string | null;
+  sequencialCompra?: number | null;
+  orgaoEntidade?: PncpOrgao | null;
+  unidadeOrgao?: PncpUnidade | null;
+  linkSistemaOrigem?: string | null;
+  [k: string]: unknown;
+}
+
+/** Campos da seção 6.6 (contratos e empenhos com força de contrato). */
+export interface PncpContrato {
+  numeroControlePNCP: string;
+  numeroControlePNCPCompra?: string | null;
+  numeroContratoEmpenho?: string | null;
+  anoContrato?: number | null;
+  sequencialContrato?: number | null;
+  processo?: string | null;
+  tipoContrato?: { Id?: number; Nome?: string; id?: number; nome?: string } | null;
+  categoriaProcesso?: { Id?: number; Nome?: string; id?: number; nome?: string } | null;
+  receita?: boolean | null;
+  objetoContrato?: string | null;
+  informacaoComplementar?: string | null;
+  orgaoEntidade?: PncpOrgao | null;
+  unidadeOrgao?: PncpUnidade | null;
+  tipoPessoa?: string | null;
+  niFornecedor?: string | null;
+  nomeRazaoSocialFornecedor?: string | null;
+  tipoPessoaSubContratada?: string | null;
+  niFornecedorSubContratado?: string | null;
+  nomeFornecedorSubContratado?: string | null;
+  valorInicial?: number | null;
+  numeroParcelas?: number | null;
+  valorParcela?: number | null;
+  valorGlobal?: number | null;
+  valorAcumulado?: number | null;
+  dataAssinatura?: string | null;
+  dataVigenciaInicio?: string | null;
+  dataVigenciaFim?: string | null;
+  numeroRetificacao?: number | null;
+  dataPublicacaoPncp?: string | null;
+  dataAtualizacao?: string | null;
+  [k: string]: unknown;
+}
+
+interface PncpEnvelope<T> {
+  data?: T[] | null;
+  totalRegistros?: number;
+  totalPaginas?: number;
+  numeroPagina?: number;
+  paginasRestantes?: number;
+  empty?: boolean;
+}
+
+export class PncpHttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly url: string,
+    body: string,
+  ) {
+    super(`PNCP respondeu HTTP ${status} em ${url}: ${body.slice(0, 300)}`);
+  }
+}
+
+/** AAAAMMDD, como exige o manual. */
+export function pncpDate(d: Date): string {
+  return d.toISOString().slice(0, 10).replaceAll("-", "");
+}
+
+/** Converte "AAAA-MM-DD" ou "AAAAMMDD" em Date (UTC, meia-noite). */
+export function parseDay(s: string): Date {
+  const digits = s.replaceAll("-", "");
+  if (!/^\d{8}$/.test(digits)) throw new Error(`Data inválida: "${s}" (use AAAA-MM-DD).`);
+  return new Date(Date.UTC(+digits.slice(0, 4), +digits.slice(4, 6) - 1, +digits.slice(6, 8)));
+}
+
+const DAY = 86_400_000;
+
+/** Divide [start, end] em janelas de até `days` dias (inclusivas). */
+export function dateWindows(start: Date, end: Date, days: number): [Date, Date][] {
+  const out: [Date, Date][] = [];
+  let a = start.getTime();
+  const b = end.getTime();
+  while (a <= b) {
+    const z = Math.min(a + (days - 1) * DAY, b);
+    out.push([new Date(a), new Date(z)]);
+    a = z + DAY;
+  }
+  return out;
+}
+
+/** Busca todas as páginas de um endpoint do PNCP. HTTP 204 = sem registros. */
+export async function fetchPncpAll<T>(
+  ctx: Pick<CollectorContext, "fetch">,
+  path: string,
+  params: Record<string, string | number>,
+  opts: { pageSize?: number; maxPages?: number } = {},
+): Promise<{ items: T[]; urls: string[] }> {
+  const items: T[] = [];
+  const urls: string[] = [];
+  const maxPages = opts.maxPages ?? 200;
+  for (let pagina = 1; pagina <= maxPages; pagina++) {
+    const qs = new URLSearchParams(
+      Object.entries({ ...params, pagina, tamanhoPagina: opts.pageSize ?? 500 }).map(
+        ([k, v]): [string, string] => [k, String(v)],
+      ),
+    );
+    const url = `${PNCP_BASE_URL}${path}?${qs}`;
+    urls.push(url);
+    const res = await ctx.fetch(url, { headers: { Accept: "application/json" } });
+    if (res.status === 204) break;
+    if (!res.ok) throw new PncpHttpError(res.status, url, await res.text().catch(() => ""));
+    const body = (await res.json()) as PncpEnvelope<T>;
+    const data = body.data ?? [];
+    items.push(...data);
+    const remaining =
+      body.paginasRestantes ??
+      (body.totalPaginas !== undefined ? body.totalPaginas - pagina : data.length > 0 ? 1 : 0);
+    if (body.empty || data.length === 0 || remaining <= 0) break;
+    if (pagina === maxPages) {
+      throw new Error(`PNCP: limite de ${maxPages} páginas atingido em ${path}; reduza a janela.`);
+    }
+  }
+  return { items, urls };
+}
+
+/**
+ * CPF de pessoa física nunca é guardado completo: mantém só os 6 dígitos centrais,
+ * no padrão "***.456.789-**". CNPJ (14 dígitos) é dado público de pessoa jurídica.
+ */
+export function maskCpf(ni: string | null | undefined): string | null {
+  if (!ni) return null;
+  const d = ni.replace(/\D/g, "");
+  if (d.length !== 11) return ni;
+  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+}
+
+export function sanitizeContrato(c: PncpContrato): PncpContrato {
+  return {
+    ...c,
+    niFornecedor: maskCpf(c.niFornecedor),
+    niFornecedorSubContratado: maskCpf(c.niFornecedorSubContratado),
+  };
+}
+
+export interface PncpConfig {
+  /** Código IBGE do município (7 dígitos). */
+  ibgeCode: string;
+  /** Início da carga inicial (AAAA-MM-DD), usado quando não há cursor. */
+  startDate?: string;
+  /** Tamanho da janela de datas por consulta. Padrão 30 dias. */
+  windowDays?: number;
+  /** Dias reconsultados antes do cursor para captar retificações. Padrão 15. */
+  overlapDays?: number;
+  /** Modalidades consultadas (o manual exige uma por consulta). Padrão: 1 a 13. */
+  modalidades?: number[];
+  /** Contratos: CNPJs dos órgãos do município (descobertos a partir das contratações). */
+  cnpjs?: string[];
+  pageSize?: number;
+}
+
+export function readPncpConfig(raw: Record<string, unknown> | undefined): PncpConfig {
+  const ibgeCode = String(raw?.ibgeCode ?? "");
+  if (!/^\d{7}$/.test(ibgeCode)) throw new Error("Configuração sem ibgeCode de 7 dígitos.");
+  return {
+    ibgeCode,
+    startDate: typeof raw?.startDate === "string" ? raw.startDate : undefined,
+    windowDays: Number(raw?.windowDays ?? 30) || 30,
+    overlapDays: Number(raw?.overlapDays ?? 15) || 0,
+    modalidades: Array.isArray(raw?.modalidades)
+      ? (raw.modalidades as unknown[]).map(Number).filter((n) => PNCP_MODALIDADES[n])
+      : undefined,
+    cnpjs: Array.isArray(raw?.cnpjs)
+      ? (raw.cnpjs as unknown[]).map((c) => String(c).replace(/\D/g, "")).filter(Boolean)
+      : undefined,
+    pageSize: Math.min(500, Number(raw?.pageSize ?? 500) || 500),
+  };
+}
+
+/** Período a consultar: do cursor (menos a sobreposição) ou da data inicial até hoje. */
+export function collectionRange(
+  cfg: PncpConfig,
+  cursor: string | null | undefined,
+  now: Date,
+): { start: Date; end: Date } {
+  const end = parseDay(now.toISOString().slice(0, 10));
+  let start: Date;
+  if (cursor) start = new Date(parseDay(cursor).getTime() - (cfg.overlapDays ?? 0) * DAY);
+  else if (cfg.startDate) start = parseDay(cfg.startDate);
+  else start = new Date(end.getTime() - 90 * DAY);
+  if (start > end) start = end;
+  return { start, end };
+}
+
+function sameIbge(u: PncpUnidade | null | undefined, ibge: string) {
+  return u?.codigoIbge !== undefined && u?.codigoIbge !== null && String(u.codigoIbge) === ibge;
+}
+
+function httpsOr(url: string | null | undefined, fallback: string) {
+  return url && /^https:\/\//i.test(url) ? url : fallback;
+}
+
+export function contratacaoRecord(
+  c: PncpContratacao,
+  apiUrl: string,
+): CollectedRecord<PncpContratacao> {
+  const titleBits = [
+    c.modalidadeNome ?? PNCP_MODALIDADES[c.modalidadeId ?? 0],
+    c.numeroCompra && c.anoCompra ? `${c.numeroCompra}/${c.anoCompra}` : null,
+  ].filter(Boolean);
+  return {
+    externalId: `contratacao:${c.numeroControlePNCP}`,
+    url: httpsOr(c.linkSistemaOrigem, apiUrl),
+    publishedAt: c.dataPublicacaoPncp ? new Date(c.dataPublicacaoPncp) : undefined,
+    title: `${titleBits.join(" ")} — ${(c.objetoCompra ?? "").slice(0, 160)}`.trim(),
+    data: c,
+  };
+}
+
+export function contratoRecord(c: PncpContrato, apiUrl: string): CollectedRecord<PncpContrato> {
+  return {
+    externalId: `contrato:${c.numeroControlePNCP}`,
+    url: apiUrl,
+    publishedAt: c.dataPublicacaoPncp ? new Date(c.dataPublicacaoPncp) : undefined,
+    title: `Contrato ${c.numeroContratoEmpenho ?? c.numeroControlePNCP} — ${(
+      c.objetoContrato ?? ""
+    ).slice(0, 160)}`,
+    data: sanitizeContrato(c),
+  };
+}
+
+export const pncpContratacoesCollector: Collector<PncpContratacao> = {
+  key: "pncp.contratacoes",
+  sourceSlug: "pncp",
+  agent: "licitacoes",
+  description:
+    "Contratações (licitações, dispensas e inexigibilidades) do município publicadas no PNCP, por modalidade e janela de datas.",
+  minRequestIntervalMs: 1_000,
+  async run(ctx) {
+    const cfg = readPncpConfig(ctx.config);
+    const now = ctx.now?.() ?? new Date();
+    const { start, end } = collectionRange(cfg, ctx.cursor, now);
+    const seen = new Map<string, CollectedRecord<PncpContratacao>>();
+    for (const [a, b] of dateWindows(start, end, cfg.windowDays ?? 30)) {
+      for (const mod of cfg.modalidades ?? Object.keys(PNCP_MODALIDADES).map(Number)) {
+        const { items, urls } = await fetchPncpAll<PncpContratacao>(
+          ctx,
+          "/v1/contratacoes/publicacao",
+          {
+            dataInicial: pncpDate(a),
+            dataFinal: pncpDate(b),
+            codigoModalidadeContratacao: mod,
+            codigoMunicipioIbge: cfg.ibgeCode,
+          },
+          { pageSize: cfg.pageSize },
+        );
+        for (const c of items) {
+          // Verificação: o filtro é do lado da API; conferimos de novo antes de aceitar.
+          if (!c?.numeroControlePNCP || !sameIbge(c.unidadeOrgao, cfg.ibgeCode)) continue;
+          seen.set(c.numeroControlePNCP, contratacaoRecord(c, urls[0]!));
+        }
+      }
+    }
+    return { records: [...seen.values()], nextCursor: end.toISOString().slice(0, 10) };
+  },
+};
+
+export const pncpContratosCollector: Collector<PncpContrato> = {
+  key: "pncp.contratos",
+  sourceSlug: "pncp",
+  agent: "licitacoes",
+  description:
+    "Contratos e empenhos com força de contrato dos órgãos do município (CNPJs descobertos nas contratações), publicados no PNCP.",
+  minRequestIntervalMs: 1_000,
+  async run(ctx) {
+    const cfg = readPncpConfig(ctx.config);
+    if (!cfg.cnpjs?.length) {
+      throw new Error(
+        "Nenhum CNPJ de órgão do município conhecido. Rode antes a coleta de contratações (pncp.contratacoes).",
+      );
+    }
+    const now = ctx.now?.() ?? new Date();
+    const { start, end } = collectionRange(cfg, ctx.cursor, now);
+    const seen = new Map<string, CollectedRecord<PncpContrato>>();
+    for (const [a, b] of dateWindows(start, end, cfg.windowDays ?? 30)) {
+      for (const cnpj of cfg.cnpjs) {
+        const { items, urls } = await fetchPncpAll<PncpContrato>(
+          ctx,
+          "/v1/contratos",
+          { dataInicial: pncpDate(a), dataFinal: pncpDate(b), cnpjOrgao: cnpj },
+          { pageSize: cfg.pageSize },
+        );
+        for (const c of items) {
+          if (!c?.numeroControlePNCP || !sameIbge(c.unidadeOrgao, cfg.ibgeCode)) continue;
+          seen.set(c.numeroControlePNCP, contratoRecord(c, urls[0]!));
+        }
+      }
+    }
+    return { records: [...seen.values()], nextCursor: end.toISOString().slice(0, 10) };
+  },
+};

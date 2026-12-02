@@ -2,7 +2,7 @@ import { prisma } from "@g360/database";
 import { Badge, Button } from "@g360/ui";
 import { formatDateTime } from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
-import { setJobPaused } from "../actions";
+import { setJobEnabled, setJobPaused } from "../actions";
 
 export const metadata = { title: "Agentes e filas" };
 
@@ -35,8 +35,9 @@ export default async function AgentsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Agentes e filas</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Os agentes rodam no worker permanente (BullMQ + Redis). Os coletores de cada fonte são
-          criados na Fase 3, após a validação das fontes oficiais.
+          Os agentes rodam no worker permanente (BullMQ + Redis). Cada tarefa nasce desligada: ligue
+          depois de validar a coleta de teste no VPS (comando <code>pnpm coletar</code>). O worker
+          aplica as mudanças em até alguns minutos.
         </p>
       </div>
       <div
@@ -101,6 +102,11 @@ export default async function AgentsPage() {
                   </td>
                   <td className="px-4 py-3">
                     {run ? `${formatDateTime(run.createdAt)} · ${run.status}` : "—"}
+                    {run?.error && (
+                      <span className="mt-1 block max-w-xs text-xs break-words text-danger">
+                        {run.error.slice(0, 200)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">{j.nextRunAt ? formatDateTime(j.nextRunAt) : "—"}</td>
                   <td className="px-4 py-3 tabular-nums">
@@ -108,13 +114,26 @@ export default async function AgentsPage() {
                   </td>
                   <td className="px-4 py-3">
                     {canOperate && (
-                      <form action={setJobPaused}>
-                        <input type="hidden" name="jobId" value={j.id} />
-                        <input type="hidden" name="paused" value={String(!j.paused)} />
-                        <Button size="sm" variant="outline" type="submit">
-                          {j.paused ? "Retomar" : "Pausar"}
-                        </Button>
-                      </form>
+                      <div className="flex flex-wrap gap-2">
+                        <form action={setJobEnabled}>
+                          <input type="hidden" name="jobId" value={j.id} />
+                          <input type="hidden" name="enabled" value={String(!j.enabled)} />
+                          <Button size="sm" variant="outline" type="submit">
+                            {j.enabled ? "Desligar" : "Ligar"}
+                            <span className="sr-only"> {j.name}</span>
+                          </Button>
+                        </form>
+                        {j.enabled && (
+                          <form action={setJobPaused}>
+                            <input type="hidden" name="jobId" value={j.id} />
+                            <input type="hidden" name="paused" value={String(!j.paused)} />
+                            <Button size="sm" variant="outline" type="submit">
+                              {j.paused ? "Retomar" : "Pausar"}
+                              <span className="sr-only"> {j.name}</span>
+                            </Button>
+                          </form>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>

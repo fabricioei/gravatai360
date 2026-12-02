@@ -76,3 +76,29 @@ export async function setJobPaused(fd: FormData) {
   });
   revalidatePath("/admin/agentes");
 }
+
+const enableSchema = z.object({ jobId: z.string().min(1), enabled: z.enum(["true", "false"]) });
+
+/** Liga ou desliga o agendamento de uma tarefa de coleta (auditado). */
+export async function setJobEnabled(fd: FormData) {
+  const viewer = await authorize("agents.operate");
+  const { jobId, enabled } = enableSchema.parse(Object.fromEntries(fd));
+  const before = await prisma.collectionJob.findUniqueOrThrow({
+    where: { id: jobId },
+    select: { enabled: true },
+  });
+  await prisma.collectionJob.update({
+    where: { id: jobId },
+    data: { enabled: enabled === "true" },
+  });
+  await recordAudit({
+    actorId: viewer.user.id,
+    action: enabled === "true" ? "agent.enable" : "agent.disable",
+    entityType: "collection_job",
+    entityId: jobId,
+    before,
+    after: { enabled: enabled === "true" },
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/agentes");
+}

@@ -56,6 +56,8 @@ export default defineConfig({
       // Os testes criam várias contas a partir do mesmo IP; o limite padrão (5) segue valendo em produção.
       AUTH_SIGNUP_MAX_PER_5MIN: "200",
       AUTH_SIGNIN_MAX_PER_MIN: "50",
+      AUTH_TOTP_MAX_PER_MIN: "50",
+      AUTH_RATE_MAX_PER_MIN: "600",
     },
   },
 });

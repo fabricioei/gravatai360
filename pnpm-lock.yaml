@@ -191,6 +191,9 @@ importers:
 
   packages/database:
     dependencies:
+      '@g360/collectors':
+        specifier: workspace:*
+        version: link:../collectors
       '@g360/shared':
         specifier: workspace:*
         version: link:../shared

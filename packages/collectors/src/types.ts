@@ -18,6 +18,10 @@ export interface CollectorContext {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** Cursor salvo da última execução bem-sucedida (ex.: data, página, ETag). */
   cursor?: string | null;
+  /** Configuração da tarefa (collection_jobs.config), ex.: ibgeCode, startDate. */
+  config?: Record<string, unknown>;
+  /** Relógio injetável (testes). */
+  now?: () => Date;
   signal?: AbortSignal;
 }
 

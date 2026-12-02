@@ -57,11 +57,18 @@ function createAuth() {
     rateLimit: {
       enabled: process.env.NODE_ENV !== "test",
       window: 60,
-      max: 60,
+      max: Number(process.env.AUTH_RATE_MAX_PER_MIN ?? 60),
       customRules: {
         "/sign-in/email": { window: 60, max: Number(process.env.AUTH_SIGNIN_MAX_PER_MIN ?? 5) },
         "/sign-up/email": { window: 300, max: Number(process.env.AUTH_SIGNUP_MAX_PER_5MIN ?? 5) },
-        "/two-factor/verify-totp": { window: 60, max: 5 },
+        "/two-factor/enable": {
+          window: 60,
+          max: Number(process.env.AUTH_TOTP_MAX_PER_MIN ?? 5),
+        },
+        "/two-factor/verify-totp": {
+          window: 60,
+          max: Number(process.env.AUTH_TOTP_MAX_PER_MIN ?? 5),
+        },
       },
     },
     databaseHooks: {

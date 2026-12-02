@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "probe": "tsx src/cli/probe.ts",
-    "tse:candidatos": "tsx src/cli/tse-candidatos.ts"
+    "tse:candidatos": "tsx src/cli/tse-candidatos.ts",
+    "coletar": "tsx src/cli/coletar.ts"
   },
   "dependencies": {
     "@g360/collectors": "workspace:*",

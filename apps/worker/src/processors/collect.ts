@@ -1,6 +1,11 @@
 import type { Job } from "bullmq";
 import { prisma } from "@g360/database";
-import { createPoliteFetch, getCollector } from "@g360/collectors";
+import {
+  knownAgencyCnpjs,
+  projectPncpDocument,
+  type ProjectionResult,
+} from "@g360/database/pncp-projection";
+import { createPoliteFetch, getCollector, type CollectedRecord } from "@g360/collectors";
 import { logger } from "../logger";
 import { upsertSourceDocument } from "../persist";
 
@@ -8,59 +13,152 @@ export interface CollectJobData {
   collectionJobId: string;
 }
 
-/** Executa um coletor registrado, registrando a execução (CollectionRun) e logs do agente. */
-export async function processCollect(job: Job<CollectJobData>) {
+type Projector = (input: {
+  municipalityId: string;
+  sourceId: string;
+  record: CollectedRecord;
+}) => Promise<ProjectionResult>;
+
+/** Passo seguinte à gravação do documento bruto: alimenta as tabelas de consulta. */
+const PROJECTORS: Record<string, Projector> = {
+  "pncp.contratacoes": ({ municipalityId, sourceId, record }) =>
+    projectPncpDocument(prisma, { municipalityId, sourceId, ...record }),
+  "pncp.contratos": ({ municipalityId, sourceId, record }) =>
+    projectPncpDocument(prisma, { municipalityId, sourceId, ...record }),
+};
+
+export interface CollectionSummary {
+  skipped?: boolean;
+  dryRun?: boolean;
+  seen: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  projected: Record<string, number>;
+  issues: string[];
+  nextCursor?: string | null;
+  sample?: { externalId: string; title?: string; url: string }[];
+}
+
+async function resolveMunicipalityId(
+  sourceMunicipalityId: string | null,
+  cfg: Record<string, unknown>,
+): Promise<string | null> {
+  if (sourceMunicipalityId) return sourceMunicipalityId;
+  const ibge = typeof cfg.ibgeCode === "string" ? cfg.ibgeCode : null;
+  if (!ibge) return null;
+  const m = await prisma.municipality.findUnique({
+    where: { ibgeCode: ibge },
+    select: { id: true },
+  });
+  return m?.id ?? null;
+}
+
+/**
+ * Executa um coletor registrado para uma tarefa (collection_jobs).
+ * Com dryRun, só consulta a fonte e devolve o resumo, sem gravar nada.
+ */
+export async function runCollection(
+  collectionJobId: string,
+  opts: { dryRun?: boolean; attempt?: number; ignoreDisabled?: boolean } = {},
+): Promise<CollectionSummary> {
   const cj = await prisma.collectionJob.findUnique({
-    where: { id: job.data.collectionJobId },
+    where: { id: collectionJobId },
     include: { source: true },
   });
-  if (!cj || !cj.enabled || cj.paused) {
-    logger.info({ jobId: job.id }, "Tarefa desabilitada ou pausada; ignorando.");
-    return { skipped: true };
+  const empty: CollectionSummary = {
+    seen: 0,
+    created: 0,
+    updated: 0,
+    unchanged: 0,
+    projected: {},
+    issues: [],
+  };
+  if (!cj) throw new Error(`Tarefa ${collectionJobId} não encontrada.`);
+  if (!opts.ignoreDisabled && (!cj.enabled || cj.paused)) {
+    logger.info({ job: cj.id }, "Tarefa desabilitada ou pausada; ignorando.");
+    return { ...empty, skipped: true };
   }
-  const collectorKey = (cj.config as { collector?: string } | null)?.collector ?? cj.name;
+  const cfg = { ...((cj.config as Record<string, unknown> | null) ?? {}) };
+  const collectorKey = typeof cfg.collector === "string" ? cfg.collector : cj.name;
   const collector = getCollector(collectorKey);
+  if (!collector) throw new Error(`Coletor "${collectorKey}" não registrado.`);
+  const municipalityId = await resolveMunicipalityId(cj.source.municipalityId, cfg);
+  if (collectorKey === "pncp.contratos" && !cfg.cnpjs && municipalityId) {
+    cfg.cnpjs = await knownAgencyCnpjs(prisma, municipalityId);
+  }
+  const cursor = typeof cfg.cursor === "string" ? cfg.cursor : null;
+  const fetch = createPoliteFetch({ minIntervalMs: collector.minRequestIntervalMs });
+
+  if (opts.dryRun) {
+    const result = await collector.run({ fetch, cursor, config: cfg });
+    return {
+      ...empty,
+      dryRun: true,
+      seen: result.records.length,
+      nextCursor: result.nextCursor,
+      sample: result.records
+        .slice(0, 5)
+        .map((r) => ({ externalId: r.externalId, title: r.title, url: r.url })),
+    };
+  }
+
   const run = await prisma.collectionRun.create({
-    data: { jobId: cj.id, status: "RUNNING", attempt: job.attemptsMade + 1, startedAt: new Date() },
+    data: { jobId: cj.id, status: "RUNNING", attempt: opts.attempt ?? 1, startedAt: new Date() },
   });
   const started = Date.now();
   try {
-    if (!collector) throw new Error(`Coletor "${collectorKey}" não registrado.`);
-    const fetch = createPoliteFetch({ minIntervalMs: collector.minRequestIntervalMs });
-    const cursor = (cj.config as { cursor?: string } | null)?.cursor ?? null;
-    const result = await collector.run({ fetch, cursor });
-    let created = 0,
-      updated = 0,
-      skipped = 0;
+    const result = await collector.run({ fetch, cursor, config: cfg });
+    const s: CollectionSummary = { ...empty, seen: result.records.length };
+    const projector = PROJECTORS[collector.key];
+    if (projector && !municipalityId) {
+      throw new Error("Município da tarefa não encontrado (defina ibgeCode na configuração).");
+    }
     for (const rec of result.records) {
-      const outcome = await upsertSourceDocument(cj.sourceId, rec, {
-        municipalityId: cj.source.municipalityId,
-      });
-      if (outcome === "created") created++;
-      else if (outcome === "updated") updated++;
-      else skipped++;
+      const outcome = await upsertSourceDocument(cj.sourceId, rec, { municipalityId });
+      s[outcome === "created" ? "created" : outcome === "updated" ? "updated" : "unchanged"]++;
+      if (projector) {
+        // Sempre projeta: idempotente pelo hash e recupera projeções que falharam antes.
+        const p = await projector({
+          municipalityId: municipalityId!,
+          sourceId: cj.sourceId,
+          record: rec,
+        });
+        s.projected[p.outcome] = (s.projected[p.outcome] ?? 0) + 1;
+        if (p.issue) s.issues.push(p.issue);
+      }
     }
     const now = new Date();
+    const status = s.issues.length > 0 ? "PARTIAL" : "SUCCEEDED";
     await prisma.$transaction([
       prisma.collectionRun.update({
         where: { id: run.id },
         data: {
-          status: "SUCCEEDED",
+          status,
           finishedAt: now,
           durationMs: Date.now() - started,
-          itemsSeen: result.records.length,
-          itemsCreated: created,
-          itemsUpdated: updated,
-          itemsSkipped: skipped,
-          pendingReview: created + updated,
+          itemsSeen: s.seen,
+          itemsCreated: s.created,
+          itemsUpdated: s.updated,
+          itemsSkipped: s.unchanged,
+          pendingReview: s.issues.length,
         },
       }),
+      ...s.issues.slice(0, 50).map((message) =>
+        prisma.agentLog.create({
+          data: { runId: run.id, agent: cj.agent, level: "warn", message: message.slice(0, 2000) },
+        }),
+      ),
       prisma.collectionJob.update({
         where: { id: cj.id },
         data: {
           lastRunAt: now,
           nextRunAt: new Date(now.getTime() + cj.intervalSeconds * 1000),
-          config: { ...((cj.config as object) ?? {}), cursor: result.nextCursor ?? cursor },
+          // Não grava os CNPJs descobertos: são recalculados a cada execução.
+          config: {
+            ...((cj.config as object) ?? {}),
+            cursor: result.nextCursor ?? cursor,
+          },
         },
       }),
       prisma.publicSource.update({
@@ -69,11 +167,12 @@ export async function processCollect(job: Job<CollectJobData>) {
           lastCheckedAt: now,
           lastSuccessAt: now,
           health: "HEALTHY",
-          ...(created + updated > 0 ? { lastChangeAt: now } : {}),
+          ...(s.created + s.updated > 0 ? { lastChangeAt: now } : {}),
         },
       }),
     ]);
-    return { created, updated, skipped };
+    s.nextCursor = result.nextCursor;
+    return s;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     await prisma.collectionRun.update({
@@ -92,6 +191,11 @@ export async function processCollect(job: Job<CollectJobData>) {
       where: { id: cj.sourceId },
       data: { lastCheckedAt: new Date(), health: "DEGRADED" },
     });
-    throw e; // BullMQ aplica retry com backoff exponencial
+    throw e;
   }
+}
+
+/** Processador da fila: BullMQ aplica retry com backoff exponencial quando lança erro. */
+export async function processCollect(job: Job<CollectJobData>) {
+  return runCollection(job.data.collectionJobId, { attempt: job.attemptsMade + 1 });
 }

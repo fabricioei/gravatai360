@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./client": "./src/client.ts"
+    "./client": "./src/client.ts",
+    "./pncp-projection": "./src/pncp-projection.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",
@@ -20,6 +21,7 @@
     "e2e:fixture": "tsx scripts/e2e-legislative-fixture.ts"
   },
   "dependencies": {
+    "@g360/collectors": "workspace:*",
     "@g360/shared": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",

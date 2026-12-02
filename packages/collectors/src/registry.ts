@@ -1,10 +1,17 @@
 import type { Collector } from "./types";
+import { pncpContratacoesCollector, pncpContratosCollector } from "./pncp";
+import { siconfiRreoCollector } from "./siconfi";
 
 /**
- * Registro de coletores. Vazio por enquanto: coletores só entram após a investigação
- * e validação da fonte (Fase 3). Nenhum endpoint é presumido.
+ * Registro de coletores. Só entram fontes com endpoints confirmados em documentação oficial
+ * (ver docs/DATA_SOURCES.md). As tarefas nascem desligadas e são ligadas no painel depois da
+ * primeira coleta de teste no VPS.
  */
-export const COLLECTORS: Collector[] = [];
+export const COLLECTORS: Collector[] = [
+  pncpContratacoesCollector as Collector,
+  pncpContratosCollector as Collector,
+  siconfiRreoCollector as Collector,
+];
 
 export function getCollector(key: string): Collector | undefined {
   return COLLECTORS.find((c) => c.key === key);
