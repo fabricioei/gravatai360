@@ -41,6 +41,31 @@ O relatório traz:
 **Envie o arquivo `relatorio-fontes.md`**. É com ele que os coletores automáticos são escritos sem presumir
 endpoints.
 
+### 2b. Sondagem com navegador (portais montados por JavaScript)
+
+O Atende.Net monta o menu e as listas com JavaScript, então a sondagem simples não enxerga os links. Esta
+versão abre os portais num Chromium sem tela, como um visitante. Ela anota as chamadas que o próprio
+portal faz (XHR/fetch: endereço, método, status e a **estrutura** do JSON, sem copiar dados) e segue os
+links que aparecem depois de carregar, com licitações e contratos primeiro.
+
+Ela respeita o robots.txt: não abre páginas bloqueadas, interrompe as chamadas do portal para endereços
+bloqueados (`rot=`, `aca=` etc.) e só lista esses endereços no relatório. Também respeita o Crawl-delay.
+Não preenche formulários nem clica em nada.
+
+Na pasta do repositório no VPS (usa a imagem oficial do Playwright, cerca de 2 GB no primeiro download):
+
+```bash
+docker run --rm --ipc=host -v "$PWD/infra/probe-navegador:/sonda:ro" -w /tmp \
+  mcr.microsoft.com/playwright:v1.63.0-noble \
+  sh -c "npm i -s --no-audit --no-fund playwright-core@1.63.0 >/dev/null && node /sonda/probe-navegador.mjs" \
+  > relatorio-navegador.md
+```
+
+Leva uns 5 minutos (12 páginas por portal, 10 s entre páginas). Para mais páginas, acrescente
+`-e PROBE_MAX_PAGES=25` depois de `--ipc=host`. Para sondar outro endereço, coloque a URL no fim do
+comando `node`. Mande o `relatorio-navegador.md`: as seções "Chamadas XHR/fetch" e "Chamadas
+interrompidas pelo robots.txt" mostram de onde vêm os dados.
+
 ## 3. Gerar os eleitos de 2024 a partir do TSE
 
 1. No relatório (seção "Verificações"), copie o endereço do arquivo `consulta_cand_2024` listado pelo catálogo do

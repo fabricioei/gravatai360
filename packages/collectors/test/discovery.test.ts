@@ -152,6 +152,8 @@ describe("sondagem no formato do Atende.Net", () => {
     expect(linkScore({ url: "https://x.test/atas", text: "Atas" })).toBe(1);
     expect(linkScore({ url: "https://x.test/l", text: "Licitações" })).toBe(10);
     expect(linkScore({ url: "https://x.test/style.css", text: "licitação" })).toBe(0);
+    expect(linkScore({ url: "https://x.test/css_padrao.php?x=1", text: "Transparência" })).toBe(0);
+    expect(linkScore({ url: "https://x.test/transparencia.php", text: "Transparência" })).toBe(5);
     const err = new TypeError("fetch failed", {
       cause: { code: "ENOTFOUND", message: "getaddrinfo" },
     });

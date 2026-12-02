@@ -89,6 +89,8 @@ export function isAssetOrBroken(url: string) {
   const u = new URL(url);
   return (
     ASSET_RE.test(u.pathname) ||
+    // Estilos e scripts gerados por PHP (ex.: Atende.Net css_padrao.php)
+    /(^|\/)(css|js|style|estilo|script)s?[_-][^/]*\.(php|aspx?|jsp)$/i.test(u.pathname) ||
     /favicon|apple-touch-icon|manifest\.json$/i.test(u.pathname) ||
     BROKEN_RE.test(url)
   );
