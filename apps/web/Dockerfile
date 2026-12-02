@@ -11,7 +11,9 @@ COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter "@g360/web..."
 ARG NEXT_PUBLIC_SITE_URL=https://gravatai360.com.br
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
-RUN pnpm --filter @g360/database db:generate && pnpm --filter @g360/web build
+# prisma generate não conecta ao banco, mas o prisma.config exige a variável: valor fictício só nesta etapa.
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm --filter @g360/database db:generate \
+ && pnpm --filter @g360/web build
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0

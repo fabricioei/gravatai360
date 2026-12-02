@@ -9,7 +9,7 @@ WORKDIR /repo
 FROM base AS build
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter "@g360/worker..." --filter "@g360/database..." \
- && pnpm --filter @g360/database db:generate
+  && DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm --filter @g360/database db:generate
 
 FROM base AS runtime
 ENV NODE_ENV=production
