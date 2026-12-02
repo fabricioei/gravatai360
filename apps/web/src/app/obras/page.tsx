@@ -1,20 +1,80 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import Link from "next/link";
+import { Card } from "@g360/ui";
+import { formatBRL, formatDay } from "@g360/shared";
+import { PageHeader } from "@/components/page-header";
+import { AwaitingCollection, Pager } from "@/components/procurement";
+import { listWorksContracts } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Obras públicas",
-  description: "Mapa das obras com contrato, valores, prazos e situação documentada.",
+  description:
+    "Contratos de obras e serviços de engenharia dos órgãos de Gravataí publicados no PNCP, com valor, prazo e fornecedor.",
 };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
+export default async function WorksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pagina?: string }>;
+}) {
+  const page = Math.max(1, Math.min(1000, Number((await searchParams).pagina) || 1));
+  const data = await listWorksContracts(page).catch(() => null);
   return (
-    <ComingSoon
-      eyebrow="Cidade"
-      title="Obras públicas"
-      description="Mapa das obras com contrato, valores, prazos e situação documentada."
-      phase={4}
-      planned={["Mapa interativo", "Relação com contratos e pagamentos", "Acompanhar obra"]}
-      dependsOn={["Portal da Prefeitura", "PNCP"]}
-    />
+    <>
+      <PageHeader
+        eyebrow="Cidade"
+        title="Obras públicas"
+        description="Contratos de obras e serviços de engenharia, conforme a categoria informada no PNCP. O mapa e a situação de cada obra entram quando houver fonte oficial com localização e andamento."
+      />
+      <div className="container-page space-y-4 py-8">
+        {!data || data.total === 0 ? (
+          <AwaitingCollection
+            what="contratos de obras"
+            source="Portal Nacional de Contratações Públicas (PNCP)"
+          />
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {data.total.toLocaleString("pt-BR")} {data.total === 1 ? "contrato" : "contratos"} de
+              obras ou engenharia
+            </p>
+            <ul className="space-y-3">
+              {data.rows.map((c) => (
+                <li key={c.id}>
+                  <Card className="space-y-1 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        href={`/contratos/${c.id}`}
+                        className="font-semibold underline-offset-2 hover:underline"
+                      >
+                        Contrato {c.number}
+                      </Link>
+                      <span className="tabular-nums text-sm font-medium">{formatBRL(c.value)}</span>
+                    </div>
+                    <p className="line-clamp-3 text-sm">{c.object}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {c.category ?? ""}
+                      {c.supplier ? ` · ${c.supplier.name}` : ""}
+                      {c.endsAt ? ` · prazo até ${formatDay(c.endsAt)}` : ""}
+                    </p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+            <Pager
+              page={page}
+              pages={data.pages}
+              href={(p) => (p > 1 ? `/obras?pagina=${p}` : "/obras")}
+              noun="obras"
+            />
+          </>
+        )}
+        <p className="text-xs text-muted-foreground">
+          A categoria vem do campo &quot;categoria do processo&quot; publicado pelo órgão no PNCP.
+          Obras contratadas fora do PNCP não aparecem aqui.
+        </p>
+      </div>
+    </>
   );
 }

@@ -1,0 +1,290 @@
+import "server-only";
+import { cache } from "react";
+import { prisma, type Prisma } from "@g360/database";
+import { getMunicipality } from "./data";
+
+/**
+ * Leitura pública de licitações, contratos e fornecedores.
+ * Dados de fonte oficial estruturada (PNCP) aparecem após as verificações automáticas
+ * (editorial VALIDATED) ou revisão humana (PUBLISHED/CORRECTED). DEMO nunca aparece em produção.
+ */
+const notDemo: { origin?: { not: "DEMO" } } =
+  process.env.NODE_ENV === "production" ? { origin: { not: "DEMO" } } : {};
+type VisibleStatus = "VALIDATED" | "PUBLISHED" | "CORRECTED";
+const visible = {
+  editorial: { in: ["VALIDATED", "PUBLISHED", "CORRECTED"] as VisibleStatus[] },
+  ...notDemo,
+};
+
+export const PAGE_SIZE = 20;
+
+const num = (v: Prisma.Decimal | null | undefined) =>
+  v === null || v === undefined ? null : Number(v);
+
+function yearRange(year?: number) {
+  if (!year) return undefined;
+  return {
+    gte: new Date(`${year}-01-01T00:00:00-03:00`),
+    lt: new Date(`${year + 1}-01-01T00:00:00-03:00`),
+  };
+}
+
+export async function listProcurements(f: {
+  q?: string;
+  modality?: string;
+  year?: number;
+  page: number;
+}) {
+  const m = await getMunicipality();
+  if (!m)
+    return { rows: [], total: 0, pages: 1, years: [] as number[], modalities: [] as string[] };
+  const where: Prisma.ProcurementWhereInput = {
+    municipalityId: m.id,
+    ...visible,
+    ...(f.modality ? { modality: f.modality as Prisma.ProcurementWhereInput["modality"] } : {}),
+    ...(f.year ? { publishedAt: yearRange(f.year) } : {}),
+    ...(f.q
+      ? {
+          OR: [
+            { object: { contains: f.q, mode: "insensitive" } },
+            { processNumber: { contains: f.q, mode: "insensitive" } },
+            { agency: { contains: f.q, mode: "insensitive" } },
+            { externalId: { contains: f.q } },
+          ],
+        }
+      : {}),
+  };
+  const [rows, total, yearsRaw, modalitiesRaw, sum] = await Promise.all([
+    prisma.procurement.findMany({
+      where,
+      orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      skip: (f.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        externalId: true,
+        processNumber: true,
+        modality: true,
+        object: true,
+        agency: true,
+        estimatedValue: true,
+        awardedValue: true,
+        status: true,
+        publishedAt: true,
+        _count: { select: { contracts: true } },
+      },
+    }),
+    prisma.procurement.count({ where }),
+    prisma.$queryRaw<{ y: number }[]>`
+      SELECT DISTINCT EXTRACT(YEAR FROM "publishedAt" AT TIME ZONE 'America/Sao_Paulo')::int AS y
+      FROM procurements WHERE "municipalityId" = ${m.id} AND "publishedAt" IS NOT NULL ORDER BY 1 DESC`,
+    prisma.procurement.groupBy({
+      by: ["modality"],
+      where: { municipalityId: m.id, ...visible },
+      _count: { _all: true },
+    }),
+    prisma.procurement.aggregate({ where, _sum: { estimatedValue: true, awardedValue: true } }),
+  ]);
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      estimatedValue: num(r.estimatedValue),
+      awardedValue: num(r.awardedValue),
+    })),
+    total,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    years: yearsRaw.map((y) => y.y),
+    modalities: modalitiesRaw.map((x) => x.modality),
+    totals: { estimated: num(sum._sum.estimatedValue), awarded: num(sum._sum.awardedValue) },
+  };
+}
+
+export const getProcurement = cache(async (id: string) => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const p = await prisma.procurement.findFirst({
+    where: { id, municipalityId: m.id, ...visible },
+    include: {
+      contracts: {
+        where: visible,
+        include: { supplier: { select: { id: true, name: true, document: true } } },
+        orderBy: { signedAt: { sort: "desc", nulls: "last" } },
+      },
+    },
+  });
+  if (!p) return null;
+  return {
+    ...p,
+    estimatedValue: num(p.estimatedValue),
+    awardedValue: num(p.awardedValue),
+    contracts: p.contracts.map((c) => ({ ...c, value: Number(c.value) })),
+  };
+});
+
+export async function listContracts(f: {
+  q?: string;
+  year?: number;
+  active?: boolean;
+  supplierId?: string;
+  page: number;
+}) {
+  const m = await getMunicipality();
+  if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[], totalValue: null };
+  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const where: Prisma.ContractWhereInput = {
+    municipalityId: m.id,
+    ...visible,
+    ...(f.supplierId ? { supplierId: f.supplierId } : {}),
+    ...(f.year
+      ? { signedAt: { gte: new Date(`${f.year}-01-01`), lt: new Date(`${f.year + 1}-01-01`) } }
+      : {}),
+    ...(f.active ? { OR: [{ endsAt: null }, { endsAt: { gte: today } }] } : {}),
+    ...(f.q
+      ? {
+          AND: [
+            {
+              OR: [
+                { object: { contains: f.q, mode: "insensitive" } },
+                { number: { contains: f.q, mode: "insensitive" } },
+                { agency: { contains: f.q, mode: "insensitive" } },
+                { supplier: { name: { contains: f.q, mode: "insensitive" } } },
+              ],
+            },
+          ],
+        }
+      : {}),
+  };
+  const [rows, total, yearsRaw, sum] = await Promise.all([
+    prisma.contract.findMany({
+      where,
+      orderBy: [{ signedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      skip: (f.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { supplier: { select: { id: true, name: true } } },
+    }),
+    prisma.contract.count({ where }),
+    prisma.$queryRaw<{ y: number }[]>`
+      SELECT DISTINCT EXTRACT(YEAR FROM "signedAt")::int AS y
+      FROM contracts WHERE "municipalityId" = ${m.id} AND "signedAt" IS NOT NULL ORDER BY 1 DESC`,
+    prisma.contract.aggregate({ where, _sum: { value: true } }),
+  ]);
+  return {
+    rows: rows.map((r) => ({ ...r, value: Number(r.value) })),
+    total,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    years: yearsRaw.map((y) => y.y),
+    totalValue: num(sum._sum.value),
+  };
+}
+
+export const getContract = cache(async (id: string) => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const c = await prisma.contract.findFirst({
+    where: { id, municipalityId: m.id, ...visible },
+    include: {
+      supplier: true,
+      procurement: { select: { id: true, modality: true, object: true, processNumber: true } },
+    },
+  });
+  if (!c) return null;
+  const raw = (c.rawData ?? {}) as Record<string, unknown>;
+  const n = (k: string) => (typeof raw[k] === "number" ? (raw[k] as number) : null);
+  return {
+    ...c,
+    value: Number(c.value),
+    initialValue: n("valorInicial"),
+    globalValue: n("valorGlobal"),
+    accumulatedValue: n("valorAcumulado"),
+    kind:
+      (raw.tipoContrato as { Nome?: string; nome?: string } | undefined)?.Nome ??
+      (raw.tipoContrato as { nome?: string } | undefined)?.nome ??
+      null,
+    isRevenue: raw.receita === true,
+  };
+});
+
+export const getSupplier = cache(async (id: string) => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const s = await prisma.supplier.findUnique({ where: { id } });
+  if (!s) return null;
+  const agg = await prisma.contract.aggregate({
+    where: { supplierId: id, municipalityId: m.id, ...visible },
+    _sum: { value: true },
+    _count: { _all: true },
+  });
+  if (agg._count._all === 0) return null; // fornecedor sem contrato visível no município
+  return { ...s, contracts: agg._count._all, totalValue: num(agg._sum.value) ?? 0 };
+});
+
+export async function listProcurementsForSitemap() {
+  const m = await getMunicipality();
+  if (!m) return { procurements: [], contracts: [] };
+  const [procurements, contracts] = await Promise.all([
+    prisma.procurement.findMany({
+      where: { municipalityId: m.id, ...visible },
+      select: { id: true, updatedAt: true },
+      take: 5000,
+      orderBy: { publishedAt: { sort: "desc", nulls: "last" } },
+    }),
+    prisma.contract.findMany({
+      where: { municipalityId: m.id, ...visible },
+      select: { id: true, collectedAt: true },
+      take: 5000,
+      orderBy: { signedAt: { sort: "desc", nulls: "last" } },
+    }),
+  ]);
+  return { procurements, contracts };
+}
+
+/** CNPJ formatado; chave de pessoa física (mascarada) é exibida como está. */
+export function formatDocument(doc: string) {
+  if (/^\d{14}$/.test(doc)) {
+    return doc.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+  }
+  return doc.includes("*") ? doc.split(" ")[0]! : doc;
+}
+
+/**
+ * Contratos de obras e serviços de engenharia, pela categoria do processo informada no PNCP
+ * (campo categoriaProcesso.Nome). Não há fonte de localização das obras ainda.
+ */
+export async function listWorksContracts(page: number) {
+  const m = await getMunicipality();
+  if (!m) return { rows: [], total: 0, pages: 1 };
+  const ids = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM contracts
+    WHERE "municipalityId" = ${m.id}
+      AND editorial IN ('VALIDATED', 'PUBLISHED', 'CORRECTED')
+      AND (${process.env.NODE_ENV !== "production"} OR origin <> 'DEMO')
+      AND (
+        COALESCE("rawData"->'categoriaProcesso'->>'Nome', "rawData"->'categoriaProcesso'->>'nome', '') ILIKE '%obra%'
+        OR COALESCE("rawData"->'categoriaProcesso'->>'Nome', "rawData"->'categoriaProcesso'->>'nome', '') ILIKE '%engenharia%'
+      )`;
+  const where = { id: { in: ids.map((i) => i.id) } };
+  const [rows, total] = await Promise.all([
+    prisma.contract.findMany({
+      where,
+      orderBy: [{ signedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { supplier: { select: { id: true, name: true } } },
+    }),
+    Promise.resolve(ids.length),
+  ]);
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      value: Number(r.value),
+      category:
+        ((r.rawData as { categoriaProcesso?: { Nome?: string; nome?: string } } | null)
+          ?.categoriaProcesso?.Nome ??
+          (r.rawData as { categoriaProcesso?: { nome?: string } } | null)?.categoriaProcesso
+            ?.nome) ||
+        null,
+    })),
+    total,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  };
+}

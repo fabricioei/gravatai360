@@ -86,7 +86,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                       : ""}
                   </CardTitle>
                   <p className="text-sm text-muted-foreground">
-                    {(Object.keys(tally) as VoteChoice[])
+                    {(Object.keys(VOTE_CHOICE) as VoteChoice[])
+                      .filter((k) => tally[k])
                       .map((k) => `${VOTE_CHOICE[k]}: ${tally[k]}`)
                       .join(" · ")}
                     {first.result ? ` · Resultado: ${first.result}` : ""}

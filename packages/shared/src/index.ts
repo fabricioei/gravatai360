@@ -5,3 +5,6 @@ export * from "./domain";
 export * from "./schemas";
 export * from "./hash";
 export * from "./legislative";
+export * from "./procurement";
+export * from "./rreo";
+export * from "./iptu";

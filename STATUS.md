@@ -1,4 +1,63 @@
-# Status — 02/12/2026 (Fase 3: coletores)
+# Status — 02/12/2026 (Fase 4: transparência)
+
+## Fase 4 — concluído no código
+
+- **Licitações** (`/licitacoes`, `/licitacoes/[id]`):
+  - busca e filtros por modalidade e ano, com totais estimado e homologado;
+  - página com valores, órgão, situação, amparo legal, contratos ligados e link da fonte.
+- **Contratos e fornecedores** (`/contratos`, `/contratos/[id]`, `/fornecedores/[id]`):
+  - filtros por ano e "só vigentes";
+  - valor inicial, global e acumulado, vigência e licitação de origem;
+  - fornecedor pessoa física sem CPF completo.
+- **Indicadores de atenção** com o critério escrito ao lado e o aviso de que não são prova de irregularidade:
+  - contratação direta;
+  - homologado acima do estimado;
+  - valor global mais de 25% acima do inicial (Lei 14.133, art. 125);
+  - vigência encerrada.
+- **Execução orçamentária** (`/transparencia/execucao-orcamentaria`):
+  - RREO do SICONFI por bimestre, linha a linha, como publicado;
+  - download em CSV;
+  - aviso de retificações.
+- **Impostos**:
+  - `/impostos/iptu` (alíquotas, planta de valores e base legal);
+  - `/impostos/simulador` (cada etapa do cálculo, comparação com o ano anterior, premissas e limitações);
+  - `/admin/impostos` (cadastro de regra validado, revisão e publicação com auditoria); formato em
+    [docs/IMPOSTOS.md](docs/IMPOSTOS.md).
+  - Sem regra publicada, o simulador explica que não estima.
+- **Obras** (`/obras`): contratos de obras e engenharia pela categoria do PNCP.
+- Páginas centrais `/transparencia` e `/impostos` e sitemap com licitações e contratos.
+
+## Fase 4 — testado neste ambiente
+
+- 88 testes unitários/integração (antes 80):
+  - indicadores de atenção;
+  - motor do IPTU (faixa inteira, progressiva, mínimo, desconto, terreno vazio, entradas inválidas);
+  - organização e CSV do RREO.
+- E2E: 147 aprovados e 12 ignorados por decisão (fluxos administrativos só em telas ≥ 640 px), com dados
+  fictícios só no banco de testes. Cobrem:
+  - filtros;
+  - páginas de detalhe;
+  - CPF oculto;
+  - indicadores;
+  - RREO e CSV;
+  - simulador com valores conferidos à mão;
+  - cadastro e publicação de regra com auditoria;
+  - obras;
+  - axe WCAG 2.2 AA e rolagem horizontal.
+- Correção: a contagem de votos de um projeto agora sai sempre na mesma ordem (antes dependia da ordem do
+  banco).
+
+## Fase 4 — depende de dados externos
+
+- Licitações, contratos, obras e RREO aparecem depois da primeira coleta no VPS
+  ([docs/VALIDACAO-VPS-FASE3.md](docs/VALIDACAO-VPS-FASE3.md)).
+- IPTU: precisa da lei vigente de Gravataí (planta de valores e alíquotas) montada no formato e revisada.
+- Receitas e despesas por categoria: escritas a partir das colunas reais do RREO depois da primeira coleta.
+- ISS, servidores, dívida e mapa de obras: falta fonte validada.
+
+---
+
+# Fase 3 (02/12/2026)
 
 ## Fase 3 — concluído no código
 

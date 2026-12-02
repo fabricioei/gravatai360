@@ -48,7 +48,7 @@ beforeAll(async () => {
   sourceId = s.id;
   await prisma.contract.deleteMany({ where: { sourceId } });
   await prisma.procurement.deleteMany({ where: { sourceId } });
-  await prisma.supplier.deleteMany({ where: { document: { startsWith: "***." } } });
+  await prisma.supplier.deleteMany({ where: { document: "***.456.789-** PESSOA FICTÍCIA" } });
 });
 afterAll(() => prisma.$disconnect());
 

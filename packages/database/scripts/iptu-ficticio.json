@@ -1,0 +1,35 @@
+{
+  "format": "g360.iptu/v1",
+  "fiscalYear": 2026,
+  "name": "Regra FICTÍCIA de teste (não é a lei de Gravataí)",
+  "legalBasis": "Lei fictícia de teste nº 0/2026",
+  "legalBasisUrl": "https://example.org/e2e/lei-iptu",
+  "effectiveFrom": "2026-01-01",
+  "zones": [
+    { "key": "z1", "label": "Zona fictícia 1", "landValuePerM2": "100.00" },
+    { "key": "z2", "label": "Zona fictícia 2", "landValuePerM2": "250.00" }
+  ],
+  "buildingStandards": [
+    { "key": "medio", "label": "Padrão médio (fictício)", "valuePerM2": "1000.00" }
+  ],
+  "factors": [
+    {
+      "key": "esquina",
+      "label": "Terreno de esquina",
+      "applies": "land",
+      "options": [
+        { "key": "nao", "label": "Não", "factor": "1" },
+        { "key": "sim", "label": "Sim", "factor": "1.1" }
+      ]
+    }
+  ],
+  "rateMode": "whole",
+  "rates": {
+    "RESIDENTIAL": [{ "upTo": "100000.00", "rate": "0.005" }, { "rate": "0.008" }],
+    "NON_RESIDENTIAL": [{ "rate": "0.01" }],
+    "VACANT_LAND": [{ "rate": "0.02" }]
+  },
+  "minimumTax": "50.00",
+  "singlePaymentDiscount": "0.10",
+  "notes": ["Regra fictícia usada só nos testes automatizados."]
+}

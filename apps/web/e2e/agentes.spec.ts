@@ -20,14 +20,20 @@ test("administrador liga e desliga uma tarefa de coleta, com auditoria", async (
   );
   expect(job!.enabled).toBe(false);
 
+  const started = new Date();
   await page.getByRole("button", { name: "Ligar siconfi.rreo" }).click();
   await expect(page.getByRole("button", { name: "Desligar siconfi.rreo" })).toBeVisible();
   await page.getByRole("button", { name: "Desligar siconfi.rreo" }).click();
   await expect(page.getByRole("button", { name: "Ligar siconfi.rreo" })).toBeVisible();
 
   const audit = await sql<{ action: string }>(
-    `SELECT action FROM audit_logs WHERE "entityId" = $1 ORDER BY "createdAt"`,
+    `SELECT action FROM audit_logs WHERE "entityId" = $1 AND "createdAt" >= $2`,
+    [job!.id, started],
+  );
+  expect(audit.map((a) => a.action).sort()).toEqual(["agent.disable", "agent.enable"]);
+  const [after] = await sql<{ enabled: boolean }>(
+    `SELECT enabled FROM collection_jobs WHERE id = $1`,
     [job!.id],
   );
-  expect(audit.map((a) => a.action).slice(-2)).toEqual(["agent.enable", "agent.disable"]);
+  expect(after!.enabled).toBe(false);
 });

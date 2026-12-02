@@ -1,26 +1,148 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import Link from "next/link";
+import { Card } from "@g360/ui";
+import { MODALITY_LABEL, formatBRL, formatDate, procurementFlags } from "@g360/shared";
+import { PageHeader } from "@/components/page-header";
+import { AttentionFlags, AwaitingCollection, Pager } from "@/components/procurement";
+import { listProcurements } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Licitações",
-  description: "Editais, dispensas, inexigibilidades, pregões e concorrências.",
+  description:
+    "Licitações, dispensas e inexigibilidades de Gravataí publicadas no Portal Nacional de Contratações Públicas (PNCP).",
 };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
+type Search = { q?: string; modalidade?: string; ano?: string; pagina?: string };
+
+export default async function ProcurementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Search>;
+}) {
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 100);
+  const modality = sp.modalidade && sp.modalidade in MODALITY_LABEL ? sp.modalidade : undefined;
+  const year = Number(sp.ano) || undefined;
+  const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
+  const data = await listProcurements({ q, modality, year, page }).catch(() => null);
+  const hasFilters = Boolean(q || modality || year);
+  const link = (p: number) => {
+    const u = new URLSearchParams();
+    if (q) u.set("q", q);
+    if (modality) u.set("modalidade", modality);
+    if (year) u.set("ano", String(year));
+    if (p > 1) u.set("pagina", String(p));
+    const s = u.toString();
+    return s ? `/licitacoes?${s}` : "/licitacoes";
+  };
+  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+
   return (
-    <ComingSoon
-      eyebrow="Transparência"
-      title="Licitações"
-      description="Editais, dispensas, inexigibilidades, pregões e concorrências."
-      phase={4}
-      planned={[
-        "Página individual por licitação",
-        "Indicadores de atenção com critérios públicos (não constituem prova de irregularidade)",
-      ]}
-      dependsOn={[
-        "PNCP — Portal Nacional de Contratações Públicas",
-        "Portal da Transparência municipal",
-      ]}
-    />
+    <>
+      <PageHeader
+        eyebrow="Transparência"
+        title="Licitações"
+        description="Compras e contratações da Prefeitura e de outros órgãos sediados em Gravataí, como publicadas no PNCP: o que foi comprado, por qual modalidade, valores estimado e homologado e o link para o processo."
+      />
+      <div className="container-page space-y-6 py-8">
+        {!data || (data.total === 0 && !hasFilters) ? (
+          <AwaitingCollection
+            what="licitações"
+            source="Portal Nacional de Contratações Públicas (PNCP)"
+          />
+        ) : (
+          <>
+            <form method="get" className="flex flex-wrap gap-2" role="search">
+              <label htmlFor="q" className="sr-only">
+                Buscar licitação
+              </label>
+              <input
+                id="q"
+                name="q"
+                defaultValue={q}
+                placeholder="Objeto, processo ou órgão"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-sm"
+              />
+              <label htmlFor="modalidade" className="sr-only">
+                Modalidade
+              </label>
+              <select
+                id="modalidade"
+                name="modalidade"
+                defaultValue={modality ?? ""}
+                className={select}
+              >
+                <option value="">Todas as modalidades</option>
+                {data.modalities.map((k) => (
+                  <option key={k} value={k}>
+                    {MODALITY_LABEL[k] ?? k}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="ano" className="sr-only">
+                Ano de publicação
+              </label>
+              <select id="ano" name="ano" defaultValue={year ?? ""} className={select}>
+                <option value="">Todos os anos</option>
+                {data.years.map((y) => (
+                  <option key={y}>{y}</option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+              >
+                Filtrar
+              </button>
+            </form>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {data.total.toLocaleString("pt-BR")}{" "}
+              {data.total === 1 ? "contratação" : "contratações"}
+              {data.totals?.estimated ? ` · ${formatBRL(data.totals.estimated)} estimados` : ""}
+              {data.totals?.awarded ? ` · ${formatBRL(data.totals.awarded)} homologados` : ""}
+            </p>
+            <ul className="space-y-3">
+              {data.rows.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/licitacoes/${p.id}`} className="group block">
+                    <Card className="space-y-2 p-4 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold">
+                          {MODALITY_LABEL[p.modality]}
+                          {p.processNumber ? ` · processo ${p.processNumber}` : ""}
+                        </span>
+                        <span className="tabular-nums text-sm font-medium">
+                          {p.awardedValue !== null
+                            ? formatBRL(p.awardedValue)
+                            : p.estimatedValue !== null
+                              ? `${formatBRL(p.estimatedValue)} estimados`
+                              : "Valor não informado"}
+                        </span>
+                      </div>
+                      <p className="line-clamp-3 text-sm">{p.object}</p>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span>
+                          {p.agency ?? "Órgão não informado"}
+                          {p.publishedAt ? ` · publicada em ${formatDate(p.publishedAt)}` : ""}
+                          {p.status ? ` · ${p.status}` : ""}
+                        </span>
+                        <AttentionFlags flags={procurementFlags(p)} />
+                      </div>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {data.rows.length === 0 && (
+              <p className="text-muted-foreground">
+                Nenhuma contratação encontrada com esses filtros.
+              </p>
+            )}
+            <Pager page={page} pages={data.pages} href={link} noun="licitações" />
+          </>
+        )}
+      </div>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { listPublishedForSitemap } from "@/lib/legislative";
+import { listProcurementsForSitemap } from "@/lib/procurement";
 
 const STATIC = [
   "",
@@ -12,6 +13,7 @@ const STATIC = [
   "/impostos",
   "/impostos/simulador",
   "/transparencia",
+  "/transparencia/execucao-orcamentaria",
   "/transparencia/receitas",
   "/transparencia/despesas",
   "/licitacoes",
@@ -47,8 +49,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     reps: [],
     projects: [],
   }));
+  const { procurements, contracts } = await listProcurementsForSitemap().catch(() => ({
+    procurements: [],
+    contracts: [],
+  }));
   return [
     ...fixed,
+    ...procurements.map((p) => ({
+      url: `${SITE.url}/licitacoes/${p.id}`,
+      lastModified: p.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.4,
+    })),
+    ...contracts.map((c) => ({
+      url: `${SITE.url}/contratos/${c.id}`,
+      lastModified: c.collectedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.4,
+    })),
     ...reps.map((r) => ({
       url: `${SITE.url}/representantes/${r.slug}`,
       lastModified: r.updatedAt,
