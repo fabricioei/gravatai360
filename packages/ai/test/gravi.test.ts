@@ -2,7 +2,13 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import Anthropic from "@anthropic-ai/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { askGravi, askGraviWebhook, questionToQuery, type GraviDeps } from "../src";
+import {
+  askGravi,
+  askGraviOpenAI,
+  askGraviWebhook,
+  questionToQuery,
+  type GraviDeps,
+} from "../src";
 
 const deps: GraviDeps = {
   search: async () => [
@@ -126,5 +132,78 @@ describe("Gravi por webhook (OpenBot)", () => {
     );
     expect(r.status).toBe("error");
     expect(r.answer).toBeNull();
+  });
+});
+
+describe("Gravi pela OpenAI (fetch falso)", () => {
+  const reply = (content: string, status = 200) =>
+    (async (url: string, init: RequestInit) => {
+      expect(url).toBe("https://api.openai.com/v1/chat/completions");
+      expect((init.headers as Record<string, string>).authorization).toBe("Bearer sk-teste");
+      const req = JSON.parse(String(init.body));
+      expect(req.response_format).toEqual({ type: "json_object" });
+      expect(JSON.parse(req.messages[1].content).formato).toBe("g360.gravi/v1");
+      return new Response(
+        JSON.stringify({
+          model: "gpt-teste",
+          choices: [{ message: { content } }],
+          usage: { prompt_tokens: 100, completion_tokens: 20 },
+        }),
+        { status },
+      );
+    }) as unknown as typeof fetch;
+
+  it("responde com fonte e valor conferidos", async () => {
+    const r = await askGraviOpenAI(
+      {
+        apiKey: "sk-teste",
+        fetchImpl: reply(
+          JSON.stringify({
+            resposta: "O contrato 7/2025 vale R$ 48.250,90.",
+            fontes: ["/contratos/c7"],
+            periodo_referencia: "2025",
+            dados_insuficientes: false,
+          }),
+        ),
+      },
+      "contrato merenda",
+      deps,
+    );
+    expect(r.status).toBe("answered");
+    expect(r.model).toBe("gpt-teste");
+    expect(r.usage.inputTokens).toBe(100);
+  });
+  it("barra valor inventado", async () => {
+    const r = await askGraviOpenAI(
+      {
+        apiKey: "sk-teste",
+        fetchImpl: reply(
+          JSON.stringify({
+            resposta: "O contrato vale R$ 99.000,00.",
+            fontes: ["/contratos/c7"],
+            periodo_referencia: "2025",
+            dados_insuficientes: false,
+          }),
+        ),
+      },
+      "contrato merenda",
+      deps,
+    );
+    expect(r.status).toBe("unverified");
+    expect(r.answer).toBe("O contrato vale R$ 99.000,00.");
+  });
+  it("texto fora de JSON vira erro, sem mostrar texto", async () => {
+    const r = await askGraviOpenAI(
+      { apiKey: "sk-teste", fetchImpl: reply("Claro! Aqui está...") },
+      "contrato merenda",
+      deps,
+    );
+    expect(r.status).toBe("error");
+    expect(r.answer).toBeNull();
+  });
+  it("HTTP de erro vira exceção com o status, sem a chave", async () => {
+    await expect(
+      askGraviOpenAI({ apiKey: "sk-teste", fetchImpl: reply("{}", 401) }, "contrato merenda", deps),
+    ).rejects.toThrow(/HTTP 401/);
   });
 });

@@ -94,18 +94,47 @@ export async function gatherData(question: string, deps: GraviDeps, evidence: Ev
   return dados;
 }
 
-export async function askGraviWebhook(
-  config: WebhookConfig,
+/** Corpo enviado ao agente externo (formato g360.gravi/v1). */
+export function agentPayload(question: string, dados: unknown[]) {
+  return {
+    formato: WEBHOOK_FORMAT,
+    pergunta: question.slice(0, 1000),
+    regras: GRAVI_RULES,
+    instrucoes: WEBHOOK_INSTRUCTIONS,
+    dados,
+    formato_resposta: {
+      resposta: "texto",
+      fontes: ["url copiada de dados"],
+      periodo_referencia: "texto",
+      dados_insuficientes: false,
+    },
+  };
+}
+
+export interface AgentReply {
+  /** JSON devolvido pelo agente (conferido contra webhookAnswerSchema). */
+  body: unknown;
+  usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number };
+  model?: string;
+}
+
+/**
+ * Fluxo comum a todo agente que recebe os dados prontos (webhook, OpenAI...): o site busca os dados
+ * sem IA, o agente só redige, e o verificador confere fontes e valores antes de mostrar.
+ */
+export async function askGraviAgent(
   question: string,
   deps: GraviDeps,
+  send: (payload: ReturnType<typeof agentPayload>) => Promise<AgentReply>,
+  model: string,
 ): Promise<GraviResult> {
   const evidence = new Evidence();
   const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 };
-  const base = { model: "webhook", usage };
   const dados = await gatherData(question, deps, evidence);
   if (dados.length === 0) {
     return {
-      ...base,
+      model,
+      usage,
       status: "insufficient",
       answer: "Não encontrei dados publicados no site sobre isso.",
       sources: [],
@@ -113,27 +142,9 @@ export async function askGraviWebhook(
       problems: [],
     };
   }
-  const doFetch = config.fetchImpl ?? fetch;
-  const res = await doFetch(config.url, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${config.token}` },
-    body: JSON.stringify({
-      formato: WEBHOOK_FORMAT,
-      pergunta: question.slice(0, 1000),
-      regras: GRAVI_RULES,
-      instrucoes: WEBHOOK_INSTRUCTIONS,
-      dados,
-      formato_resposta: {
-        resposta: "texto",
-        fontes: ["url copiada de dados"],
-        periodo_referencia: "texto",
-        dados_insuficientes: false,
-      },
-    }),
-    signal: AbortSignal.timeout(config.timeoutMs ?? 60_000),
-  });
-  if (!res.ok) throw new Error(`Agente externo respondeu HTTP ${res.status}`);
-  const parsed = webhookAnswerSchema.safeParse(await res.json().catch(() => null));
+  const reply = await send(agentPayload(question, dados));
+  const base = { model: reply.model ?? model, usage: reply.usage ?? usage };
+  const parsed = webhookAnswerSchema.safeParse(reply.body);
   if (!parsed.success) {
     return {
       ...base,
@@ -161,4 +172,27 @@ export async function askGraviWebhook(
     period: f.periodo_referencia || null,
     problems: check.problems,
   };
+}
+
+export async function askGraviWebhook(
+  config: WebhookConfig,
+  question: string,
+  deps: GraviDeps,
+): Promise<GraviResult> {
+  const doFetch = config.fetchImpl ?? fetch;
+  return askGraviAgent(
+    question,
+    deps,
+    async (payload) => {
+      const res = await doFetch(config.url, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${config.token}` },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(config.timeoutMs ?? 60_000),
+      });
+      if (!res.ok) throw new Error(`Agente externo respondeu HTTP ${res.status}`);
+      return { body: await res.json().catch(() => null) };
+    },
+    "webhook",
+  );
 }

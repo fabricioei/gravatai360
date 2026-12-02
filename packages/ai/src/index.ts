@@ -11,8 +11,17 @@ export { Evidence, graviTools, type GraviDeps, type FinalAnswer } from "./tools"
 export { verifyAnswer, extractFigures, numberKey } from "./verifier";
 export {
   askGraviWebhook,
+  askGraviAgent,
+  agentPayload,
   questionToQuery,
   WEBHOOK_FORMAT,
   WEBHOOK_INSTRUCTIONS,
   type WebhookConfig,
 } from "./webhook";
+export {
+  askGraviOpenAI,
+  GRAVI_AGENT_PROMPT,
+  OPENAI_DEFAULT_MODEL,
+  OpenAIHttpError,
+  type OpenAIConfig,
+} from "./openai";

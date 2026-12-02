@@ -1,6 +1,13 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { askGravi, askGraviWebhook, type GraviDeps, type GraviResult } from "@g360/ai";
+import {
+  askGravi,
+  askGraviOpenAI,
+  askGraviWebhook,
+  OpenAIHttpError,
+  type GraviDeps,
+  type GraviResult,
+} from "@g360/ai";
 import { prisma } from "@g360/database";
 import { siteSearch, type SearchKind } from "@g360/database/search";
 import { MODALITY_LABEL } from "@g360/shared";
@@ -9,18 +16,21 @@ import { getMunicipality } from "./data";
 /**
  * Quem escreve as respostas do Gravi:
  *  - "openbot": agente externo por webhook (OPENBOT_GRAVI_URL + OPENBOT_GRAVI_TOKEN);
+ *  - "openai": modelo da OpenAI pela API (OPENAI_API_KEY; modelo em OPENAI_MODEL);
  *  - "anthropic": Claude pela API (ANTHROPIC_API_KEY).
- * GRAVI_PROVIDER escolhe; sem ele, usa o OpenBot se configurado, senão a Anthropic se houver chave.
+ * GRAVI_PROVIDER escolhe; sem ele, usa o OpenBot se configurado, senão a OpenAI, senão a Anthropic.
  * Sem nenhum configurado (ou GRAVI_ENABLED=false), nada é enviado e a página explica que está desligado.
  */
-export function graviProvider(): "openbot" | "anthropic" | null {
+export function graviProvider(): "openbot" | "openai" | "anthropic" | null {
   if (process.env.GRAVI_ENABLED === "false") return null;
   const openbot = Boolean(process.env.OPENBOT_GRAVI_URL && process.env.OPENBOT_GRAVI_TOKEN);
+  const openai = Boolean(process.env.OPENAI_API_KEY);
   const anthropic = Boolean(process.env.ANTHROPIC_API_KEY);
   const wanted = process.env.GRAVI_PROVIDER;
   if (wanted === "openbot") return openbot ? "openbot" : null;
+  if (wanted === "openai") return openai ? "openai" : null;
   if (wanted === "anthropic") return anthropic ? "anthropic" : null;
-  return openbot ? "openbot" : anthropic ? "anthropic" : null;
+  return openbot ? "openbot" : openai ? "openai" : anthropic ? "anthropic" : null;
 }
 
 export function graviEnabled() {
@@ -157,11 +167,21 @@ export async function runGravi(userId: string, question: string): Promise<GraviO
             question,
             deps,
           )
-        : await askGravi(new Anthropic({ timeout: 120_000, maxRetries: 1 }), question, deps, {
-            model: process.env.GRAVI_MODEL || undefined,
-            effort:
-              (process.env.GRAVI_EFFORT as "low" | "medium" | "high" | undefined) || undefined,
-          });
+        : provider === "openai"
+          ? await askGraviOpenAI(
+              {
+                apiKey: process.env.OPENAI_API_KEY!,
+                model: process.env.OPENAI_MODEL || undefined,
+                timeoutMs: 60_000,
+              },
+              question,
+              deps,
+            )
+          : await askGravi(new Anthropic({ timeout: 120_000, maxRetries: 1 }), question, deps, {
+              model: process.env.GRAVI_MODEL || undefined,
+              effort:
+                (process.env.GRAVI_EFFORT as "low" | "medium" | "high" | undefined) || undefined,
+            });
     if (provider === "openbot") r.model = "openbot";
     await prisma.aiQuery.create({
       data: {
@@ -182,15 +202,21 @@ export async function runGravi(userId: string, question: string): Promise<GraviO
     return { ...r, titles: Object.fromEntries(titles) };
   } catch (e) {
     const detail =
-      e instanceof Anthropic.RateLimitError
-        ? "limite da API"
-        : e instanceof Anthropic.AuthenticationError
-          ? "chave da API inválida"
-          : e instanceof Anthropic.APIError
-            ? `erro ${e.status ?? "?"} da API`
-            : provider === "openbot"
-              ? `OpenBot indisponível: ${e instanceof Error ? e.message.slice(0, 120) : "erro"}`
-              : "falha inesperada";
+      e instanceof OpenAIHttpError
+        ? e.status === 401
+          ? "chave da API OpenAI inválida"
+          : e.status === 429
+            ? "limite ou saldo da API OpenAI"
+            : `erro ${e.status} da API OpenAI`
+        : e instanceof Anthropic.RateLimitError
+          ? "limite da API"
+          : e instanceof Anthropic.AuthenticationError
+            ? "chave da API inválida"
+            : e instanceof Anthropic.APIError
+              ? `erro ${e.status ?? "?"} da API`
+              : provider === "openbot"
+                ? `OpenBot indisponível: ${e instanceof Error ? e.message.slice(0, 120) : "erro"}`
+                : "falha inesperada";
     await prisma.aiQuery.create({
       data: {
         userId,
