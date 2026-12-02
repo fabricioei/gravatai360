@@ -78,9 +78,61 @@ export interface ProbeReport {
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
+/** Arquivos de layout (estilo, script, imagem, fonte): nunca são páginas de dados. */
+const ASSET_RE =
+  /\.(css|js|mjs|map|png|jpe?g|gif|svg|ico|webp|avif|bmp|woff2?|ttf|otf|eot|mp4|mp3|webm)$/i;
+
+/** Links de modelo não preenchidos ou quebrados ({{x}}, ${x}, undefined…). */
+const BROKEN_RE = /(\{\{|\}\}|%7b%7b|%7d%7d|\$\{|%24%7b|\/undefined(\/|$)|\/null(\/|$)|\[object)/i;
+
+export function isAssetOrBroken(url: string) {
+  const u = new URL(url);
+  return (
+    ASSET_RE.test(u.pathname) ||
+    /favicon|apple-touch-icon|manifest\.json$/i.test(u.pathname) ||
+    BROKEN_RE.test(url)
+  );
+}
+
+function words(s: string) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/** Palavras que mais interessam (licitações e contratos vêm primeiro na fila). */
+const PRIORITY: [string, number][] = [
+  ["licita", 10],
+  ["contrat", 10],
+  ["pregao", 8],
+  ["compra", 6],
+  ["fornecedor", 6],
+  ["dispensa", 6],
+  ["transpar", 5],
+  ["dados", 3],
+];
+
+/**
+ * Pontuação do link: 0 = irrelevante. Palavras-chave casam pelo início de cada palavra do texto/URL
+ * (assim "ata" não casa com "data", nem "api" com "capital").
+ */
+export function linkScore(link: PageLink) {
+  if (isAssetOrBroken(link.url)) return 0;
+  const ws = words(`${link.url} ${link.text}`);
+  const keys = PROBE_KEYWORDS.map((k) => words(k).join(" "));
+  const joined = ` ${ws.join(" ")}`;
+  const relevant = keys.some((k) => joined.includes(` ${k}`));
+  if (!relevant) return 0;
+  let score = 1;
+  for (const [k, w] of PRIORITY) if (ws.some((x) => x.startsWith(k))) score = Math.max(score, w);
+  return score;
+}
+
 function isRelevant(link: PageLink) {
-  const hay = `${link.url} ${link.text}`.toLowerCase();
-  return PROBE_KEYWORDS.some((k) => hay.includes(k));
+  return linkScore(link) > 0;
 }
 
 async function fetchPage(fetcher: Fetcher, url: string, maxBytes = 3_000_000) {
@@ -97,13 +149,8 @@ async function fetchPage(fetcher: Fetcher, url: string, maxBytes = 3_000_000) {
   return { res, contentType, bytes: buf.byteLength, text };
 }
 
-async function probePage(
-  fetcher: Fetcher,
-  url: string,
-  robots: RobotsRules | null,
-): Promise<ProbedPage> {
-  const u = new URL(url);
-  const base: ProbedPage = {
+function emptyPage(url: string): ProbedPage {
+  return {
     url,
     status: null,
     contentType: null,
@@ -115,6 +162,23 @@ async function probePage(
     externalHosts: [],
     scriptHints: [],
   };
+}
+
+/** Mensagem de erro com a causa de rede (ex.: "fetch failed" → ENOTFOUND, ECONNREFUSED, certificado). */
+export function describeError(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+  const extra = cause ? ` (${[cause.code, cause.message].filter(Boolean).join(": ")})` : "";
+  return `${e.name}: ${e.message}${extra}`;
+}
+
+async function probePage(
+  fetcher: Fetcher,
+  url: string,
+  robots: RobotsRules | null,
+): Promise<ProbedPage> {
+  const u = new URL(url);
+  const base = emptyPage(url);
   if (robots && !isAllowed(robots, u.pathname + u.search))
     return { ...base, skippedByRobots: true };
   try {
@@ -132,6 +196,7 @@ async function probePage(
     const host = new URL(page.finalUrl ?? url).host;
     page.relevantLinks = links
       .filter((l) => new URL(l.url).host === host && isRelevant(l) && !fileKind(l.url))
+      .sort((a, b) => linkScore(b) - linkScore(a))
       .slice(0, 80);
     page.files = links
       .map((l) => ({ ...l, kind: fileKind(l.url) }))
@@ -153,7 +218,7 @@ async function probePage(
     page.scriptHints = [...hints].slice(0, 30);
     return page;
   } catch (e) {
-    return { ...base, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) };
+    return { ...base, error: describeError(e) };
   }
 }
 
@@ -162,10 +227,13 @@ export async function runProbe(opts: {
   fetcher: Fetcher;
   maxPagesPerTarget?: number;
   log?: (msg: string) => void;
+  /** Para testes: espera entre páginas (respeita o Crawl-delay do robots.txt). */
+  sleep?: (ms: number) => Promise<void>;
 }): Promise<ProbeReport> {
   const targets = opts.targets ?? DEFAULT_PROBE_TARGETS;
-  const max = opts.maxPagesPerTarget ?? 15;
+  const max = opts.maxPagesPerTarget ?? 25;
   const log = opts.log ?? (() => {});
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const report: ProbeReport = {
     generatedAt: new Date().toISOString(),
     userAgent: USER_AGENT,
@@ -185,23 +253,44 @@ export async function runProbe(opts: {
         rules: r.res.ok ? parseRobots(r.text, USER_AGENT) : null,
       };
     } catch (e) {
-      robots.raw = `erro: ${e instanceof Error ? e.message : String(e)}`;
+      robots.raw = `erro: ${describeError(e)}`;
     }
+    const delayMs = Math.min(60, robots.rules?.crawlDelay ?? 0) * 1000;
+    if (delayMs) log(`  Crawl-delay de ${delayMs / 1000}s respeitado`);
     const pages: ProbedPage[] = [];
+    if (delayMs) await sleep(delayMs);
     const home = await probePage(opts.fetcher, target.url, robots.rules);
     pages.push(home);
-    const queue = home.relevantLinks.map((l) => l.url);
     const seen = new Set([target.url, home.finalUrl ?? target.url]);
-    while (queue.length && pages.length < max) {
-      const next = queue.shift()!;
+    // Fila por prioridade: licitações/contratos primeiro; depois a ordem em que apareceram.
+    const queue: { url: string; score: number; order: number }[] = [];
+    let order = 0;
+    const enqueue = (links: PageLink[]) => {
+      for (const l of links) {
+        if (seen.has(l.url) || queue.length >= 300 || queue.some((q) => q.url === l.url)) continue;
+        const u = new URL(l.url);
+        // Não gasta o limite com o que o robots.txt proíbe: só registra no relatório.
+        if (robots.rules && !isAllowed(robots.rules, u.pathname + u.search)) {
+          seen.add(l.url);
+          pages.push({ ...emptyPage(l.url), skippedByRobots: true });
+          continue;
+        }
+        queue.push({ url: l.url, score: linkScore(l), order: order++ });
+      }
+      queue.sort((a, b) => b.score - a.score || a.order - b.order);
+    };
+    enqueue(home.relevantLinks);
+    let fetched = 1;
+    while (queue.length && fetched < max) {
+      const next = queue.shift()!.url;
       if (seen.has(next)) continue;
       seen.add(next);
+      if (delayMs) await sleep(delayMs);
       log(`  ${next}`);
       const page = await probePage(opts.fetcher, next, robots.rules);
       pages.push(page);
-      // Um nível a mais, só pelos links relevantes de páginas legislativas
-      for (const l of page.relevantLinks)
-        if (!seen.has(l.url) && queue.length < 200) queue.push(l.url);
+      fetched++;
+      enqueue(page.relevantLinks);
     }
     report.targets.push({ target, robots, pages });
   }

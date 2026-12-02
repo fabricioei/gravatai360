@@ -48,7 +48,9 @@ export function parseRobots(text: string, userAgent: string): RobotsRules {
   };
 }
 
-function toRegex(pattern: string) {
+function toRegex(raw: string) {
+  // Regras sem "/" inicial (ex.: "rot=") não seguem a RFC; por prudência valem em qualquer ponto do caminho.
+  const pattern = raw.startsWith("/") || raw.startsWith("*") ? raw : `*${raw}`;
   const anchored = pattern.endsWith("$");
   const body = (anchored ? pattern.slice(0, -1) : pattern)
     .split("*")

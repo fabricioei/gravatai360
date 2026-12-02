@@ -6,7 +6,9 @@
  *
  * Progresso vai para stderr; o relatório (Markdown + JSON completo) vai para stdout.
  * Argumentos opcionais: URLs extras a sondar (ex.: pnpm probe https://exemplo.gov.br/).
- * Não grava nada no banco.
+ * Não grava nada no banco. Respeita o Crawl-delay do robots.txt (10 s no Atende.Net: cerca de 5 min por
+ * portal com 25 páginas), ignora CSS/JS/imagens e links quebrados e visita licitações/contratos primeiro.
+ * PROBE_MAX_PAGES muda o limite de páginas por portal.
  */
 import {
   DEFAULT_PROBE_TARGETS,
@@ -41,7 +43,7 @@ async function check(
 const report = await runProbe({
   targets: [...DEFAULT_PROBE_TARGETS, ...extra],
   fetcher: politeFetch,
-  maxPagesPerTarget: Number(process.env.PROBE_MAX_PAGES ?? 15),
+  maxPagesPerTarget: Number(process.env.PROBE_MAX_PAGES ?? 25),
   log,
 });
 

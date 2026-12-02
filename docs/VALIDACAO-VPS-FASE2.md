@@ -24,7 +24,10 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
   run --rm --no-deps -T worker pnpm probe > relatorio-fontes.md
 ```
 
-Leva alguns minutos: são 2 segundos entre requisições ao mesmo site, respeitando o robots.txt.
+Leva cerca de 15 minutos. O Atende.Net pede 10 segundos entre páginas (Crawl-delay do robots.txt) e a
+sondagem respeita isso. Ela visita até 25 páginas por portal, começando pelas de licitações e contratos, e
+não gasta o limite com CSS, scripts, imagens, links quebrados ou endereços bloqueados pelo robots.txt.
+Para mudar o limite: `-e PROBE_MAX_PAGES=40` antes de `worker`.
 
 O relatório traz:
 

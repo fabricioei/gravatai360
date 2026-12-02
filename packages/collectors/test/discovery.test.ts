@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseLegislativeImport } from "@g360/shared";
 import { extractLinks, extractTitle, fileKind } from "../src/html";
 import { isAllowed, parseRobots } from "../src/robots";
-import { probeReportToMarkdown, runProbe } from "../src/probe";
+import { describeError, linkScore, probeReportToMarkdown, runProbe } from "../src/probe";
 import { TseCandidateCollector, TseHeaderError, parseTseLine, titleCasePtBr } from "../src/tse";
 
 describe("robots.txt", () => {
@@ -29,6 +29,11 @@ Sitemap: https://exemplo.test/sitemap.xml`;
   it("usa o grupo específico quando o agente aparece", () => {
     const r = parseRobots(txt, "OutroBot/1.0");
     expect(isAllowed(r, "/")).toBe(false);
+  });
+  it("regra sem barra inicial vale em qualquer ponto (prudência)", () => {
+    const r = parseRobots("User-agent: *\nDisallow: processo=", "x");
+    expect(isAllowed(r, "/transparencia/?processo=12")).toBe(false);
+    expect(isAllowed(r, "/transparencia/")).toBe(true);
   });
 });
 
@@ -85,14 +90,72 @@ describe("sondagem", () => {
     expect(t.robots.rules?.disallow).toEqual(["/privado"]);
     expect(t.pages.map((p) => p.url)).toEqual([
       "https://camara.test/",
-      "https://camara.test/vereadores",
       "https://camara.test/privado/vereadores",
+      "https://camara.test/vereadores",
     ]);
-    expect(t.pages[2]!.skippedByRobots).toBe(true);
+    expect(t.pages[1]!.skippedByRobots).toBe(true);
     expect(visited).not.toContain("https://camara.test/privado/vereadores");
     expect(t.pages[0]!.files.map((f) => f.kind)).toEqual(["json"]);
     expect(t.pages[0]!.scriptHints).toContain("/api/v1/proposicoes");
     expect(probeReportToMarkdown(report)).toContain("não acessada (robots.txt)");
+  });
+});
+
+describe("sondagem no formato do Atende.Net", () => {
+  it("ignora layout e links quebrados, prioriza licitações/contratos e respeita Crawl-delay", async () => {
+    const home = [
+      `<link rel="stylesheet" href="/css/portal-transparencia.css">`,
+      `<link rel="icon" href="/favicon.ico">`,
+      `<script src="/js/legislativo.js"></script>`,
+      `<a href="/autoatendimento/servicos/{{servico}}">Transparência</a>`,
+      `<a href="/data/projeto">Projetos</a>`,
+      `<a href="/transparencia/item/sessoes">Sessões</a>`,
+      `<a href="/transparencia/item/licitacoes">Licitações</a>`,
+      `<a href="/transparencia/?rot=1&aca=2">Contratos (bloqueado)</a>`,
+      `<a href="/transparencia/item/contratos">Contratos</a>`,
+      `<a href="/capital-social">Capital</a>`,
+    ].join("");
+    const visited: string[] = [];
+    const fetcher = async (url: string) => {
+      visited.push(url);
+      if (url.endsWith("/robots.txt"))
+        return new Response("User-agent: *\nDisallow: rot=\nDisallow: /*aca=\nCrawl-delay: 10", {
+          headers: { "content-type": "text/plain" },
+        });
+      return new Response(url === "https://pm.test/" ? home : "<title>x</title>", {
+        headers: { "content-type": "text/html" },
+      });
+    };
+    const waits: number[] = [];
+    const report = await runProbe({
+      targets: [{ name: "PM", url: "https://pm.test/" }],
+      fetcher,
+      maxPagesPerTarget: 3,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+    });
+    const fetched = report.targets[0]!.pages.filter((p) => !p.skippedByRobots).map((p) => p.url);
+    expect(fetched).toEqual([
+      "https://pm.test/",
+      "https://pm.test/transparencia/item/licitacoes",
+      "https://pm.test/transparencia/item/contratos",
+    ]);
+    expect(visited.some((u) => /\.(css|js|ico)$|\{\{|%7B%7B|capital|rot=/i.test(u))).toBe(false);
+    expect(waits).toEqual([10_000, 10_000, 10_000]);
+    const skipped = report.targets[0]!.pages.filter((p) => p.skippedByRobots);
+    expect(skipped.map((p) => p.url)).toEqual(["https://pm.test/transparencia/?rot=1&aca=2"]);
+  });
+
+  it("pontua links e mostra a causa de erros de rede", () => {
+    expect(linkScore({ url: "https://x.test/data/a", text: "" })).toBe(0);
+    expect(linkScore({ url: "https://x.test/atas", text: "Atas" })).toBe(1);
+    expect(linkScore({ url: "https://x.test/l", text: "Licitações" })).toBe(10);
+    expect(linkScore({ url: "https://x.test/style.css", text: "licitação" })).toBe(0);
+    const err = new TypeError("fetch failed", {
+      cause: { code: "ENOTFOUND", message: "getaddrinfo" },
+    });
+    expect(describeError(err)).toBe("TypeError: fetch failed (ENOTFOUND: getaddrinfo)");
   });
 });
 
