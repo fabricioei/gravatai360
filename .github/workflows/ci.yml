@@ -36,8 +36,10 @@ jobs:
           docker build -t g360-postgres infra/postgres
           docker run -d --name pg -p 5432:5432 \
             -e POSTGRES_USER=gravatai -e POSTGRES_PASSWORD=gravatai_dev -e POSTGRES_DB=gravatai360 g360-postgres
-          for i in $(seq 1 30); do docker exec pg pg_isready -U gravatai && break; sleep 2; done
-          docker exec pg psql -U gravatai -c "CREATE DATABASE gravatai360_test"
+          # Espera pela porta TCP: durante a inicialização o Postgres temporário só escuta no socket.
+          for i in $(seq 1 60); do docker exec pg pg_isready -h 127.0.0.1 -U gravatai -d gravatai360 && break; sleep 2; done
+          docker exec pg pg_isready -h 127.0.0.1 -U gravatai -d gravatai360
+          docker exec pg psql -h 127.0.0.1 -U gravatai -d gravatai360 -v ON_ERROR_STOP=1 -c "CREATE DATABASE gravatai360_test"
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

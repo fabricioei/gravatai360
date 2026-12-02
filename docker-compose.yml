@@ -11,7 +11,7 @@ services:
     ports: ["127.0.0.1:5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gravatai -d gravatai360"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U gravatai -d gravatai360"]
       interval: 10s
       retries: 5
   redis:
