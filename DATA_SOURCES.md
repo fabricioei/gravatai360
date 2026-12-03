@@ -14,6 +14,7 @@ As demais fontes estão registradas no banco (`public_sources`) e ainda não ali
 | IBGE                    | https://www.ibge.gov.br/                           | APIs de localidades e agregados | A investigar                   |
 | SICONFI                 | https://apidatalake.tesouro.gov.br/ords/siconfi/tt | API de demonstrativos fiscais   | Coletor pronto; validar no VPS |
 | TSE                     | https://dadosabertos.tse.jus.br/                   | Arquivos de dados abertos       | A investigar                   |
+| Legislação (CESPRO)     | https://gravatai.cespro.com.br/                    | Leis e decretos (JSON)          | Coletor pronto; validar no VPS |
 
 ## Atende.Net (Prefeitura e Câmara): não coletar
 
@@ -35,6 +36,33 @@ Conferido em 03/12/2026 pelo navegador do mantenedor:
 - Decisão: as sessões são lidas com uma pessoa no navegador, em volume e ritmo humanos, e convertidas com
   `pnpm -s camara:sessoes` para o formato de importação manual (docs/IMPORTACAO.md). Para atualização contínua
   o caminho é pedir à Câmara acesso autorizado ou os dados em arquivo.
+
+## Leis e decretos — Portal de Legislação do Município (`cespro.legislacao`)
+
+Conferido em 03/12/2026 pelo navegador do mantenedor:
+
+- É o portal oficial de legislação ligado pela Prefeitura: o menu "LEGISLAÇÃO" de `gravatai.atende.net/cidadao`
+  aponta para `https://gravatai.cespro.com.br/` (sistema CESPRO). Traz 34.086 normas, com a situação de cada uma
+  (em vigor, revogada, revogada tacitamente, vigência esgotada, sem efeito, inconstitucional).
+- `robots.txt` de `gravatai.cespro.com.br` vem vazio; o de `cespro.com.br` só proíbe `/cgi-bin/` e `/wusage`. Não há
+  CAPTCHA nem anti-robô na pesquisa (o reCAPTCHA da página é só do formulário "Seguir município"). O coletor lê os
+  dois robots.txt a cada execução e para se a regra mudar.
+- A página de pesquisa é montada por JavaScript a partir de
+  `POST https://cespro.com.br/_data/api.php?<parâmetros da pesquisa>&operacao=content-pesquisa` com corpo
+  `{"ID": 7545, "lmdp": 0}`. A resposta JSON traz `dados_legislacao_resultado_pesquisa_json` (50 por página: `id`,
+  `ds_title`, `ds_resumo`, `ds_status`, `ds_status_link_title`, `ds_link`) e `dados_paginacao_resultado_new`.
+- Tipos usados (`cdTipo`): 23490 Leis Municipais (6.573), 23491 Leis Complementares (16), 23480 Emendas à Lei
+  Orgânica (26), 23500 Decretos Municipais (27.467). Portarias e resoluções ficam de fora.
+- Guardamos só o que a listagem oficial publica: número, data do ato (do título), ementa, situação com o detalhe
+  ("Revogada pela Lei Municipal nº 4.416, de 17.12.2021") e o link para o texto integral, que fica na fonte.
+- Ritmo: 1 pedido a cada 3 s. A coleta diária lê as primeiras páginas de cada tipo; a cada 7 dias relê tudo
+  (cerca de 690 pedidos, perto de 1 hora) para atualizar revogações de normas antigas.
+- Normas novas entram publicadas (origem AUTOMATED). O painel pode tirar uma do ar e a coleta não desfaz.
+  Lei ou decreto importado à mão é completado com a situação oficial, sem trocar o link do editor.
+- O portal da Câmara (`cmgravatai.rs.gov.br/documentos/tipo:leis-municipais-3`) tem as mesmas leis, mas o
+  robots.txt proíbe `/documento(s)` e há Turnstile; não é coletado.
+- **Validar no VPS:** o pedido sai do VPS sem cabeçalhos de navegador; a simulação (`pnpm coletar cespro.legislacao`,
+  sem `--gravar`, lê só a primeira página de cada tipo) confirma que o servidor responde igual.
 
 ## LicitaCon / TCE-RS (`tcers.licitacon.licitacoes`)
 

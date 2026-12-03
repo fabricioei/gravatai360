@@ -469,8 +469,37 @@ export async function listFollows(userId: string) {
 const publishedAct = { status: "PUBLISHED" as const, ...notDemo };
 export const LEGISLATION_PAGE_SIZE = 20;
 
-/** Leis publicadas no portal, com filtros de texto, ano e tipo. */
-export async function listLaws(filter: { q?: string; year?: number; kind?: string; page: number }) {
+/** Filtro de situação na listagem: usa a situação publicada pelo portal oficial de legislação. */
+export type ValidityFilter = "vigentes" | "revogadas" | "outras";
+export const VALIDITY_FILTERS: { value: ValidityFilter; label: string }[] = [
+  { value: "vigentes", label: "Em vigor" },
+  { value: "revogadas", label: "Revogadas" },
+  { value: "outras", label: "Outras situações" },
+];
+
+function validityWhere(v: ValidityFilter | undefined) {
+  if (v === "vigentes") return { sourceStatus: { startsWith: "EM VIGOR" } };
+  if (v === "revogadas") return { sourceStatus: { startsWith: "REVOGAD" } };
+  if (v === "outras") {
+    return {
+      OR: [
+        { sourceStatus: { startsWith: "VIGÊNCIA ESGOTADA" } },
+        { sourceStatus: { startsWith: "SEM EFEITO" } },
+        { sourceStatus: { startsWith: "INCONSTITUCIONAL" } },
+      ],
+    };
+  }
+  return {};
+}
+
+/** Leis publicadas no portal, com filtros de texto, ano, espécie e situação. */
+export async function listLaws(filter: {
+  q?: string;
+  year?: number;
+  kind?: string;
+  validity?: ValidityFilter;
+  page: number;
+}) {
   const m = await getMunicipality();
   if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[], kinds: [] as string[] };
   const where: Prisma.LawWhereInput = {
@@ -478,14 +507,19 @@ export async function listLaws(filter: { q?: string; year?: number; kind?: strin
     ...publishedAct,
     ...(filter.year ? { year: filter.year } : {}),
     ...(filter.kind ? { kind: filter.kind } : {}),
-    ...(filter.q
-      ? {
-          OR: [
-            { summary: { contains: filter.q, mode: "insensitive" } },
-            ...(/^\d+$/.test(filter.q) ? [{ number: Number(filter.q) }] : []),
-          ],
-        }
-      : {}),
+    AND: [
+      validityWhere(filter.validity),
+      filter.q
+        ? {
+            OR: [
+              { summary: { contains: filter.q, mode: "insensitive" } },
+              ...(/^[\d.]+$/.test(filter.q)
+                ? [{ number: Number(filter.q.replace(/\./g, "")) || -1 }]
+                : []),
+            ],
+          }
+        : {},
+    ],
   };
   const take = LEGISLATION_PAGE_SIZE;
   const [rows, total, facets] = await Promise.all([
@@ -496,13 +530,19 @@ export async function listLaws(filter: { q?: string; year?: number; kind?: strin
           select: { id: true, kind: true, number: true, year: true, status: true, origin: true },
         },
       },
-      orderBy: [{ year: "desc" }, { number: "desc" }],
+      orderBy: [
+        { year: "desc" },
+        { sanctionedAt: { sort: "desc", nulls: "last" } },
+        { number: "desc" },
+      ],
       skip: (filter.page - 1) * take,
       take,
     }),
     prisma.law.count({ where }),
+    // Só os pares distintos (milhares de leis vindas do portal oficial).
     prisma.law.findMany({
       where: { municipalityId: m.id, ...publishedAct },
+      distinct: ["year", "kind"],
       select: { year: true, kind: true },
     }),
   ]);
@@ -525,33 +565,50 @@ export async function listLaws(filter: { q?: string; year?: number; kind?: strin
 }
 
 /** Decretos publicados no portal. */
-export async function listDecrees(filter: { q?: string; year?: number; page: number }) {
+export async function listDecrees(filter: {
+  q?: string;
+  year?: number;
+  validity?: ValidityFilter;
+  page: number;
+}) {
   const m = await getMunicipality();
   if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[] };
   const where: Prisma.DecreeWhereInput = {
     municipalityId: m.id,
     ...publishedAct,
     ...(filter.year ? { year: filter.year } : {}),
-    ...(filter.q
-      ? {
-          OR: [
-            { summary: { contains: filter.q, mode: "insensitive" } },
-            { number: { contains: filter.q, mode: "insensitive" } },
-          ],
-        }
-      : {}),
+    AND: [
+      validityWhere(filter.validity),
+      filter.q
+        ? {
+            OR: [
+              { summary: { contains: filter.q, mode: "insensitive" } },
+              { number: { contains: filter.q, mode: "insensitive" } },
+              ...(/^\d{4,}$/.test(filter.q)
+                ? [{ number: filter.q.replace(/\B(?=(\d{3})+(?!\d))/g, ".") }]
+                : []),
+            ],
+          }
+        : {},
+    ],
   };
   const take = LEGISLATION_PAGE_SIZE;
   const [rows, total, facets] = await Promise.all([
     prisma.decree.findMany({
       where,
-      orderBy: [{ year: "desc" }, { publishedAt: "desc" }, { number: "desc" }],
+      orderBy: [
+        { year: "desc" },
+        { signedAt: { sort: "desc", nulls: "last" } },
+        { publishedAt: { sort: "desc", nulls: "last" } },
+        { number: "desc" },
+      ],
       skip: (filter.page - 1) * take,
       take,
     }),
     prisma.decree.count({ where }),
     prisma.decree.findMany({
       where: { municipalityId: m.id, ...publishedAct },
+      distinct: ["year"],
       select: { year: true },
     }),
   ]);
@@ -585,7 +642,11 @@ export async function getPoliticsOverview() {
       prisma.legislativeProject.count({ where: { municipalityId: m.id, ...publishedProject } }),
       prisma.law.findMany({
         where: { municipalityId: m.id, ...publishedAct },
-        orderBy: [{ year: "desc" }, { number: "desc" }],
+        orderBy: [
+          { sanctionedAt: { sort: "desc", nulls: "last" } },
+          { year: "desc" },
+          { number: "desc" },
+        ],
         take: 5,
         select: {
           id: true,
@@ -596,6 +657,7 @@ export async function getPoliticsOverview() {
           officialUrl: true,
           effectiveFrom: true,
           revokedAt: true,
+          sourceStatus: true,
         },
       }),
       prisma.law.count({ where: { municipalityId: m.id, ...publishedAct } }),

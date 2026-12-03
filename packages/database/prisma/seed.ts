@@ -36,6 +36,14 @@ const SOURCES = [
     baseUrl: "https://camaragravatai.atende.net/",
   },
   {
+    slug: "legislacao-gravatai",
+    name: "Portal de Legislação do Município de Gravataí (CESPRO)",
+    publisher: "Prefeitura Municipal de Gravataí",
+    kind: "API",
+    // Ligado no menu "LEGISLAÇÃO" do site da Prefeitura. robots.txt conferido em 03/12/2026.
+    baseUrl: "https://gravatai.cespro.com.br/",
+  },
+  {
     slug: "pncp",
     name: "Portal Nacional de Contratações Públicas",
     publisher: "Governo Federal",
@@ -157,6 +165,15 @@ const JOBS = [
     // Declaração anual; retificações são raras.
     intervalSeconds: 7 * 24 * 3600,
     config: { collector: "siconfi.dca", ibgeCode: "4309209" },
+  },
+  {
+    source: "legislacao-gravatai",
+    name: "cespro.legislacao",
+    agent: "legislativo",
+    // Diária lê as primeiras páginas; a cada 7 dias relê tudo (~700 pedidos, 1 a cada 3 s) para
+    // atualizar revogações de normas antigas.
+    intervalSeconds: 24 * 3600,
+    config: { collector: "cespro.legislacao", ibgeCode: "4309209", cdMunicipio: "7545" },
   },
 ] as const;
 
