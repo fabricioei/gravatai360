@@ -8,6 +8,7 @@ export function summaryAiConfig() {
     apiKey,
     model: process.env.SUMMARY_MODEL || process.env.OPENAI_MODEL || undefined,
     baseURL: process.env.OPENAI_BASE_URL || undefined,
+    reasoningEffort: process.env.OPENAI_REASONING_EFFORT || undefined,
     timeoutMs: 60_000,
   };
 }

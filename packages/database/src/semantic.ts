@@ -9,6 +9,7 @@
  *   despublicado não aparece mesmo que o índice ainda o tenha.
  */
 import type { PrismaClient } from "./generated/prisma/client";
+import { agencyAliasSql } from "./procurement-filter";
 import { SEARCH_KINDS, unionBlocks, type SearchHit, type SearchKind } from "./search";
 
 export const EMBEDDING_DIMENSIONS = 1024;
@@ -34,10 +35,11 @@ function sourceBlocks(hideDemo: boolean): Record<SemanticKind, string> {
       FROM laws t WHERE t.status = 'PUBLISHED' ${demo}`,
     procurement: `SELECT 'procurement'::text, t.id, t."municipalityId",
         'Licitação ' || coalesce(t."processNumber", '') || '. ' || t.object
-          || coalesce('. Órgão: ' || t.agency, '')
+          || coalesce('. Órgão: ' || t.agency || '.' || ${agencyAliasSql("t.agency")}, '')
       FROM procurements t WHERE t.editorial IN ${VISIBLE} ${demo}`,
     contract: `SELECT 'contract'::text, t.id, t."municipalityId",
-        'Contrato ' || t.number || '. ' || t.object || coalesce('. Órgão: ' || t.agency, '')
+        'Contrato ' || t.number || '. ' || t.object
+          || coalesce('. Órgão: ' || t.agency || '.' || ${agencyAliasSql("t.agency")}, '')
           || coalesce('. Fornecedor: ' || s.name, '')
       FROM contracts t LEFT JOIN suppliers s ON s.id = t."supplierId"
       WHERE t.editorial IN ${VISIBLE} ${demo}`,

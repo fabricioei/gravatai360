@@ -1,0 +1,48 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Content-Security-Policy com nonce por requisição (Fase 7).
+ * Scripts só rodam com o nonce desta resposta ('strict-dynamic' libera os que eles carregarem); nada de
+ * 'unsafe-inline' para scripts. O Next.js aplica o nonce aos próprios scripts ao ler este cabeçalho
+ * da requisição, e o layout aplica ao script de tema. Estilos continuam com 'unsafe-inline' (atributos style
+ * do React e das fontes); não executam código.
+ */
+export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== "production") {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join("; ");
+}
+
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = buildCsp(nonce);
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
+
+export const config = {
+  // Arquivos estáticos não precisam de nonce (e assim continuam em cache).
+  matcher: [
+    {
+      source:
+        "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|robots.txt|sitemap.xml|manifest.webmanifest).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
+};

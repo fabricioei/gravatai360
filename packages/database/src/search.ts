@@ -4,6 +4,7 @@
  * Só entra o que já aparece em público: mesmas regras de visibilidade das páginas.
  */
 import type { PrismaClient } from "./generated/prisma/client";
+import { agencyAliasSql } from "./procurement-filter";
 
 export const SEARCH_KINDS = {
   representative: "Representante",
@@ -56,11 +57,15 @@ export function searchBlocks(hideDemo = false): Record<SearchKind, string> {
       FROM laws t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
     procurement: `SELECT 'procurement', t.id, coalesce(t."processNumber", 'Licitação'), t.object,
         '/licitacoes/' || t.id, t."publishedAt",
-        coalesce(t."processNumber", '') || ' ' || t.object || ' ' || coalesce(t.agency, '')
+        'Licitação ' || coalesce(t."processNumber", '') || ' ' || t.object || ' ' || coalesce(t.agency, '')
+          || ${agencyAliasSql("t.agency")}
+          || coalesce(' ' || extract(year from coalesce(t."publishedAt", t."openingAt") AT TIME ZONE 'America/Sao_Paulo')::int, '')
       FROM procurements t WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} ${demo}`,
     contract: `SELECT 'contract', t.id, 'Contrato ' || t.number, t.object,
         '/contratos/' || t.id, t."signedAt"::timestamptz,
-        t.number || ' ' || t.object || ' ' || coalesce(t.agency, '') || ' ' || coalesce(s.name, '')
+        'Contrato ' || t.number || ' ' || t.object || ' ' || coalesce(t.agency, '') || ' ' || coalesce(s.name, '')
+          || ${agencyAliasSql("t.agency")}
+          || coalesce(' ' || extract(year from coalesce(t."signedAt", t."startsAt"))::int, '')
       FROM contracts t LEFT JOIN suppliers s ON s.id = t."supplierId"
       WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} ${demo}`,
     supplier: `SELECT DISTINCT ON (s.id) 'supplier', s.id, s.name, s.document,

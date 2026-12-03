@@ -135,6 +135,33 @@ test.describe("navegação", () => {
     expect(h["x-content-type-options"]).toBe("nosniff");
     expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(h["x-powered-by"]).toBeUndefined();
+    // CSP com nonce por requisição: scripts nunca com 'unsafe-inline'.
+    const script = /script-src ([^;]+)/.exec(h["content-security-policy"] ?? "")?.[1] ?? "";
+    expect(script).toMatch(/'nonce-[A-Za-z0-9+/=]{16,}'/);
+    expect(script).toContain("'strict-dynamic'");
+    expect(script).not.toContain("unsafe-inline");
+    const again = (await request.get("/")).headers()["content-security-policy"];
+    expect(again).not.toBe(h["content-security-policy"]);
+  });
+
+  test("canonical: só a inicial aponta para /", async ({ request }) => {
+    const home = await (await request.get("/")).text();
+    expect(home).toMatch(/<link rel="canonical" href="https?:\/\/[^"/]+\/?"/);
+    const contratos = await (await request.get("/contratos")).text();
+    expect(contratos).not.toContain('rel="canonical"');
+  });
+
+  test("CSP não bloqueia nada nas páginas principais", async ({ page }) => {
+    const violations: string[] = [];
+    page.on("console", (m) => {
+      if (/Content Security Policy|Refused to (execute|load)/i.test(m.text()))
+        violations.push(m.text());
+    });
+    for (const path of ["/", "/busca?q=contrato", "/contratos", "/impostos/simulador", "/entrar"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+    }
+    expect(violations).toEqual([]);
   });
 });
 

@@ -16,6 +16,24 @@
 - **Não testado:** envio a um provedor real (precisa do bucket e da chave). **Fica com você:** escolher o
   provedor, criar o bucket com regra de retenção e a chave sem permissão de apagar, e cadastrar o monitor.
 
+## Fase 7 — produção, parte do código (03/12/2026)
+
+- **CSP com nonce por requisição** (`apps/web/src/proxy.ts`): scripts só rodam com o nonce da resposta e
+  `'strict-dynamic'`, sem `'unsafe-inline'`. Todas as páginas passam a ser renderizadas por requisição (exigência
+  do nonce). Estilos seguem com `'unsafe-inline'` (não executam código).
+- **Limite de tentativas de login no Redis** (`REDIS_URL`): vale entre reinícios e entre instâncias. Se o Redis
+  cair, volta ao contador em memória em vez de travar o login.
+- **Rotação de logs** do Docker em todos os serviços do Compose de produção (5 arquivos de 10 MB).
+- **SEO:** o layout declarava canonical "/" para todas as páginas (todas apontavam para a inicial). Agora só a
+  inicial declara.
+- **Lighthouse (celular, servidor local com dados de teste):** desempenho 91 a 98, acessibilidade 100, boas
+  práticas 100 em `/`, `/contratos`, `/busca`, `/projetos-de-lei` e `/impostos/simulador`. No VPS os números
+  dependem da máquina e da rede; vale repetir depois do deploy.
+- **Testado:** suíte E2E completa com a CSP nova (nenhuma violação no console nas páginas principais), testes do
+  limite de login contra Redis real (bloqueio, janela, instâncias compartilhando contagem, Redis fora do ar).
+- **Fica com você (não dá para fazer daqui):** staging e deploy no VPS, DNS, HTTPS, monitoramento externo de
+  `/api/health`, bucket para a cópia dos backups fora do VPS, revisão jurídica de privacidade e termos, teste de intrusão.
+
 ## Fontes de licitações (02/12/2026)
 
 - Atende.Net (Prefeitura e Câmara): **não é coletado**. A sondagem com navegador mostrou que os dados vêm de
@@ -305,8 +323,6 @@ validada; ver [DATA_SOURCES.md](DATA_SOURCES.md).
 
 ## Problemas conhecidos
 
-- CSP ainda usa `'unsafe-inline'` para scripts (nonce na Fase 7).
-- Rate limit do Better Auth em memória (adequado a uma instância; mover para Redis se escalar).
 - Código IBGE de Gravataí no seed (`4309209`) precisa de confirmação na API do IBGE.
 - Privacidade e termos são minutas sem revisão jurídica.
 
