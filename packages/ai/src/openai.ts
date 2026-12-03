@@ -41,10 +41,30 @@ CRITÉRIO DE CONCLUSÃO
 A resposta está pronta quando: só usa informação de "dados"; toda fonte é uma url que veio em "dados";
 todo valor citado aparece em "dados"; e o JSON segue exatamente o formato acima.`;
 
+/**
+ * Esforço de raciocínio para modelos que raciocinam (gpt-5*, o*). O Gravi só redige a partir de dados já
+ * filtrados, então raciocínio longo só atrasa: com o padrão do modelo (medium), a primeira pergunta passou de
+ * 60 s em produção. Padrão aqui: o menor que cada família aceita ("minimal" no gpt-5 / gpt-5-mini / gpt-5-nano,
+ * "low" no gpt-5.x e na série o). OPENAI_REASONING_EFFORT troca. Outros modelos não recebem o parâmetro.
+ */
+export const OPENAI_DEFAULT_REASONING = "minimal";
+const EFFORTS = ["none", "minimal", "low", "medium", "high"] as const;
+
+export function reasoningParams(model: string, effort?: string | null) {
+  const m = model.toLowerCase();
+  const gpt5 = /^gpt-5(-|$)/.test(m);
+  const newer = /^gpt-5\.\d/.test(m) || /^o\d/.test(m);
+  if (!gpt5 && !newer) return {};
+  const chosen = EFFORTS.find((x) => x === effort?.trim().toLowerCase());
+  return { reasoning_effort: chosen ?? (gpt5 ? OPENAI_DEFAULT_REASONING : "low") };
+}
+
 export interface OpenAIConfig {
   apiKey: string;
   /** Padrão: OPENAI_DEFAULT_MODEL. */
   model?: string;
+  /** Padrão: OPENAI_DEFAULT_REASONING (só para gpt-5* e o*). */
+  reasoningEffort?: string | null;
   /** Padrão: https://api.openai.com/v1 */
   baseURL?: string;
   timeoutMs?: number;
@@ -79,13 +99,14 @@ export async function askGraviOpenAI(
         },
         body: JSON.stringify({
           model,
+          ...reasoningParams(model, config.reasoningEffort),
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: GRAVI_AGENT_PROMPT },
             { role: "user", content: JSON.stringify(payload) },
           ],
         }),
-        signal: AbortSignal.timeout(config.timeoutMs ?? 60_000),
+        signal: AbortSignal.timeout(config.timeoutMs ?? 90_000),
       });
       if (!res.ok) throw new OpenAIHttpError(res.status);
       const data = (await res.json().catch(() => null)) as {

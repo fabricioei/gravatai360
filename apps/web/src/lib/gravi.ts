@@ -10,6 +10,7 @@ import {
 } from "@g360/ai";
 import { prisma } from "@g360/database";
 import type { SearchKind } from "@g360/database/search";
+import { filterProcurementIds } from "@g360/database/procurement-filter";
 import { MODALITY_LABEL } from "@g360/shared";
 import { getMunicipality } from "./data";
 import { searchSite } from "./search";
@@ -53,7 +54,7 @@ const money = (v: { toString(): string } | null | undefined) => (v == null ? nul
 const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 
 export function graviDeps(municipalityId: string, titles: Map<string, string>): GraviDeps {
-  return {
+  const deps: GraviDeps = {
     async search(query, kinds) {
       const hits = await searchSite(municipalityId, query, {
         limit: 12,
@@ -122,7 +123,19 @@ export function graviDeps(municipalityId: string, titles: Map<string, string>): 
         aditivos: c.amendments.length,
       };
     },
+    async filter(f) {
+      const { total, ids } = await filterProcurementIds(prisma, municipalityId, {
+        ...f,
+        limit: 15,
+        hideDemo: HIDE_DEMO,
+      });
+      const itens = await Promise.all(
+        ids.map((id) => (f.kind === "contract" ? deps.contract(id) : deps.procurement(id))),
+      );
+      return { total, itens: itens.filter((i) => i !== null) };
+    },
   };
+  return deps;
 }
 
 export type GraviOutcome =
@@ -173,7 +186,8 @@ export async function runGravi(userId: string, question: string): Promise<GraviO
                 apiKey: process.env.OPENAI_API_KEY!,
                 model: process.env.OPENAI_MODEL || undefined,
                 baseURL: process.env.OPENAI_BASE_URL || undefined,
-                timeoutMs: 60_000,
+                reasoningEffort: process.env.OPENAI_REASONING_EFFORT || undefined,
+                timeoutMs: Number(process.env.GRAVI_TIMEOUT_MS) || 90_000,
               },
               question,
               deps,

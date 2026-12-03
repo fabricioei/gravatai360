@@ -22,7 +22,9 @@ export {
   askGraviOpenAI,
   GRAVI_AGENT_PROMPT,
   OPENAI_DEFAULT_MODEL,
+  OPENAI_DEFAULT_REASONING,
   OpenAIHttpError,
+  reasoningParams,
   type OpenAIConfig,
 } from "./openai";
 export {
@@ -39,3 +41,4 @@ export {
   type SummaryDraft,
   type SummaryInput,
 } from "./summary";
+export { parseIntent, describeFilter, type QuestionIntent } from "./intent";

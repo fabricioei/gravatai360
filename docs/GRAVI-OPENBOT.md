@@ -26,16 +26,18 @@ do formato, a pessoa vê "O Gravi não conseguiu responder agora" e o resto do s
 
 ## Configuração no VPS (`.env`)
 
-| Variável                 | Uso                                                                                                               |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `OPENBOT_GRAVI_URL`      | Endereço HTTPS do webhook do OpenBot, alcançável a partir do VPS                                                  |
-| `OPENBOT_GRAVI_TOKEN`    | Segredo enviado como `Authorization: Bearer <token>`. Gere um aleatório longo, por exemplo `openssl rand -hex 32` |
-| `GRAVI_PROVIDER`         | `openbot`, `openai` ou `anthropic`. Vazio: OpenBot se configurado, senão OpenAI, senão Anthropic                  |
-| `OPENAI_API_KEY`         | Chave da API da OpenAI (provedor `openai`)                                                                        |
-| `OPENAI_MODEL`           | Modelo da OpenAI (padrão `gpt-5-mini`)                                                                            |
-| `GRAVI_ENABLED`          | `false` desliga o Gravi (a página explica e indica a busca)                                                       |
-| `GRAVI_USER_DAILY_LIMIT` | Perguntas por pessoa em 24 h (padrão 10)                                                                          |
-| `GRAVI_DAILY_LIMIT`      | Perguntas no total em 24 h (padrão 200)                                                                           |
+| Variável                  | Uso                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `OPENBOT_GRAVI_URL`       | Endereço HTTPS do webhook do OpenBot, alcançável a partir do VPS                                                  |
+| `OPENBOT_GRAVI_TOKEN`     | Segredo enviado como `Authorization: Bearer <token>`. Gere um aleatório longo, por exemplo `openssl rand -hex 32` |
+| `GRAVI_PROVIDER`          | `openbot`, `openai` ou `anthropic`. Vazio: OpenBot se configurado, senão OpenAI, senão Anthropic                  |
+| `OPENAI_API_KEY`          | Chave da API da OpenAI (provedor `openai`)                                                                        |
+| `OPENAI_MODEL`            | Modelo da OpenAI (padrão `gpt-5-mini`)                                                                            |
+| `OPENAI_REASONING_EFFORT` | Raciocínio (gpt-5*/o*). Vazio: o mínimo aceito pelo modelo (`minimal` no gpt-5-mini), para responder rápido       |
+| `GRAVI_TIMEOUT_MS`        | Prazo máximo de uma resposta (padrão 90000)                                                                       |
+| `GRAVI_ENABLED`           | `false` desliga o Gravi (a página explica e indica a busca)                                                       |
+| `GRAVI_USER_DAILY_LIMIT`  | Perguntas por pessoa em 24 h (padrão 10)                                                                          |
+| `GRAVI_DAILY_LIMIT`       | Perguntas no total em 24 h (padrão 200)                                                                           |
 
 Depois de editar o `.env`: `docker compose -f docker-compose.prod.yml up -d app`.
 
@@ -168,3 +170,17 @@ todo valor citado aparece em "dados"; e o JSON segue exatamente o formato acima.
   3. No banco: `SELECT status, problems, "durationMs" FROM ai_queries ORDER BY "createdAt" DESC LIMIT 5;`
      `answered` é o esperado. `unverified` mostra em `problems` o que o verificador barrou. `error`
      mostra o motivo (por exemplo `OpenBot indisponível: ... HTTP 401`).
+
+## Perguntas com órgão e ano
+
+Antes de chamar o agente, o site lê na pergunta (sem IA) se ela pede contratos ou licitações, de qual órgão e de
+que ano. Ex.: "Quais contratos a Câmara assinou em 2022?" vira um filtro: contratos da Câmara assinados em 2022.
+
+- **Câmara**: órgão com "CM", "Câmara", "Legislativo" ou "Vereadores" no nome. O TCE-RS escreve "CM DE GRAVATAI";
+  o PNCP, "CAMARA MUNICIPAL DE GRAVATAI".
+- **Prefeitura**: todo o resto do município (PM, secretarias, fundos).
+- **Ano**: data de assinatura (contrato) ou de publicação/abertura (licitação), no fuso de Brasília. Aceita
+  "em 2022", "entre 2021 e 2023", "este ano" e "ano passado".
+
+O agente recebe `filtro_aplicado`, `total_encontrado` e os 15 mais recentes. A busca por palavras também entende
+"Câmara" e "Prefeitura" nesses nomes e o ano da assinatura.
