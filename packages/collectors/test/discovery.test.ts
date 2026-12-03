@@ -3,7 +3,15 @@ import { parseLegislativeImport } from "@g360/shared";
 import { extractLinks, extractTitle, fileKind } from "../src/html";
 import { isAllowed, parseRobots } from "../src/robots";
 import { describeError, linkScore, probeReportToMarkdown, runProbe } from "../src/probe";
-import { TseCandidateCollector, TseHeaderError, parseTseLine, titleCasePtBr } from "../src/tse";
+import {
+  TseAssetsAggregator,
+  TseCandidateCollector,
+  TseHeaderError,
+  TseVotesAggregator,
+  parseTseLine,
+  parseTseMoneyCents,
+  titleCasePtBr,
+} from "../src/tse";
 
 describe("robots.txt", () => {
   const txt = `
@@ -223,5 +231,89 @@ describe("conversor do TSE", () => {
     expect(data.parties).toEqual([{ acronym: "PTT", name: "Partido de Teste", tseNumber: 99 }]);
     const parsed = parseLegislativeImport(data);
     expect(parsed.ok).toBe(true);
+  });
+
+  it("junta votos (turno decisivo) e bens declarados aos eleitos", () => {
+    const c = new TseCandidateCollector({
+      year: 2024,
+      uf: "RS",
+      municipality: "CIDADE TESTE",
+      sourceUrl: "https://example.org/tse",
+      termStart: "2025-01-01",
+      termEnd: "2028-12-31",
+    });
+    c.header(`${header};"NR_CANDIDATO"`);
+    c.row(`${row("PREFEITO", "1", "ANA PREFEITA", "ANA", "ELEITO")};"99"`);
+    c.row(`${row("VEREADOR", "3", "CAIO VEREADOR", "CAIO", "ELEITO POR QP")};"99123"`);
+    c.row(`${row("VEREADOR", "5", "EDU SUPLENTE", "EDU", "SUPLENTE")};"99555"`);
+    expect([...c.electedIds()].sort()).toEqual(["1", "3"]);
+
+    const votes = new TseVotesAggregator(c.electedIds());
+    votes.header('"NR_TURNO";"SQ_CANDIDATO";"NR_ZONA";"QT_VOTOS_NOMINAIS"');
+    for (const l of [
+      '"1";"1";"71";"40000"',
+      '"1";"1";"173";"20000"',
+      '"2";"1";"71";"50000"',
+      '"2";"1";"173";"30500"',
+      '"1";"3";"71";"900"',
+      '"1";"3";"173";"334"',
+      '"1";"5";"71";"800"', // suplente: fora
+    ])
+      votes.row(l);
+    expect(votes.result().get("1")).toEqual({ turn: 2, votes: 80500 });
+
+    const assets = new TseAssetsAggregator(c.electedIds());
+    assets.header('"SQ_CANDIDATO";"DS_TIPO_BEM_CANDIDATO";"VR_BEM_CANDIDATO"');
+    for (const l of [
+      '"3";"Casa";"150000,50"',
+      '"3";"Veículo";"45.000,00"',
+      '"3";"Outro";"valor ilegível"',
+      '"5";"Casa";"1,00"',
+    ])
+      assets.row(l);
+    expect(assets.rowsInvalid).toBe(1);
+    expect(parseTseMoneyCents("1.234,5")).toBe(123450);
+    expect(parseTseMoneyCents("-3")).toBeNull();
+
+    const { data } = c.result({
+      votes: votes.result(),
+      votesSourceUrl: "https://example.org/tse-votos",
+      assets: assets.result(),
+      assetsSourceUrl: "https://example.org/tse-bens",
+    });
+    const [ana, caio] = data.representatives!;
+    expect(ana!.elections).toEqual([
+      {
+        year: 2024,
+        office: "MAYOR",
+        turn: 2,
+        candidateNumber: "99",
+        party: "PTT",
+        result: "Eleito",
+        votes: 80500,
+        votesSourceUrl: "https://example.org/tse-votos",
+        tseCandidateId: "1",
+        sourceUrl: "https://example.org/tse",
+      },
+    ]);
+    expect(caio!.elections![0]).toMatchObject({
+      votes: 1234,
+      turn: 1,
+      declaredAssetsTotal: "195000.50",
+      declaredAssetsCount: 2,
+      assetsSourceUrl: "https://example.org/tse-bens",
+    });
+    expect(caio!.elections![0]!.result).toBe("Eleito por quociente partidário");
+    expect(caio!.terms![0]!.note).toBe("Eleito(a) em 2024");
+    expect(parseLegislativeImport(data).ok).toBe(true);
+  });
+
+  it("recusa arquivo de votos ou de bens com cabeçalho diferente", () => {
+    expect(() => new TseVotesAggregator(new Set()).header('"SQ_CANDIDATO";"QT_VOTOS"')).toThrow(
+      TseHeaderError,
+    );
+    expect(() => new TseAssetsAggregator(new Set()).header('"SQ_CANDIDATO"')).toThrow(
+      TseHeaderError,
+    );
   });
 });

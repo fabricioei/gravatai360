@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@g360/ui";
+import { ElectionVotesLine } from "@/components/election";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
 import { listActiveByOffice } from "@/lib/legislative";
@@ -15,9 +16,9 @@ export const dynamic = "force-dynamic";
 export default async function CouncilorsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; partido?: string }>;
+  searchParams: Promise<{ q?: string; partido?: string; ordem?: string }>;
 }) {
-  const { q, partido } = await searchParams;
+  const { q, partido, ordem } = await searchParams;
   const all = await listActiveByOffice(["COUNCILOR"]).catch(() => []);
   const query = (q ?? "").trim().toLocaleLowerCase("pt-BR").slice(0, 80);
   const parties = [
@@ -30,6 +31,15 @@ export default async function CouncilorsPage({
         r.fullName.toLocaleLowerCase("pt-BR").includes(query)) &&
       (!partido || r.term.party?.acronym === partido),
   );
+  const hasVotes = all.some((r) => r.election?.votes != null);
+  const byVotes = hasVotes && ordem === "votos";
+  if (byVotes) {
+    list.sort(
+      (a, b) =>
+        (b.election?.votes ?? -1) - (a.election?.votes ?? -1) ||
+        a.ballotName.localeCompare(b.ballotName, "pt-BR"),
+    );
+  }
 
   return (
     <>
@@ -68,6 +78,22 @@ export default async function CouncilorsPage({
                   <option key={p}>{p}</option>
                 ))}
               </select>
+              {hasVotes && (
+                <>
+                  <label htmlFor="ordem" className="sr-only">
+                    Ordem
+                  </label>
+                  <select
+                    id="ordem"
+                    name="ordem"
+                    defaultValue={byVotes ? "votos" : ""}
+                    className="h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+                  >
+                    <option value="">Ordem alfabética</option>
+                    <option value="votos">Mais votados na eleição</option>
+                  </select>
+                </>
+              )}
               <button
                 type="submit"
                 className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
@@ -89,6 +115,11 @@ export default async function CouncilorsPage({
                         <span className="block text-sm text-muted-foreground">
                           <TermLine term={r.term} />
                         </span>
+                        {r.election?.votes != null && (
+                          <span className="block text-sm text-muted-foreground">
+                            <ElectionVotesLine election={r.election} />
+                          </span>
+                        )}
                       </span>
                     </Card>
                   </Link>

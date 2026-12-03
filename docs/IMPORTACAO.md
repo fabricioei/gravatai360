@@ -72,6 +72,23 @@ Envio em **/admin/importacao**. O fluxo é: **1. Simular**, depois **2. Aplicar*
           "verifiedAt": "2026-12-02",
         },
       ],
+      "elections": [
+        // opcional: resultado oficial do TSE (gerado por `pnpm tse:candidatos`)
+        {
+          "year": 2024,
+          "office": "COUNCILOR",
+          "turn": 1, // turno que definiu o resultado
+          "candidateNumber": "12345", // opcional
+          "party": "SIGLA", // opcional
+          "result": "Eleito por quociente partidário",
+          "votes": 1234, // opcional, com votesSourceUrl
+          "votesSourceUrl": "https://…",
+          "declaredAssetsTotal": "150000.50", // opcional, com declaredAssetsCount e assetsSourceUrl
+          "declaredAssetsCount": 3,
+          "assetsSourceUrl": "https://…",
+          "sourceUrl": "https://…",
+        },
+      ],
     },
   ],
   "projects": [

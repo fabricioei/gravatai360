@@ -8,6 +8,7 @@ const LABELS: Record<string, string> = {
   representatives: "Representantes",
   terms: "Mandatos",
   contacts: "Contatos",
+  elections: "Resultados de eleição",
   projects: "Projetos",
   authors: "Autorias",
   documents: "Documentos",

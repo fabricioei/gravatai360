@@ -110,6 +110,38 @@ export const legislativeImportSchema = z
               }),
             )
             .default([]),
+          /** Resultado oficial da eleição (TSE) que deu origem ao mandato. */
+          elections: z
+            .array(
+              z.object({
+                year: z.number().int().min(1988).max(2100),
+                office: z.enum(["MAYOR", "VICE_MAYOR", "COUNCILOR"]),
+                turn: z.number().int().min(1).max(2).default(1),
+                candidateNumber: z
+                  .string()
+                  .trim()
+                  .regex(/^\d{2,5}$/)
+                  .optional(),
+                party: text(20).optional(),
+                result: text(80),
+                votes: z.number().int().nonnegative().optional(),
+                tseCandidateId: z
+                  .string()
+                  .trim()
+                  .regex(/^\d{1,20}$/)
+                  .optional(),
+                /** Soma dos bens declarados ao TSE, em reais com duas casas ("1234.56"). */
+                declaredAssetsTotal: z
+                  .string()
+                  .regex(/^\d{1,14}\.\d{2}$/)
+                  .optional(),
+                declaredAssetsCount: z.number().int().nonnegative().optional(),
+                sourceUrl,
+                votesSourceUrl: optionalUrl,
+                assetsSourceUrl: optionalUrl,
+              }),
+            )
+            .default([]),
         }),
       )
       .default([]),

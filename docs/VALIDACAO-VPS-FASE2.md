@@ -91,6 +91,39 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 A saída de erro mostra o resumo, por exemplo "prefeito 1, vice 1, vereadores N". Se aparecer "Colunas ausentes",
 o formato do TSE mudou: nada foi gerado. Envie a mensagem.
 
+### Votos e bens declarados (opcional, recomendado)
+
+As páginas /prefeito, /vereadores e o perfil de cada eleito mostram o resultado oficial da eleição: situação,
+número na urna, votos no município e a soma dos bens declarados ao TSE. Os votos e os bens vêm de dois outros
+arquivos do mesmo portal:
+
+- **Votos:** conjunto "Resultados" de 2024, arquivo "Votação nominal por município e zona"
+  (`votacao_candidato_munzona_2024_RS.csv`);
+- **Bens:** conjunto "Candidatos" de 2024, arquivo "Bens de candidatos" (`bem_candidato_2024_RS.csv`).
+
+Baixe os dois ZIPs pelo portal, extraia o CSV do RS para `~/tse` e rode o conversor com os arquivos extras. Cada
+um exige o endereço da página do conjunto de onde foi baixado, que vira o link "fonte" ao lado do número:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  run --rm --no-deps -T -v ~/tse:/dados:ro worker \
+  pnpm tse:candidatos /dados/consulta_cand_2024_RS.csv \
+  --fonte "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" \
+  --votos /dados/votacao_candidato_munzona_2024_RS.csv --fonte-votos "<PÁGINA DO CONJUNTO RESULTADOS 2024>" \
+  --bens /dados/bem_candidato_2024_RS.csv --fonte-bens "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" \
+  > eleitos-2024.json
+```
+
+- A saída de erro mostra quantas linhas de votos e de bens foram usadas.
+- Em eleição com segundo turno, valem os votos do turno que definiu o resultado.
+- Dos bens, só a soma e a quantidade são guardadas; a descrição de cada bem não entra no banco.
+- Se aparecer "Colunas ausentes" em um dos arquivos extras, o nome das colunas não é o esperado (`SQ_CANDIDATO`,
+  `NR_TURNO`, `QT_VOTOS_NOMINAIS`; `SQ_CANDIDATO`, `VR_BEM_CANDIDATO`). Nada é gerado: **envie a mensagem**.
+- Os nomes dos arquivos e das colunas ainda não foram conferidos contra os arquivos reais, porque o ambiente de
+  desenvolvimento não alcança o portal do TSE. A conferência do cabeçalho existe para isso.
+- Quem já importou os eleitos pode importar de novo o arquivo completo: os perfis são atualizados e, se já
+  estavam publicados, voltam para revisão.
+
 ## 4. Importar, conferir e publicar
 
 1. Entre no painel com MFA e abra **/admin/importacao**.
