@@ -158,6 +158,27 @@ const con = await projectLicitaconContrato(prisma, {
 });
 if (con.outcome === "skipped") throw new Error(con.issue);
 
+// Contrato fictício da Câmara, com o nome de órgão como o TCE-RS escreve, para o filtro por órgão
+// e para o resumo de contratações na página dos vereadores. Vigência já encerrada.
+await prisma.contract.create({
+  data: {
+    municipalityId: m.id,
+    sourceId: tce.id,
+    externalId: "e2e:camara:7/2025",
+    number: "E2E-CM-7/2025",
+    object: "Serviço fictício de transmissão das sessões (teste Câmara)",
+    agency: "CM DE GRAVATAÍ",
+    value: "5000.00",
+    signedAt: new Date("2025-02-10T00:00:00Z"),
+    startsAt: new Date("2025-02-10T00:00:00Z"),
+    endsAt: new Date("2025-12-31T00:00:00Z"),
+    sourceUrl: "https://example.org/e2e/tce-rs/contrato-camara",
+    contentHash: "e2e-camara-7-2025",
+    editorial: "VALIDATED",
+    origin: "AUTOMATED",
+  },
+});
+
 // RREO fictício no formato real das linhas do SICONFI (Anexo 01 receitas, Anexo 02 despesas por função).
 const siconfi = await prisma.publicSource.findUniqueOrThrow({ where: { slug: "siconfi" } });
 await prisma.sourceDocument.deleteMany({ where: { sourceId: siconfi.id } });

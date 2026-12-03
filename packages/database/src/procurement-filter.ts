@@ -67,3 +67,34 @@ export async function filterProcurementIds(
   );
   return { total: Number(rows[0]?.total ?? 0), ids: rows.map((r) => r.id) };
 }
+
+/**
+ * Nomes de órgão da Câmara como estão gravados (licitações e contratos), para filtros do Prisma,
+ * que não aceitam expressão regular. Mesmo critério de CAMARA_AGENCY_REGEX.
+ */
+export async function camaraAgencyNames(
+  prisma: PrismaClient,
+  municipalityId: string,
+): Promise<string[]> {
+  const rows = await prisma.$queryRawUnsafe<{ agency: string }[]>(
+    `SELECT DISTINCT t.agency FROM (
+       SELECT agency, "municipalityId" FROM contracts
+       UNION SELECT agency, "municipalityId" FROM procurements
+     ) t
+     WHERE t."municipalityId" = $1 AND t.agency IS NOT NULL
+       AND unaccent(upper(t.agency)) ~ '${CAMARA_AGENCY_REGEX}'
+     ORDER BY 1`,
+    municipalityId,
+  );
+  return rows.map((r) => r.agency);
+}
+
+/**
+ * Condição do Prisma para o grupo de órgão. Como no filtro em SQL, o que não é da Câmara
+ * (inclusive registro sem órgão informado) conta como Prefeitura.
+ */
+export function agencyGroupWhere(group: AgencyGroup, camaraNames: string[]) {
+  return group === "camara"
+    ? { agency: { in: camaraNames } }
+    : { OR: [{ agency: null }, { agency: { notIn: camaraNames } }] };
+}

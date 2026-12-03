@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card } from "@g360/ui";
 import { formatBRL, formatDay } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
-import { AwaitingCollection, Pager } from "@/components/procurement";
-import { listContracts } from "@/lib/procurement";
+import { AgencySelect, AwaitingCollection, Pager, SinceNote } from "@/components/procurement";
+import { listContracts, parseDay } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Contratos",
@@ -13,7 +13,14 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-type Search = { q?: string; ano?: string; vigentes?: string; pagina?: string };
+type Search = {
+  q?: string;
+  ano?: string;
+  vigentes?: string;
+  orgao?: string;
+  desde?: string;
+  pagina?: string;
+};
 
 export default async function ContractsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -21,13 +28,17 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
   const year = Number(sp.ano) || undefined;
   const active = sp.vigentes === "1";
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
-  const data = await listContracts({ q, year, active, page }).catch(() => null);
-  const hasFilters = Boolean(q || year || active);
-  const link = (p: number) => {
+  const agency = sp.orgao === "prefeitura" || sp.orgao === "camara" ? sp.orgao : undefined;
+  const since = parseDay(sp.desde);
+  const data = await listContracts({ q, year, active, agency, since, page }).catch(() => null);
+  const hasFilters = Boolean(q || year || active || agency || since);
+  const link = (p: number, keepSince = true) => {
     const u = new URLSearchParams();
     if (q) u.set("q", q);
     if (year) u.set("ano", String(year));
     if (active) u.set("vigentes", "1");
+    if (agency) u.set("orgao", agency);
+    if (since && keepSince) u.set("desde", since);
     if (p > 1) u.set("pagina", String(p));
     const s = u.toString();
     return s ? `/contratos?${s}` : "/contratos";
@@ -66,6 +77,8 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
                   <option key={y}>{y}</option>
                 ))}
               </select>
+              <AgencySelect value={agency} className={select} />
+              {since && <input type="hidden" name="desde" value={since} />}
               <label className="flex h-11 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -83,6 +96,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
                 Filtrar
               </button>
             </form>
+            {since && <SinceNote since={since} clearHref={link(1, false)} />}
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {data.total.toLocaleString("pt-BR")} {data.total === 1 ? "contrato" : "contratos"}
               {data.totalValue ? ` · ${formatBRL(data.totalValue)} no total` : ""}

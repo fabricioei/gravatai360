@@ -3,8 +3,14 @@ import Link from "next/link";
 import { Card } from "@g360/ui";
 import { MODALITY_LABEL, formatBRL, formatDate, procurementFlags } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
-import { AttentionFlags, AwaitingCollection, Pager } from "@/components/procurement";
-import { listProcurements } from "@/lib/procurement";
+import {
+  AgencySelect,
+  AttentionFlags,
+  AwaitingCollection,
+  Pager,
+  SinceNote,
+} from "@/components/procurement";
+import { listProcurements, parseDay } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Licitações",
@@ -13,7 +19,14 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-type Search = { q?: string; modalidade?: string; ano?: string; pagina?: string };
+type Search = {
+  q?: string;
+  modalidade?: string;
+  ano?: string;
+  orgao?: string;
+  desde?: string;
+  pagina?: string;
+};
 
 export default async function ProcurementsPage({
   searchParams,
@@ -25,13 +38,17 @@ export default async function ProcurementsPage({
   const modality = sp.modalidade && sp.modalidade in MODALITY_LABEL ? sp.modalidade : undefined;
   const year = Number(sp.ano) || undefined;
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
-  const data = await listProcurements({ q, modality, year, page }).catch(() => null);
-  const hasFilters = Boolean(q || modality || year);
-  const link = (p: number) => {
+  const agency = sp.orgao === "prefeitura" || sp.orgao === "camara" ? sp.orgao : undefined;
+  const since = parseDay(sp.desde);
+  const data = await listProcurements({ q, modality, year, agency, since, page }).catch(() => null);
+  const hasFilters = Boolean(q || modality || year || agency || since);
+  const link = (p: number, keepSince = true) => {
     const u = new URLSearchParams();
     if (q) u.set("q", q);
     if (modality) u.set("modalidade", modality);
     if (year) u.set("ano", String(year));
+    if (agency) u.set("orgao", agency);
+    if (since && keepSince) u.set("desde", since);
     if (p > 1) u.set("pagina", String(p));
     const s = u.toString();
     return s ? `/licitacoes?${s}` : "/licitacoes";
@@ -86,6 +103,8 @@ export default async function ProcurementsPage({
                   <option key={y}>{y}</option>
                 ))}
               </select>
+              <AgencySelect value={agency} className={select} />
+              {since && <input type="hidden" name="desde" value={since} />}
               <button
                 type="submit"
                 className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
@@ -93,6 +112,7 @@ export default async function ProcurementsPage({
                 Filtrar
               </button>
             </form>
+            {since && <SinceNote since={since} clearHref={link(1, false)} />}
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {data.total.toLocaleString("pt-BR")}{" "}
               {data.total === 1 ? "contratação" : "contratações"}

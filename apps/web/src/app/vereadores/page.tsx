@@ -4,7 +4,9 @@ import { Card } from "@g360/ui";
 import { ElectionVotesLine } from "@/components/election";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
+import { MandateContracting } from "@/components/procurement";
 import { listActiveByOffice } from "@/lib/legislative";
+import { contractingSince } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Vereadores",
@@ -31,6 +33,11 @@ export default async function CouncilorsPage({
         r.fullName.toLocaleLowerCase("pt-BR").includes(query)) &&
       (!partido || r.term.party?.acronym === partido),
   );
+  // Vínculo por órgão e período: contratações da Câmara desde o início do mandato mais antigo em exercício.
+  const legislatureStart = all.map((r) => r.term.startDate.toISOString().slice(0, 10)).sort()[0];
+  const contracting = legislatureStart
+    ? await contractingSince("camara", legislatureStart).catch(() => null)
+    : null;
   const hasVotes = all.some((r) => r.election?.votes != null);
   const byVotes = hasVotes && ordem === "votos";
   if (byVotes) {
@@ -129,6 +136,9 @@ export default async function CouncilorsPage({
             {list.length === 0 && (
               <p className="text-muted-foreground">Nenhum vereador encontrado com esses filtros.</p>
             )}
+            <div className="pt-4">
+              <MandateContracting data={contracting} />
+            </div>
           </>
         )}
       </div>

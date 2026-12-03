@@ -77,6 +77,21 @@ test.describe("páginas legislativas públicas", () => {
     await expect(page.getByRole("link", { name: "Texto do projeto" })).toBeVisible();
   });
 
+  test("vereadores: contratações da Câmara na legislatura, por órgão e período", async ({
+    page,
+  }) => {
+    await page.goto("/vereadores");
+    const section = page.getByRole("region", { name: "Contratações da Câmara nesta legislatura" });
+    await expect(
+      section.getByText(/desde 1º? de janeiro de 2025|desde 01\/01\/2025/),
+    ).toBeVisible();
+    await expect(section.getByText(/R\$\s5\.000,00/)).toBeVisible();
+    await expect(section.getByText(/não indica responsabilidade individual/)).toBeVisible();
+    await section.getByRole("link", { name: "Ver os contratos" }).click();
+    await expect(page).toHaveURL(/\/contratos\?orgao=camara&desde=2025-01-01/);
+    await expect(page.getByText(/1 contrato · R\$\s5\.000,00 no total/)).toBeVisible();
+  });
+
   test("prefeito sem dados publicados mostra estado vazio honesto", async ({ page }) => {
     await page.goto("/prefeito");
     await expect(
