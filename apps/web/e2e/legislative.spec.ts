@@ -99,6 +99,10 @@ test.describe("páginas legislativas públicas", () => {
     await page.goto("/representantes/vereadora-teste-alfa");
     const photo = page.getByRole("img", { name: "Foto oficial de Vereadora Teste Alfa" });
     await expect(photo).toBeVisible();
+    // A imagem é decodificada de fato pelo navegador (não basta a resposta 200).
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     await expect(page.getByRole("link", { name: /Origem da foto/ })).toHaveAttribute(
       "href",
       "https://example.org/e2e/fotos",

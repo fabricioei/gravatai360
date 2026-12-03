@@ -232,14 +232,14 @@ await prisma.law.updateMany({
   data: { status: "PUBLISHED" },
 });
 await prisma.decree.updateMany({ where: { municipalityId: m.id }, data: { status: "PUBLISHED" } });
-// Foto oficial fictícia (imagem de 1 pixel) na pasta local que o site usa nos testes, como o
+// Foto oficial fictícia (imagem de 2 × 2 pixels) na pasta local que o site usa nos testes, como o
 // `pnpm tse:fotos` grava: a chave é o caminho servido por /api/fotos.
 const photoKey = "representantes/00000000000000000000000000e2e001.webp";
 const uploads = path.resolve(import.meta.dirname, "../../../apps/web/.uploads");
 mkdirSync(path.join(uploads, "representantes"), { recursive: true });
 writeFileSync(
   path.join(uploads, photoKey),
-  Buffer.from("UklGRhoAAABXRUJQVlA4TAYAAAAvAAAAAAfQ//73v/+BiOh/AAA=", "base64"),
+  Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQ0mpWtv+BiOh/AAA=", "base64"),
 );
 await prisma.representative.updateMany({
   where: { municipalityId: m.id, slug: "vereadora-teste-alfa" },
