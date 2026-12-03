@@ -13,6 +13,22 @@
   rolagem horizontal). **No VPS:** rodar a coleta `siconfi.rreo` para trazer o Anexo 02.
 - Ainda dependem de fonte: dívida e servidores (RGF do SICONFI, próximo passo), ISS, comparar cidades.
 
+## Fase 7 — backups fora do VPS (03/12/2026)
+
+- **Cópia fora do VPS:** depois do backup diário, banco e fotos (já criptografados) vão para um bucket
+  compatível com S3 de outro provedor (`OFFSITE_S3_*`), com conferência de tamanho. Desligado enquanto as
+  variáveis estiverem vazias.
+- **Fotos no backup:** o volume do MinIO entra no backup diário (`gravatai360-fotos-*.tar.enc`) e tem script
+  de restauração em pasta vazia.
+- **Aviso de falha:** `BACKUP_HEARTBEAT_URL` (formato healthchecks.io: sucesso na URL, falha em `/fail`).
+- **Teste de restauração mensal automático** em banco temporário, apagado ao final.
+- `docker compose ... run --rm backup --now` testa toda a configuração na hora.
+- **Testado (local e no CI):** backup, envio a um S3 simulado que confere a assinatura (moto), recusa com chave
+  errada, aviso de sucesso e de falha, restauração do banco e das fotos, recusa de restaurar sobre produção,
+  segredo fora dos logs. No CI o envio roda também dentro da imagem do Postgres usada no VPS.
+- **Não testado:** envio a um provedor real (precisa do bucket e da chave). **Fica com você:** escolher o
+  provedor, criar o bucket com regra de retenção e a chave sem permissão de apagar, e cadastrar o monitor.
+
 ## Fase 7 — produção, parte do código (03/12/2026)
 
 - **CSP com nonce por requisição** (`apps/web/src/proxy.ts`): scripts só rodam com o nonce da resposta e
@@ -29,7 +45,7 @@
 - **Testado:** suíte E2E completa com a CSP nova (nenhuma violação no console nas páginas principais), testes do
   limite de login contra Redis real (bloqueio, janela, instâncias compartilhando contagem, Redis fora do ar).
 - **Fica com você (não dá para fazer daqui):** staging e deploy no VPS, DNS, HTTPS, monitoramento externo de
-  `/api/health`, cópia dos backups para fora do VPS, revisão jurídica de privacidade e termos, teste de intrusão.
+  `/api/health`, bucket para a cópia dos backups fora do VPS, revisão jurídica de privacidade e termos, teste de intrusão.
 
 ## Fontes de licitações (02/12/2026)
 
