@@ -19,6 +19,9 @@
 - [ ] Pelo menos uma integração legislativa e uma financeira validadas (critério do MVP)
 - [ ] SMTP configurado e verificação de e-mail obrigatória
 - [x] CSP com nonce (código, `apps/web/src/proxy.ts`)
+- [x] Exportação e exclusão de conta pelo perfil (`/perfil/dados`)
+- [x] Prazos de guarda automáticos (publicados em `/privacidade`)
+- [ ] `pnpm verificar-lancamento` sem itens bloqueando (também em `/admin/lancamento`)
 - [ ] Teste de intrusão básico
 - [ ] Privacidade, termos e diretrizes revisados juridicamente; contatos publicados em `/sobre`
 - [ ] Fotografia licenciada de Gravataí com crédito

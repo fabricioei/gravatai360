@@ -12,7 +12,10 @@
     "./search": "./src/search.ts",
     "./semantic": "./src/semantic.ts",
     "./plain-summary": "./src/plain-summary.ts",
-    "./procurement-filter": "./src/procurement-filter.ts"
+    "./procurement-filter": "./src/procurement-filter.ts",
+    "./account": "./src/account.ts",
+    "./retention": "./src/retention.ts",
+    "./launch-check": "./src/launch-check.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",
@@ -24,7 +27,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "grant-role": "tsx scripts/grant-role.ts",
-    "e2e:fixture": "tsx scripts/e2e-legislative-fixture.ts && tsx scripts/e2e-transparency-fixture.ts"
+    "e2e:fixture": "tsx scripts/e2e-legislative-fixture.ts && tsx scripts/e2e-transparency-fixture.ts",
+    "verificar-lancamento": "tsx scripts/launch-check.ts"
   },
   "dependencies": {
     "@g360/collectors": "workspace:*",

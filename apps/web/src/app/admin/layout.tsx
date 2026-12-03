@@ -30,6 +30,7 @@ const ITEMS: AdminNavItem[] = [
   { href: "/admin/notificacoes", label: "Notificações", ready: true },
   { href: "/admin/configuracoes", label: "Configurações", ready: true },
   { href: "/admin/backup", label: "Backup", ready: true },
+  { href: "/admin/lancamento", label: "Pronto para lançar?", ready: true },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

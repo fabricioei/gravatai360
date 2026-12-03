@@ -4,7 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { prisma } from "@g360/database";
-import { recordSecurityEvent } from "./audit";
+import { hashIp, recordSecurityEvent } from "./audit";
 import { authRateLimitStore } from "./rate-limit-store";
 
 const google =
@@ -75,6 +75,14 @@ function createAuth() {
       },
     },
     databaseHooks: {
+      // IP da sessão só em hash, como no resto do sistema (minimização LGPD).
+      session: {
+        create: {
+          before: async (session) => ({
+            data: { ...session, ipAddress: hashIp(session.ipAddress) },
+          }),
+        },
+      },
       user: {
         create: {
           // Todo novo cadastro recebe somente o papel CITIZEN. Papéis elevados só via painel (auditado).

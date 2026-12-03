@@ -1,10 +1,11 @@
 import "server-only";
 import { prisma } from "@g360/database";
-import { PUBLIC_QUESTION_STATUSES } from "@g360/shared";
+import { DELETED_USER_NAME, PUBLIC_QUESTION_STATUSES } from "@g360/shared";
 import { getMunicipality } from "./data";
 
 /** Só o primeiro nome do autor aparece em público (minimização de dados). */
 export function publicName(name: string | null | undefined) {
+  if (name === DELETED_USER_NAME) return DELETED_USER_NAME;
   const first = (name ?? "").trim().split(/\s+/)[0];
   return first || "Cidadão";
 }

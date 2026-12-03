@@ -16,9 +16,9 @@
 
 ## Pendente (Fases 5 e 7)
 
-CSP com nonce (remover `unsafe-inline`), upload seguro (tipo real, tamanho, remoção de EXIF/GPS, antivírus),
-moderação automatizada, exportação/exclusão de conta self-service, verificação de e-mail obrigatória (depende de
-SMTP), passkeys, política de retenção formal, revisão jurídica de privacidade e termos, teste de intrusão.
+Feito na Fase 7: CSP com nonce, exportação e exclusão de conta pelo perfil, prazos de guarda automáticos, IP da
+sessão só em hash. Pendente: antivírus no upload, verificação de e-mail obrigatória (depende de SMTP), passkeys,
+revisão jurídica de privacidade e termos, teste de intrusão.
 
 ## Relatar vulnerabilidade
 

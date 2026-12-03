@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { KeyRound, LayoutDashboard } from "lucide-react";
+import { FileDown, KeyRound, LayoutDashboard } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@g360/ui";
 import { ROLE_LABELS, hasPermission, isRole } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
@@ -40,6 +40,11 @@ export default async function ProfilePage() {
                   <KeyRound /> Segurança
                 </Link>
               </Button>
+              <Button asChild variant="outline">
+                <Link href="/perfil/dados">
+                  <FileDown /> Seus dados
+                </Link>
+              </Button>
               {hasPermission(viewer.roles, "admin.access") && (
                 <Button asChild variant="outline">
                   <Link href="/admin">
@@ -76,10 +81,6 @@ export default async function ProfilePage() {
                 ))}
               </ul>
             )}
-            <p className="text-xs text-muted-foreground">
-              Os avisos por e-mail e no aplicativo chegam na Fase 5. Exportação e exclusão de dados
-              da conta estarão disponíveis antes do lançamento público.
-            </p>
           </CardContent>
         </Card>
       </div>
