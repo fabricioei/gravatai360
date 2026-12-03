@@ -79,6 +79,21 @@ export function SourceLink({ href, label = "Fonte oficial" }: { href: string; la
   );
 }
 
+/**
+ * Rótulo da fonte de uma apresentação. Wikipédia não é fonte oficial: o rótulo diz isso em vez de
+ * "Fonte oficial".
+ */
+export function bioSourceLabel(url: string) {
+  try {
+    const host = new URL(url).hostname;
+    if (host === "wikipedia.org" || host.endsWith(".wikipedia.org"))
+      return "Fonte: Wikipédia (não oficial)";
+  } catch {
+    // endereço inválido: cai no rótulo padrão
+  }
+  return "Fonte oficial";
+}
+
 export function projectTitle(p: { kind: string; number: number; year: number }) {
   return `${p.kind} ${p.number}/${p.year}`;
 }

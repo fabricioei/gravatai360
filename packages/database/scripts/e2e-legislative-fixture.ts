@@ -106,6 +106,22 @@ const parsed = parseLegislativeImport({
         },
       ],
     },
+    {
+      // Mandato encerrado: não entra nas listas de em exercício. Usado no teste da apresentação.
+      slug: "ex-vereador-teste-gama",
+      fullName: "Gama Pereira Teste",
+      ballotName: "Ex-vereador Teste Gama",
+      terms: [
+        {
+          office: "COUNCILOR",
+          party: "PFA",
+          startDate: "2021-01-01",
+          endDate: "2024-12-31",
+          isActive: false,
+          sourceUrl: SRC,
+        },
+      ],
+    },
   ],
   projects: [
     {

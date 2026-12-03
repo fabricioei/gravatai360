@@ -18,6 +18,7 @@ import {
   StageBadge,
   TermLine,
   VoteBadge,
+  bioSourceLabel,
   projectTitle,
 } from "@/components/legislative";
 import { ElectionFacts } from "@/components/election";
@@ -229,7 +230,9 @@ export default async function RepresentativePage({
               Sobre
             </h2>
             <p className="whitespace-pre-line text-muted-foreground">{rep.bio}</p>
-            {rep.bioSourceUrl && <SourceLink href={rep.bioSourceUrl} />}
+            {rep.bioSourceUrl && (
+              <SourceLink href={rep.bioSourceUrl} label={bioSourceLabel(rep.bioSourceUrl)} />
+            )}
           </section>
         )}
 

@@ -11,9 +11,14 @@ import {
   hasPermission,
 } from "@g360/shared";
 import { StatusActions, StatusBadge } from "@/components/admin-status";
-import { SourceLink } from "@/components/legislative";
+import { SourceLink, bioSourceLabel } from "@/components/legislative";
 import { requirePermission } from "@/lib/authz";
-import { removeContact, setRepresentativeStatus, setTermActive } from "../../legislativo-actions";
+import {
+  removeContact,
+  setRepresentativeBio,
+  setRepresentativeStatus,
+  setTermActive,
+} from "../../legislativo-actions";
 
 export const metadata = { title: "Revisar representante" };
 
@@ -150,7 +155,60 @@ export default async function AdminRepresentativePage({
               </p>
             )}
             {rep.bio && <p className="whitespace-pre-line text-muted-foreground">{rep.bio}</p>}
-            {rep.bioSourceUrl && <SourceLink href={rep.bioSourceUrl} />}
+            {rep.bioSourceUrl && (
+              <SourceLink href={rep.bioSourceUrl} label={bioSourceLabel(rep.bioSourceUrl)} />
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {canManage && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Editar apresentação</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form action={setRepresentativeBio} className="space-y-3 text-sm">
+              <input type="hidden" name="id" value={rep.id} />
+              <div className="space-y-1">
+                <label htmlFor="bio" className="font-medium">
+                  Apresentação
+                </label>
+                <textarea
+                  id="bio"
+                  name="bio"
+                  rows={6}
+                  maxLength={1500}
+                  defaultValue={rep.bio ?? ""}
+                  className="w-full rounded-xl border border-border bg-surface p-3"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Só dados factuais que estão na fonte (nascimento, formação, cargos anteriores),
+                  sem adjetivos nem avaliação. Deixe em branco para apagar.
+                </p>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="bioSourceUrl" className="font-medium">
+                  Endereço da fonte
+                </label>
+                <input
+                  id="bioSourceUrl"
+                  name="bioSourceUrl"
+                  type="url"
+                  maxLength={500}
+                  placeholder="https://"
+                  defaultValue={rep.bioSourceUrl ?? ""}
+                  className="h-11 w-full rounded-xl border border-border bg-surface px-3"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Obrigatório. Se for a Wikipédia, o perfil mostra “Fonte: Wikipédia (não oficial)”.
+                  Perfil publicado volta para revisão ao salvar.
+                </p>
+              </div>
+              <Button type="submit" size="sm">
+                Salvar apresentação
+              </Button>
+            </form>
           </CardContent>
         </Card>
       )}

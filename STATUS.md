@@ -18,6 +18,8 @@
   perfis pelo número do candidato, regrava em WebP sem metadados no MinIO e manda o perfil publicado de volta
   para revisão. Servidas em `/api/fotos/representantes/…`. Passo a passo em
   [docs/VALIDACAO-VPS-FASE2.md](docs/VALIDACAO-VPS-FASE2.md).
+- **Apresentação** do representante: editada em `/admin/representantes/<id>` com fonte obrigatória; o perfil
+  publicado volta para revisão. Fonte da Wikipédia aparece como "Fonte: Wikipédia (não oficial)".
 - **Não conferido com dado real:** colunas dos arquivos de votos e bens e nomes dos arquivos de foto do TSE.
   **Testado:** unidades e E2E com dados fictícios.
 
