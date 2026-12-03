@@ -118,7 +118,17 @@ describe("execução de coleta", () => {
       "fetch",
       vi.fn(async () => new Response("indisponível", { status: 500 })),
     );
-    await expect(runCollection(jobId, { ignoreDisabled: true })).rejects.toThrow(/HTTP 500/);
+    const waits: number[] = [];
+    await expect(
+      runCollection(jobId, {
+        ignoreDisabled: true,
+        sleep: async (ms) => {
+          waits.push(ms);
+        },
+      }),
+    ).rejects.toThrow(/HTTP 500/);
+    // Falha transitória: tentou de novo com espera crescente antes de desistir.
+    expect(waits).toEqual([5_000, 20_000, 60_000]);
     const last = await prisma.collectionRun.findFirstOrThrow({
       where: { jobId },
       orderBy: { createdAt: "desc" },
@@ -128,6 +138,49 @@ describe("execução de coleta", () => {
     expect(last.logs[0]?.level).toBe("error");
     const src = await prisma.publicSource.findUniqueOrThrow({ where: { id: sourceId } });
     expect(src.health).toBe("DEGRADED");
+  });
+
+  it("fonte cai no meio: grava o que veio, marca parcial e guarda o ponto de retomada", async () => {
+    const before = await prisma.collectionJob.findUniqueOrThrow({ where: { id: jobId } });
+    await prisma.collectionJob.update({
+      where: { id: jobId },
+      data: {
+        config: {
+          collector: "pncp.contratacoes",
+          ibgeCode: IBGE,
+          startDate: "2026-01-01",
+          windowDays: 10,
+          overlapDays: 15,
+          modalidades: [6],
+        },
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string) => {
+        const ini = new URL(String(u)).searchParams.get("dataInicial");
+        if (ini !== "20260101") throw new TypeError("terminated");
+        return new Response(JSON.stringify(page(40)), { status: 200 });
+      }),
+    );
+    try {
+      const r = await runCollection(jobId, { ignoreDisabled: true, sleep: async () => {} });
+      expect(r.seen).toBe(1);
+      expect(r.issues[0]).toMatch(/Coleta parcial do PNCP/);
+      const last = await prisma.collectionRun.findFirstOrThrow({
+        where: { jobId },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(last.status).toBe("PARTIAL");
+      const job = await prisma.collectionJob.findUniqueOrThrow({ where: { id: jobId } });
+      // Concluiu até 10/01; cursor = 10/01 + 15 dias de sobreposição.
+      expect((job.config as { cursor?: string }).cursor).toBe("2026-01-25");
+    } finally {
+      await prisma.collectionJob.update({
+        where: { id: jobId },
+        data: { config: before.config ?? {} },
+      });
+    }
   });
 
   it("não abre segunda execução enquanto a primeira está em andamento", async () => {

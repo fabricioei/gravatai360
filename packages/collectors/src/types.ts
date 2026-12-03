@@ -22,12 +22,19 @@ export interface CollectorContext {
   config?: Record<string, unknown>;
   /** Relógio injetável (testes). */
   now?: () => Date;
+  /** Espera injetável entre retentativas (testes). */
+  sleep?: (ms: number) => Promise<void>;
   signal?: AbortSignal;
 }
 
 export interface CollectorResult<T = unknown> {
   records: CollectedRecord<T>[];
   nextCursor?: string | null;
+  /**
+   * Avisos de coleta incompleta (ex.: a fonte parou de responder no meio do período).
+   * Os registros devolvidos são gravados e o cursor avança só até onde a coleta chegou.
+   */
+  warnings?: string[];
 }
 
 export interface Collector<T = unknown> {
@@ -38,5 +45,7 @@ export interface Collector<T = unknown> {
   description: string;
   /** Intervalo mínimo entre requisições à fonte, em ms. */
   minRequestIntervalMs: number;
+  /** Tempo limite por requisição, em ms, para fontes lentas. Padrão do cliente: 30 s. */
+  requestTimeoutMs?: number;
   run(ctx: CollectorContext): Promise<CollectorResult<T>>;
 }
