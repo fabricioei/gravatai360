@@ -1,5 +1,6 @@
 import { Badge } from "@g360/ui";
 import { requirePermission } from "@/lib/authz";
+import { emailVerificationRequired } from "@/lib/mail";
 import { GRAVI_LIMITS, graviProvider } from "@/lib/gravi";
 import { semanticConfig } from "@/lib/search";
 import { summaryAiConfig } from "@/lib/summaries";
@@ -24,6 +25,11 @@ function groups(): { title: string; items: Item[] }[] {
         { label: "Segredo das sessões", secret: "BETTER_AUTH_SECRET" },
         { label: "Login com Google", secret: "GOOGLE_CLIENT_SECRET" },
         { label: "Login com Apple", secret: "APPLE_CLIENT_SECRET" },
+        { label: "Envio de e-mails (SMTP)", secret: "SMTP_PASSWORD", note: val("SMTP_HOST", "") },
+        {
+          label: "Confirmação de e-mail no cadastro",
+          value: emailVerificationRequired() ? "obrigatória" : "desligada",
+        },
       ],
     },
     {

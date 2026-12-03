@@ -1,5 +1,24 @@
 # Status — 03/12/2026 (Fase 7: produção, código quase todo pronto)
 
+## Fase 7 — e-mail: confirmação de cadastro e "esqueci minha senha" (03/12/2026)
+
+- **Esqueci minha senha** (`/entrar/esqueci` → link por e-mail → `/entrar/nova-senha`): link de uso único que
+  vale 1 hora; ao trocar, todas as sessões da conta caem. A resposta é a mesma com ou sem conta (não revela quem
+  está cadastrado). Limite de 3 pedidos a cada 5 minutos por IP. Registrado em segurança.
+- **Confirmação de e-mail no cadastro**: obrigatória quando o SMTP estiver configurado. Quem se cadastra vê
+  "Confira seu e-mail"; quem tenta entrar sem confirmar recebe o link de novo. O link vale 24 horas e já entra na
+  conta. `EMAIL_VERIFICATION=off` desliga (não recomendado).
+- Sem SMTP em produção, o link "Esqueci minha senha" não aparece e a página explica que o envio está desligado.
+- Novas variáveis `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` no Compose de produção;
+  `/admin/configuracoes` mostra se está configurado e `/admin/lancamento` passa a exigir o SMTP.
+- **Atenção ao ligar o SMTP:** contas criadas antes (inclusive a sua) ainda não têm e-mail confirmado; no
+  próximo login chega o link de confirmação.
+- **Testado:** unidades da escolha do modo de envio; E2E nos 5 tamanhos de tela com os e-mails gravados em pasta
+  (pedido sem conta não gera e-mail, link funciona uma vez, senha antiga deixa de valer, nova entra, axe).
+  **Não testado:** envio por um provedor SMTP real.
+- **Fica com você:** escolher o provedor de e-mail transacional, criar a conta, preencher `SMTP_*` no
+  `.env.production` e configurar SPF e DKIM do domínio.
+
 ## Fase 7 — direitos do titular, prazos de guarda e "pronto para lançar?" (03/12/2026)
 
 - **Seus dados** (`/perfil/dados`): a pessoa baixa um JSON com tudo o que guardamos sobre ela (conta, preferências,

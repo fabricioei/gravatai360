@@ -50,7 +50,8 @@ Use um segundo diretório (ex.: `/opt/gravatai360-staging`) com `DOMAIN=staging.
 
 ## O que depende do mantenedor
 
-VPS contratado e acesso SSH; DNS do domínio; e-mail para o Let's Encrypt (`ACME_EMAIL`); SMTP para e-mails;
+VPS contratado e acesso SSH; DNS do domínio; e-mail para o Let's Encrypt (`ACME_EMAIL`); SMTP para e-mails
+(`SMTP_*`: confirmação de cadastro e troca de senha; configure SPF e DKIM);
 credenciais OAuth Google/Apple (opcionais); chave do provedor de IA (Fase 6); local externo para cópia dos
 backups (bucket S3 de outro provedor, `OFFSITE_S3_*`; ver OPERATIONS.md) e, opcionalmente, um monitor de
 batimento para o aviso de backup (`BACKUP_HEARTBEAT_URL`).

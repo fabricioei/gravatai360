@@ -287,7 +287,7 @@ describe("pronto para lançar", () => {
     });
     const { ready, blocking } = summarizeLaunchChecks(checks);
     expect(ready).toBe(false);
-    expect(blocking.map((c) => c.id)).toEqual(["segredo-login", "https", "modo-producao"]);
+    expect(blocking.map((c) => c.id)).toEqual(["segredo-login", "https", "modo-producao", "email"]);
   });
 
   it("configuração de produção passa", () => {
@@ -298,6 +298,7 @@ describe("pronto para lançar", () => {
       S3_ENDPOINT: "http://minio:9000",
       S3_ACCESS_KEY: "a",
       S3_SECRET_KEY: "b",
+      SMTP_HOST: "smtp.exemplo.test",
     });
     expect(summarizeLaunchChecks(checks)).toMatchObject({ ready: true, warnings: [] });
   });

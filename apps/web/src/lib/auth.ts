@@ -5,6 +5,13 @@ import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { prisma } from "@g360/database";
 import { hashIp, recordSecurityEvent } from "./audit";
+import {
+  emailVerificationRequired,
+  mailEnabled,
+  resetPasswordMail,
+  sendMail,
+  verifyEmailMail,
+} from "./mail";
 import { authRateLimitStore } from "./rate-limit-store";
 
 const google =
@@ -41,8 +48,29 @@ function createAuth() {
       enabled: true,
       minPasswordLength: 10,
       maxPasswordLength: 128,
-      // Verificação de e-mail obrigatória em produção quando SMTP estiver configurado (Fase 5).
-      requireEmailVerification: false,
+      // Confirmação de e-mail obrigatória quando há SMTP (lib/mail.ts).
+      requireEmailVerification: emailVerificationRequired(),
+      // "Esqueci minha senha": link de uso único, vale 1 hora; ao trocar, todas as sessões caem.
+      sendResetPassword: mailEnabled()
+        ? async ({ user, url }) => {
+            await sendMail(resetPasswordMail(user.email, url));
+            await recordSecurityEvent("password_reset_requested", user.id);
+          }
+        : undefined,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }) => {
+        await recordSecurityEvent("password_reset_done", user.id);
+      },
+    },
+    emailVerification: {
+      sendVerificationEmail: async ({ user, url }) => {
+        await sendMail(verifyEmailMail(user.email, url));
+      },
+      sendOnSignUp: emailVerificationRequired(),
+      sendOnSignIn: emailVerificationRequired(),
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24,
     },
     socialProviders: { ...google, ...apple },
     session: {
@@ -64,6 +92,11 @@ function createAuth() {
       customRules: {
         "/sign-in/email": { window: 60, max: Number(process.env.AUTH_SIGNIN_MAX_PER_MIN ?? 5) },
         "/sign-up/email": { window: 300, max: Number(process.env.AUTH_SIGNUP_MAX_PER_5MIN ?? 5) },
+        "/request-password-reset": {
+          window: 300,
+          max: Number(process.env.AUTH_RESET_MAX_PER_5MIN ?? 3),
+        },
+        "/send-verification-email": { window: 300, max: 3 },
         "/two-factor/enable": {
           window: 60,
           max: Number(process.env.AUTH_TOTP_MAX_PER_MIN ?? 5),

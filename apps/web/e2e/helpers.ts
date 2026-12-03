@@ -78,3 +78,19 @@ export async function signUpAdminWithMfa(page: Page, context: BrowserContext, na
   await page.waitForURL(/\/admin$/);
   return { email, secret };
 }
+
+/** Último e-mail gravado pelo site (MAIL_OUTBOX_DIR no playwright.config.ts) para um destinatário. */
+export async function lastMailTo(to: string): Promise<{ subject: string; text: string } | null> {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const dir = ".e2e-outbox";
+  const files = (await readdir(dir).catch(() => [] as string[])).sort().reverse();
+  for (const f of files) {
+    const mail = JSON.parse(await readFile(`${dir}/${f}`, "utf8")) as {
+      to: string;
+      subject: string;
+      text: string;
+    };
+    if (mail.to === to) return mail;
+  }
+  return null;
+}
