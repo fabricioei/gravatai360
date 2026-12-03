@@ -23,14 +23,13 @@ const ITEMS: AdminNavItem[] = [
   { href: "/admin/resumos", label: "Resumos simples", ready: true },
   { href: "/admin/ia", label: "Uso da IA", ready: true },
   { href: "/admin/impostos", label: "Regras de impostos", ready: true },
-  { href: "/admin/documentos", label: "Documentos", ready: false },
+  { href: "/admin/documentos", label: "Documentos", ready: true },
   { href: "/admin/moderacao", label: "Moderação", ready: true },
   { href: "/admin/consultas", label: "Consultas públicas", ready: true },
-  { href: "/admin/noticias", label: "Notícias", ready: false },
-  { href: "/admin/licitacoes", label: "Licitações e contratos", ready: false },
-  { href: "/admin/notificacoes", label: "Notificações", ready: false },
-  { href: "/admin/configuracoes", label: "Configurações", ready: false },
-  { href: "/admin/backup", label: "Backup", ready: false },
+  { href: "/admin/licitacoes", label: "Licitações e contratos", ready: true },
+  { href: "/admin/notificacoes", label: "Notificações", ready: true },
+  { href: "/admin/configuracoes", label: "Configurações", ready: true },
+  { href: "/admin/backup", label: "Backup", ready: true },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

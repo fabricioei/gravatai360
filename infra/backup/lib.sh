@@ -45,3 +45,16 @@ heartbeat() {
   [ "$1" = ok ] || url="$url/fail"
   curl -fsS --retry 3 --max-time 20 -o /dev/null "$url" || log heartbeat_failed
 }
+
+# Situação da última execução, lida pelo painel (/admin/backup). Só nomes, tamanhos e horários: nenhum segredo.
+# Uso: write_status ok|fail "<json dos arquivos>" offsite(true|false) verified(true|false)
+write_status() {
+  [ -n "${BACKUP_STATUS_FILE:-}" ] || return 0
+  mkdir -p "$(dirname "$BACKUP_STATUS_FILE")"
+  printf '{"result":"%s","at":"%s","files":[%s],"offsite":%s,"verified":%s,"retentionDays":%s}\n' \
+    "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$2" "$3" "$4" "${BACKUP_RETENTION_DAYS:-14}" \
+    > "$BACKUP_STATUS_FILE.tmp" && chmod 644 "$BACKUP_STATUS_FILE.tmp" && mv "$BACKUP_STATUS_FILE.tmp" "$BACKUP_STATUS_FILE" \
+    || { log status_write_failed; return 0; }
+  # Último sucesso guardado à parte: uma falha não apaga a informação do backup bom mais recente.
+  if [ "$1" = ok ]; then cp "$BACKUP_STATUS_FILE" "$(dirname "$BACKUP_STATUS_FILE")/last-ok.json" || true; fi
+}

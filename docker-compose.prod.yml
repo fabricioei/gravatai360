@@ -74,7 +74,12 @@ services:
         NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
     image: gravatai360-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    environment: *app-env
+    environment:
+      <<: *app-env
+      BACKUP_STATUS_FILE: /backup-status/status.json
+    volumes:
+      # Só a situação do último backup (nomes, tamanhos, horários), para o painel. Os backups em si não.
+      - backupstatus:/backup-status:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -192,8 +197,10 @@ services:
       OFFSITE_S3_PREFIX: ${OFFSITE_S3_PREFIX:-gravatai360}
       OFFSITE_S3_ACCESS_KEY: ${OFFSITE_S3_ACCESS_KEY:-}
       OFFSITE_S3_SECRET_KEY: ${OFFSITE_S3_SECRET_KEY:-}
+      BACKUP_STATUS_FILE: /status/status.json
     volumes:
       - ./infra/backup:/scripts:ro
+      - backupstatus:/status
       - ${BACKUP_DIR:-./backups}:/backups
       # Fotos enviadas pelos cidadãos (somente leitura), incluídas no backup diário.
       - miniodata:/minio:ro
@@ -212,5 +219,6 @@ volumes:
   pgdata:
   redisdata:
   miniodata:
+  backupstatus:
   caddy_data:
   caddy_config:

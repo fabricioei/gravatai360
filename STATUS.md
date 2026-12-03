@@ -32,6 +32,22 @@
   `"exercicios": [2021, 2022, 2023, 2024, 2025]` na configuração da tarefa `siconfi.rreo`.
 - Não restam páginas "em breve" no site público.
 
+## Painel: módulos restantes (03/12/2026)
+
+- **Backup** (`/admin/backup`): última execução e último sucesso (arquivos, tamanhos, cópia externa, teste de
+  restauração), alerta se passar de 26 h sem sucesso. Novo volume `backupstatus` no Compose.
+- **Configurações** (`/admin/configuracoes`): o que está ligado no servidor (login social, Gravi, busca, resumos,
+  armazenamento, backup). Segredos só como "Configurado"/"Não configurado"; mudança continua no `.env.production`.
+- **Notificações** (`/admin/notificacoes`): números agregados dos avisos no site e do que as pessoas acompanham,
+  sem identificar ninguém. E-mail, push e WhatsApp seguem desligados (dependem de credenciais e autorização).
+- **Documentos** (`/admin/documentos`): documentos brutos coletados, por fonte, com versões e link da origem.
+- **Licitações e contratos** (`/admin/licitacoes`): confirmar, tirar do ar para revisar ou arquivar, com auditoria.
+- O item "Notícias" saiu do menu do painel: a Central de atualizações é montada sozinha a partir do que já foi
+  publicado e não tem conteúdo próprio para editar.
+- **Testado:** script de backup contra Postgres e S3 falso (status gravado, falha preserva o último sucesso, sem
+  segredo no arquivo), leitura do status (unidade), E2E do painel (todas as páginas, acessibilidade, licitação
+  tirada do ar e publicada de novo com auditoria). Compose validado com `docker compose config`.
+
 ## Política, legislação e central de atualizações (03/12/2026)
 
 - **Legislação** (`/legislacao`): leis e decretos com ementa, datas, situação de vigência (só pelas datas da
