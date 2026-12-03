@@ -94,7 +94,13 @@ export async function startRun(jobId: string, attempt: number) {
  */
 export async function runCollection(
   collectionJobId: string,
-  opts: { dryRun?: boolean; attempt?: number; ignoreDisabled?: boolean } = {},
+  opts: {
+    dryRun?: boolean;
+    attempt?: number;
+    ignoreDisabled?: boolean;
+    /** Espera entre retentativas do coletor (injetável nos testes). */
+    sleep?: (ms: number) => Promise<void>;
+  } = {},
 ): Promise<CollectionSummary> {
   const cj = await prisma.collectionJob.findUnique({
     where: { id: collectionJobId },
@@ -122,14 +128,18 @@ export async function runCollection(
     cfg.cnpjs = await knownAgencyCnpjs(prisma, municipalityId);
   }
   const cursor = typeof cfg.cursor === "string" ? cfg.cursor : null;
-  const fetch = createPoliteFetch({ minIntervalMs: collector.minRequestIntervalMs });
+  const fetch = createPoliteFetch({
+    minIntervalMs: collector.minRequestIntervalMs,
+    timeoutMs: collector.requestTimeoutMs,
+  });
 
   if (opts.dryRun) {
-    const result = await collector.run({ fetch, cursor, config: cfg });
+    const result = await collector.run({ fetch, cursor, config: cfg, sleep: opts.sleep });
     return {
       ...empty,
       dryRun: true,
       seen: result.records.length,
+      issues: result.warnings ?? [],
       nextCursor: result.nextCursor,
       sample: result.records
         .slice(0, 5)
@@ -148,8 +158,12 @@ export async function runCollection(
   }
   const started = Date.now();
   try {
-    const result = await collector.run({ fetch, cursor, config: cfg });
-    const s: CollectionSummary = { ...empty, seen: result.records.length };
+    const result = await collector.run({ fetch, cursor, config: cfg, sleep: opts.sleep });
+    const s: CollectionSummary = {
+      ...empty,
+      seen: result.records.length,
+      issues: [...(result.warnings ?? [])],
+    };
     const projector = PROJECTORS[collector.key];
     if (projector && !municipalityId) {
       throw new Error("Município da tarefa não encontrado (defina ibgeCode na configuração).");

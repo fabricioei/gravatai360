@@ -12,7 +12,8 @@
  * O manual não informa limite de requisições nem intervalo máximo de datas: usamos janelas curtas
  * e intervalo mínimo entre chamadas, ajustáveis na configuração da tarefa.
  */
-import type { CollectedRecord, Collector, CollectorContext } from "./types";
+import { CircuitOpenError } from "./http";
+import type { CollectedRecord, Collector, CollectorContext, CollectorResult } from "./types";
 
 export const PNCP_BASE_URL = "https://pncp.gov.br/api/consulta";
 
@@ -183,6 +184,11 @@ export function parseDay(s: string): Date {
 
 const DAY = 86_400_000;
 
+/** Janela padrão por consulta (ajustável em `windowDays` na configuração da tarefa). */
+export const PNCP_WINDOW_DAYS = 30;
+/** Duração máxima padrão de uma execução; o que faltar continua na próxima. */
+export const PNCP_MAX_RUN_MINUTES = 60;
+
 /** Divide [start, end] em janelas de até `days` dias (inclusivas). */
 export function dateWindows(start: Date, end: Date, days: number): [Date, Date][] {
   const out: [Date, Date][] = [];
@@ -216,9 +222,50 @@ export function pncpPageSize(path: PncpPath, wanted?: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
+/**
+ * A API de Consultas do PNCP é lenta (dezenas de segundos por consulta em produção) e às
+ * vezes fecha a conexão. Por isso: tempo limite generoso por página e retentativa com
+ * espera crescente em falha transitória (rede, tempo limite, 429 e 5xx).
+ */
+export const PNCP_REQUEST_TIMEOUT_MS = 90_000;
+export const PNCP_RETRY_DELAYS_MS = [5_000, 20_000, 60_000] as const;
+
+function isTransientStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Uma página, com retentativa. Erros definitivos (4xx, circuito aberto) sobem na hora. */
+async function fetchPncpPage<T>(
+  ctx: Pick<CollectorContext, "fetch" | "sleep">,
+  url: string,
+): Promise<PncpEnvelope<T> | null> {
+  const sleep = ctx.sleep ?? defaultSleep;
+  for (let attempt = 0; ; attempt++) {
+    const delay = PNCP_RETRY_DELAYS_MS[attempt];
+    try {
+      const res = await ctx.fetch(url, { headers: { Accept: "application/json" } });
+      if (res.status === 204) return null;
+      if (!res.ok) {
+        const err = new PncpHttpError(res.status, url, await res.text().catch(() => ""));
+        if (!isTransientStatus(res.status) || delay === undefined) throw err;
+      } else {
+        // A leitura do corpo também pode falhar (conexão fechada no meio da resposta).
+        return (await res.json()) as PncpEnvelope<T>;
+      }
+    } catch (e) {
+      if (e instanceof PncpHttpError || e instanceof CircuitOpenError || delay === undefined) {
+        throw e;
+      }
+    }
+    await sleep(delay);
+  }
+}
+
 /** Busca todas as páginas de um endpoint do PNCP. HTTP 204 = sem registros. */
 export async function fetchPncpAll<T>(
-  ctx: Pick<CollectorContext, "fetch">,
+  ctx: Pick<CollectorContext, "fetch" | "sleep">,
   path: PncpPath,
   params: Record<string, string | number>,
   opts: { pageSize?: number; maxPages?: number } = {},
@@ -234,10 +281,8 @@ export async function fetchPncpAll<T>(
     );
     const url = `${PNCP_BASE_URL}${path}?${qs}`;
     urls.push(url);
-    const res = await ctx.fetch(url, { headers: { Accept: "application/json" } });
-    if (res.status === 204) break;
-    if (!res.ok) throw new PncpHttpError(res.status, url, await res.text().catch(() => ""));
-    const body = (await res.json()) as PncpEnvelope<T>;
+    const body = await fetchPncpPage<T>(ctx, url);
+    if (!body) break;
     const data = body.data ?? [];
     items.push(...data);
     const remaining =
@@ -249,6 +294,55 @@ export async function fetchPncpAll<T>(
     }
   }
   return { items, urls };
+}
+
+/**
+ * Percorre as janelas de datas em ordem e para de forma limpa quando:
+ *  - uma janela falha depois das retentativas e alguma anterior já foi concluída; ou
+ *  - a execução passa da duração máxima (`maxRunMinutes`).
+ * Nesses casos devolve o que foi coletado com um aviso, e o cursor avança só até a última
+ * janela completa. Assim uma carga longa progride a cada execução em vez de recomeçar do
+ * zero. Falha logo na primeira janela continua sendo erro.
+ */
+export async function collectPncpWindows<T>(
+  cfg: PncpConfig,
+  range: { start: Date; end: Date },
+  collectWindow: (a: Date, b: Date) => Promise<CollectedRecord<T>[]>,
+  clock: () => number = Date.now,
+): Promise<CollectorResult<T>> {
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const seen = new Map<string, CollectedRecord<T>>();
+  const windows = dateWindows(range.start, range.end, cfg.windowDays ?? PNCP_WINDOW_DAYS);
+  const deadline = clock() + (cfg.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES) * 60_000;
+  let done: Date | null = null;
+  const partial = (reason: string): CollectorResult<T> => {
+    // O próximo início é "cursor - sobreposição": compensa para retomar de onde parou.
+    const resume = Math.min(done!.getTime() + (cfg.overlapDays ?? 0) * DAY, range.end.getTime());
+    return {
+      records: [...seen.values()],
+      nextCursor: day(new Date(resume)),
+      warnings: [
+        `Coleta parcial do PNCP: concluída até ${day(done!)} de ${day(range.end)}; continua na próxima execução. Motivo: ${reason.slice(0, 500)}`,
+      ],
+    };
+  };
+  for (const [a, b] of windows) {
+    if (done && clock() >= deadline) {
+      return partial(
+        `duração máxima de ${cfg.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES} min atingida.`,
+      );
+    }
+    let records: CollectedRecord<T>[];
+    try {
+      records = await collectWindow(a, b);
+    } catch (e) {
+      if (!done) throw e;
+      return partial(e instanceof Error ? e.message : String(e));
+    }
+    for (const r of records) seen.set(r.externalId, r);
+    done = b;
+  }
+  return { records: [...seen.values()], nextCursor: day(range.end) };
 }
 
 /**
@@ -288,6 +382,8 @@ export interface PncpConfig {
    * Garante a coleta mesmo antes de existir alguma contratação gravada.
    */
   cnpjsBase?: string[];
+  /** Duração máxima de uma execução, em minutos. Padrão 60; o resto fica para a próxima. */
+  maxRunMinutes?: number;
   /** Tamanho de página desejado; é ajustado ao limite de cada endpoint. */
   pageSize?: number;
 }
@@ -303,11 +399,12 @@ export function readPncpConfig(raw: Record<string, unknown> | undefined): PncpCo
   return {
     ibgeCode,
     startDate: typeof raw?.startDate === "string" ? raw.startDate : undefined,
-    windowDays: Number(raw?.windowDays ?? 30) || 30,
+    windowDays: Number(raw?.windowDays ?? PNCP_WINDOW_DAYS) || PNCP_WINDOW_DAYS,
     overlapDays: Number(raw?.overlapDays ?? 15) || 0,
     modalidades: Array.isArray(raw?.modalidades)
       ? (raw.modalidades as unknown[]).map(Number).filter((n) => PNCP_MODALIDADES[n])
       : undefined,
+    maxRunMinutes: Number(raw?.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES) || PNCP_MAX_RUN_MINUTES,
     cnpjs: readCnpjs(raw?.cnpjs),
     cnpjsBase: readCnpjs(raw?.cnpjsBase),
     pageSize: raw?.pageSize === undefined ? undefined : Number(raw.pageSize) || undefined,
@@ -373,13 +470,15 @@ export const pncpContratacoesCollector: Collector<PncpContratacao> = {
   description:
     "Contratações (licitações, dispensas e inexigibilidades) do município publicadas no PNCP, por modalidade e janela de datas.",
   minRequestIntervalMs: 1_000,
+  requestTimeoutMs: PNCP_REQUEST_TIMEOUT_MS,
   async run(ctx) {
     const cfg = readPncpConfig(ctx.config);
     const now = ctx.now?.() ?? new Date();
     const { start, end } = collectionRange(cfg, ctx.cursor, now);
-    const seen = new Map<string, CollectedRecord<PncpContratacao>>();
-    for (const [a, b] of dateWindows(start, end, cfg.windowDays ?? 30)) {
-      for (const mod of cfg.modalidades ?? Object.keys(PNCP_MODALIDADES).map(Number)) {
+    const modalidades = cfg.modalidades ?? Object.keys(PNCP_MODALIDADES).map(Number);
+    return collectPncpWindows(cfg, { start, end }, async (a, b) => {
+      const out: CollectedRecord<PncpContratacao>[] = [];
+      for (const mod of modalidades) {
         const { items, urls } = await fetchPncpAll<PncpContratacao>(
           ctx,
           "/v1/contratacoes/publicacao",
@@ -394,11 +493,11 @@ export const pncpContratacoesCollector: Collector<PncpContratacao> = {
         for (const c of items) {
           // Verificação: o filtro é do lado da API; conferimos de novo antes de aceitar.
           if (!c?.numeroControlePNCP || !sameIbge(c.unidadeOrgao, cfg.ibgeCode)) continue;
-          seen.set(c.numeroControlePNCP, contratacaoRecord(c, urls[0]!));
+          out.push(contratacaoRecord(c, urls[0]!));
         }
       }
-    }
-    return { records: [...seen.values()], nextCursor: end.toISOString().slice(0, 10) };
+      return out;
+    });
   },
 };
 
@@ -409,6 +508,7 @@ export const pncpContratosCollector: Collector<PncpContrato> = {
   description:
     "Contratos e empenhos com força de contrato dos órgãos do município (CNPJs descobertos nas contratações), publicados no PNCP.",
   minRequestIntervalMs: 1_000,
+  requestTimeoutMs: PNCP_REQUEST_TIMEOUT_MS,
   async run(ctx) {
     const cfg = readPncpConfig(ctx.config);
     const cnpjs = [...new Set([...(cfg.cnpjsBase ?? []), ...(cfg.cnpjs ?? [])])];
@@ -419,8 +519,8 @@ export const pncpContratosCollector: Collector<PncpContrato> = {
     }
     const now = ctx.now?.() ?? new Date();
     const { start, end } = collectionRange(cfg, ctx.cursor, now);
-    const seen = new Map<string, CollectedRecord<PncpContrato>>();
-    for (const [a, b] of dateWindows(start, end, cfg.windowDays ?? 30)) {
+    return collectPncpWindows(cfg, { start, end }, async (a, b) => {
+      const out: CollectedRecord<PncpContrato>[] = [];
       for (const cnpj of cnpjs) {
         const { items, urls } = await fetchPncpAll<PncpContrato>(
           ctx,
@@ -430,10 +530,10 @@ export const pncpContratosCollector: Collector<PncpContrato> = {
         );
         for (const c of items) {
           if (!c?.numeroControlePNCP || !sameIbge(c.unidadeOrgao, cfg.ibgeCode)) continue;
-          seen.set(c.numeroControlePNCP, contratoRecord(c, urls[0]!));
+          out.push(contratoRecord(c, urls[0]!));
         }
       }
-    }
-    return { records: [...seen.values()], nextCursor: end.toISOString().slice(0, 10) };
+      return out;
+    });
   },
 };

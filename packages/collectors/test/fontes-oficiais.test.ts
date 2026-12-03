@@ -9,6 +9,7 @@ import {
   pncpContratacoesCollector,
   pncpContratosCollector,
   readPncpConfig,
+  collectPncpWindows,
   pncpPageSize,
   siconfiComparisonCollector,
   siconfiDcaCollector,
@@ -149,6 +150,123 @@ describe("coletor pncp.contratacoes", () => {
         now: () => new Date("2026-03-02T12:00:00Z"),
       }),
     ).rejects.toThrow(/HTTP 422/);
+  });
+});
+
+describe("PNCP lento ou instável", () => {
+  const ok = (n: string) => json({ data: [contratacao(n)], totalPaginas: 1, paginasRestantes: 0 });
+  const run = (fetch: (u: string) => Promise<Response>, extra: Record<string, unknown> = {}) => {
+    const waits: number[] = [];
+    const p = pncpContratacoesCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, startDate: "2026-03-01", modalidades: [6], ...extra },
+      now: () => new Date("2026-03-02T12:00:00Z"),
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+    });
+    return { p, waits };
+  };
+
+  it("usa tempo limite de 90 s por requisição", () => {
+    expect(pncpContratacoesCollector.requestTimeoutMs).toBe(90_000);
+    expect(pncpContratosCollector.requestTimeoutMs).toBe(90_000);
+  });
+
+  it("repete com espera crescente após tempo limite, conexão fechada e 503", async () => {
+    let n = 0;
+    const { p, waits } = run(async () => {
+      n++;
+      if (n === 1) throw new DOMException("This operation was aborted", "AbortError");
+      if (n === 2) throw new TypeError("terminated");
+      if (n === 3) return new Response("indisponível", { status: 503 });
+      return ok("A-1");
+    });
+    const r = await p;
+    expect(r.records.map((x) => x.externalId)).toEqual(["contratacao:A-1"]);
+    expect(waits).toEqual([5_000, 20_000, 60_000]);
+    expect(r.warnings).toBeUndefined();
+  });
+
+  it("repete quando a conexão cai no meio do corpo da resposta", async () => {
+    let n = 0;
+    const { p, waits } = run(async () => {
+      n++;
+      if (n === 1) return new Response("{ cortado", { status: 200 });
+      return ok("A-1");
+    });
+    expect((await p).records).toHaveLength(1);
+    expect(waits).toEqual([5_000]);
+  });
+
+  it("desiste após a última tentativa e não repete erro definitivo (400)", async () => {
+    let n = 0;
+    const a = run(async () => {
+      n++;
+      throw new DOMException("This operation was aborted", "AbortError");
+    });
+    await expect(a.p).rejects.toThrow(/aborted/);
+    expect(n).toBe(4);
+
+    let m = 0;
+    const b = run(async () => {
+      m++;
+      return new Response("parâmetro inválido", { status: 400 });
+    });
+    await expect(b.p).rejects.toThrow(/HTTP 400/);
+    expect(m).toBe(1);
+    expect(b.waits).toEqual([]);
+  });
+
+  it("falha no meio: guarda as janelas concluídas e retoma da que falhou", async () => {
+    const cfg = { startDate: "2026-01-01", windowDays: 10, overlapDays: 15 };
+    const first = run(async (u) => {
+      const ini = new URL(u).searchParams.get("dataInicial");
+      if (ini === "20260121") throw new TypeError("terminated");
+      return ok(`W-${ini}`);
+    }, cfg);
+    const r = await first.p;
+    expect(r.records.map((x) => x.externalId)).toEqual([
+      "contratacao:W-20260101",
+      "contratacao:W-20260111",
+    ]);
+    expect(r.warnings?.[0]).toMatch(/Coleta parcial.*2026-01-20/);
+    // Cursor compensado pela sobreposição: a próxima execução recomeça em 20/01.
+    expect(r.nextCursor).toBe("2026-02-04");
+    const range = collectionRange(
+      readPncpConfig({ ibgeCode: IBGE, ...cfg }),
+      r.nextCursor,
+      new Date("2026-03-02T12:00:00Z"),
+    );
+    expect(range.start.toISOString().slice(0, 10)).toBe("2026-01-20");
+  });
+
+  it("falha logo na primeira janela continua sendo erro", async () => {
+    const { p } = run(
+      async () => {
+        throw new TypeError("terminated");
+      },
+      { startDate: "2026-01-01", windowDays: 10 },
+    );
+    await expect(p).rejects.toThrow(/terminated/);
+  });
+
+  it("para na duração máxima e continua na próxima execução", async () => {
+    let t = 0;
+    const cfg = readPncpConfig({ ibgeCode: IBGE, windowDays: 10, maxRunMinutes: 30 });
+    const calls: string[] = [];
+    const r = await collectPncpWindows(
+      cfg,
+      { start: new Date("2026-01-01T00:00:00Z"), end: new Date("2026-03-02T00:00:00Z") },
+      async (a) => {
+        calls.push(a.toISOString().slice(0, 10));
+        t += 20 * 60_000; // cada janela "leva" 20 minutos
+        return [];
+      },
+      () => t,
+    );
+    expect(calls).toEqual(["2026-01-01", "2026-01-11"]);
+    expect(r.warnings?.[0]).toMatch(/duração máxima de 30 min/);
   });
 });
 
