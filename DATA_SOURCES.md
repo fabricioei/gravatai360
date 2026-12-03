@@ -188,3 +188,27 @@ quadrimestre), lido pelo navegador:
   `LimiteDefinidoPorResolucaoDoSenadoFederal`, `LimiteDeAlerta`.
 - Páginas: `/transparencia/dividas` (Anexo 02) e `/transparencia/servidores` (Anexo 01). Só totais; nenhum dado
   individual de servidor.
+- Câmara (`co_poder=L`): conferido em 03/12/2026 (2025, 3º quadrimestre): 143 linhas, instituição "Câmara de
+  Vereadores de Gravataí - RS", mesmas contas e colunas do Anexo 01. O coletor busca por padrão os dois poderes
+  (config `poderes`, padrão `["E","L"]`); a Câmara só tem o Anexo 01, gravado como `rgf-camara:<ano>:<período>:<anexo>`.
+  Valores reais de referência (12 meses até dez/2025, despesa bruta com pessoal): Prefeitura R$ 675.501.472,40;
+  Câmara R$ 21.674.144,17.
+
+## Folha de pagamento (`/folha`)
+
+- Custo total: despesa bruta com pessoal (RGF Anexo 01) da Prefeitura e da Câmara, no mesmo período. Inclui
+  salários e vantagens, contribuição patronal, aposentadorias e pensões. A média mensal é o total de 12 meses ÷ 12
+  (conta nossa, dita na página). Só soma os dois órgãos quando os relatórios são do mesmo período.
+- Valores por cargo (`packages/shared/src/payroll.ts`), lidos no Portal de Legislação (CESPRO) em 03/12/2026, todos
+  vigentes desde 01/01/2026, brutos e sem vantagens pessoais:
+  - Decreto 23.891/2026: prefeito R$ 28.936,07; vice R$ 20.255,24; secretários, procurador-geral e chefe de
+    gabinete R$ 15.272,83; CC 1 a CC 10 de R$ 2.879,66 a R$ 12.141,26.
+  - Lei 4.761/2024 (subsídios 2025–2028: vereador R$ 14.660,04) + Lei 5.003/2025 (revisão de 4,18% dos
+    vereadores a partir de jan/2026) = R$ 15.272,83 (mesmo valor do secretário, que tinha a mesma base).
+  - Decreto 23.889/2026: professor e professor de educação infantil, 20 h semanais, níveis I-M a V-M, de
+    R$ 2.535,64 a R$ 3.579,26 (única jornada da tabela para o cargo).
+- Atualização anual: em janeiro saem os decretos "FIXA TABELAS DE REMUNERAÇÃO" (índice "Agentes Políticos >
+  Fixação de Subsídios" do CESPRO) e a lei de revisão da Câmara; trocar valores, links e `PAY_REFERENCE_YEAR`.
+- Não disponível sem contornar bloqueio: quantidade de pessoas por cargo, médias efetivamente pagas e salários
+  individuais (portais Atende.Net, robots.txt proíbe) e tabelas dos servidores da Câmara. O TCE-RS (dados abertos)
+  só tem a gestão fiscal agregada, igual ao RGF. Caminho: pedido pela LAI ou arquivo oficial pela importação manual.

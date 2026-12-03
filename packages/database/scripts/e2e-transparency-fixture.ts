@@ -405,6 +405,36 @@ for (const [exercicio, periodo, anexo, rows] of [
   });
 }
 
+// RGF fictício da Câmara (co_poder=L, só o Anexo 01), mesmo período da Prefeitura, para a página Folha.
+await prisma.sourceDocument.create({
+  data: {
+    sourceId: siconfi.id,
+    municipalityId: m.id,
+    externalId: "rgf-camara:2026:2:RGF-Anexo 01",
+    title: "RGF Câmara 2026, 2º quadrimestre — RGF-Anexo 01 (fictício)",
+    url: "https://example.org/e2e/siconfi-rgf-camara",
+    contentHash: "e2e-rgf-camara-2026",
+    rawData: {
+      ente: "4309209",
+      exercicio: 2026,
+      periodo: 2,
+      periodicidade: "Q",
+      anexo: "RGF-Anexo 01",
+      poder: "L",
+      rows: (
+        [
+          ["DespesaComPessoalBruta", "DESPESA BRUTA COM PESSOAL (I)", 24],
+          ["DespesaComPessoalAtivoBruta", "Pessoal Ativo", 20],
+          ["DespesaComPessoalInativoEPensionistasBruta", "Pessoal Inativo e Pensionistas", 4],
+        ] as const
+      ).map(([cod, conta, v]) => ({
+        ...rgfRow(2026, 2, "RGF-Anexo 01", cod, conta, "TOTAL (ÚLTIMOS 12 MESES) (a)", v),
+        co_poder: "L",
+      })),
+    },
+  },
+});
+
 // Comparar cidades: fechamentos fictícios no formato real (Portão sem RGF, para testar o traço).
 const cmpRow = (
   ibge: string,

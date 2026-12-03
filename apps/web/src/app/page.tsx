@@ -12,6 +12,9 @@ import { listOpinions } from "@/lib/comments";
 import { getLatestVote } from "@/lib/legislative";
 import { listReports } from "@/lib/reports";
 import { VoicesPreview } from "@/components/home/voices";
+import { PayrollTeaser } from "@/components/payroll";
+import { getPayrollOverview, periodLabel } from "@/lib/payroll";
+import { payReference } from "@g360/shared";
 
 // Só a página inicial declara canonical "/" (filtros da linha do tempo não viram páginas separadas).
 // No layout, isso fazia todas as páginas apontarem para a inicial.
@@ -34,13 +37,14 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   const filtering = Object.values(filter).some(Boolean);
 
-  const [indicators, feed, rreo, voices, vote, reports] = await Promise.all([
+  const [indicators, feed, rreo, voices, vote, reports, payroll] = await Promise.all([
     getHomeIndicators(HOME_INDICATORS.map((i) => i.key)).catch(() => []),
     getFeed({ ...filter, take: 20 }).catch(() => []),
     pickRreo(RREO_ANEXO_RECEITAS).catch(() => ({ periods: [], doc: null })),
     listOpinions({ take: 3 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
     getLatestVote().catch(() => null),
     listReports({ order: "apoios", page: 1 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
+    getPayrollOverview().catch(() => null),
   ]);
   const top = reports.rows[0];
   const report: HeroReport | null = top
@@ -121,6 +125,25 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
               : `${pending} números ainda não foram conferidos na fonte oficial e por isso não aparecem.`}
           </p>
         )}
+      </HomeSection>
+
+      <HomeSection
+        id="folha"
+        label="Folha de pagamento"
+        title="Quanto custa a máquina pública"
+        description="O gasto mensal da Prefeitura e da Câmara com pessoal e quanto a lei fixa para cada cargo, do prefeito ao professor."
+        action={{ href: "/folha", label: "Ver a comparação completa" }}
+      >
+        <PayrollTeaser
+          monthly={payroll?.monthlyTotal ?? payroll?.prefeitura?.cost.monthlyAverage ?? null}
+          label={
+            payroll?.prefeitura
+              ? `${payroll.samePeriod ? "Prefeitura + Câmara" : "Prefeitura"} · ${periodLabel(payroll.prefeitura.cost)}`
+              : null
+          }
+          roles={["prefeito", "vereador", "cc", "professor"].map((id) => payReference(id)!)}
+          base={payReference("professor")!}
+        />
       </HomeSection>
 
       <div id="feed" className="scroll-mt-20">

@@ -41,6 +41,12 @@ const SECTIONS = [
     ready: true,
   },
   {
+    href: "/folha",
+    title: "Folha de pagamento",
+    text: "Quanto custa a folha por mês e quanto recebem prefeito, vereadores, CCs e professores.",
+    ready: true,
+  },
+  {
     href: "/transparencia/servidores",
     title: "Servidores",
     text: "Gasto com pessoal e o limite da Lei de Responsabilidade Fiscal (RGF).",

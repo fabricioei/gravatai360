@@ -130,6 +130,7 @@ export const SITE_MAP: SiteMapGroup[] = [
       { href: "/licitacoes", label: "Compras", text: "Licitações e preços" },
       { href: "/contratos", label: "Contratos", text: "Quem a Prefeitura contratou" },
       { href: "/transparencia/dividas", label: "Dívidas", text: "Quanto a cidade deve" },
+      { href: "/folha", label: "Folha de pagamento", text: "Do prefeito ao professor" },
       { href: "/transparencia/servidores", label: "Servidores", text: "Gasto com pessoal" },
       { href: "/obras", label: "Obras", text: "O que está sendo construído" },
     ],

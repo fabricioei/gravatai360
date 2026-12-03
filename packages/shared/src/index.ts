@@ -17,3 +17,4 @@ export * from "./price-reference";
 export * from "./bill-impact";
 export * from "./account";
 export * from "./bill-page";
+export * from "./payroll";
