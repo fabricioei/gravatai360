@@ -24,19 +24,73 @@ async function photoWithExif() {
     .toBuffer();
 }
 
-test("formulário de problema é acessível e mantém o texto quando há erro", async ({ page }) => {
+async function stepToProblem(page: Page, hint: string) {
+  await page.getByRole("button", { name: /Seguir sem foto|Continuar/ }).click();
+  await page.getByLabel("Rua e ponto de referência").fill(hint);
+  await page.getByRole("button", { name: "Continuar" }).click();
+}
+
+test("registro em etapas é acessível e aponta o que falta em cada etapa", async ({ page }) => {
   await signUp(page, "Eva Teste", uniqueEmail("bairro"));
   await page.goto("/meu-bairro/novo");
   await a11yAndOverflow(page);
-  await page.getByLabel("O que está acontecendo?").fill("Curto");
-  await page.getByLabel("Ponto de referência").fill("Rua Fictícia, perto da escola");
-  await page.getByRole("button", { name: "Enviar para moderação" }).click();
-  await expect(page.getByText("Escolha o tipo de problema.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mostre o problema" })).toBeVisible();
+  await page.getByRole("button", { name: "Seguir sem foto" }).click();
+  await expect(page.getByRole("heading", { name: "Onde fica?" })).toBeFocused();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Escreva a rua e um ponto de referência")).toBeVisible();
+  await page.getByLabel("Rua e ponto de referência").fill("Rua Fictícia, perto da escola");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Qual é o problema?" })).toBeVisible();
+  await a11yAndOverflow(page);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Escolha a categoria.")).toBeVisible();
+  await expect(page.getByText("Título: escreva ao menos 5 caracteres.")).toBeVisible();
   await expect(page.getByText("Descrição: escreva ao menos 20 caracteres.")).toBeVisible();
-  await expect(page.getByLabel("Ponto de referência")).toHaveValue("Rua Fictícia, perto da escola");
+  // 14 categorias administráveis, com o nome de cada uma
+  await expect(page.getByRole("radio")).toHaveCount(14);
+  await page.getByText("Iluminação pública", { exact: true }).click();
+  await page.getByLabel("Título").fill("Poste apagado");
+  await page
+    .getByLabel("O que está acontecendo?")
+    .fill("Poste apagado há duas semanas na esquina.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Confira e envie" })).toBeVisible();
+  await expect(page.getByText("Iluminação pública: Poste apagado")).toBeVisible();
+  // Voltar para editar mantém o que foi escrito
+  await page.getByRole("button", { name: "Editar Local" }).click();
+  await expect(page.getByLabel("Rua e ponto de referência")).toHaveValue(
+    "Rua Fictícia, perto da escola",
+  );
+  await a11yAndOverflow(page);
 });
 
-test("problema com foto: sem EXIF, local aproximado, moderação, apoio, comentário e duplicidade", async ({
+test("anonimato público: o nome do autor não aparece na ocorrência", async ({ page }) => {
+  await signUp(page, "Olga Anônima Sobrenome", uniqueEmail("anon"));
+  await page.goto("/meu-bairro/novo");
+  await stepToProblem(page, "Rua Fictícia Anônima, perto da praça");
+  await page.getByText("Praças e parques", { exact: true }).click();
+  await page.getByLabel("Título").fill("Brinquedo quebrado na praça");
+  await page
+    .getByLabel("O que está acontecendo?")
+    .fill("O balanço está quebrado e com ferro exposto, perigoso para crianças.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByText("Anônimo no site").click();
+  await page.getByRole("button", { name: "Enviar ocorrência" }).click();
+  await page.waitForURL(/\/meu-bairro\/ocorrencias\/G360-\d{4}-\d{6}\?enviado=1/);
+  await expect(page.getByText(/Ocorrência recebida\. Protocolo G360-\d{4}-\d{6}/)).toBeVisible();
+  await expect(page.getByText("por Morador anônimo")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Olga")).toHaveCount(0);
+  const protocol = new URL(page.url()).pathname.split("/").pop()!;
+  const [row] = await sql<{ anonymous: boolean; slug: string; status: string }>(
+    `SELECT r.anonymous, c.slug, r.status FROM citizen_reports r JOIN report_categories c ON c.id = r."categoryId" WHERE r.protocol = $1`,
+    [protocol],
+  );
+  expect(row).toEqual({ anonymous: true, slug: "pracas-e-parques", status: "UNDER_MODERATION" });
+  await a11yAndOverflow(page);
+});
+
+test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, apoio único, comentário e duplicidade", async ({
   page,
   context,
 }) => {
@@ -50,52 +104,82 @@ test("problema com foto: sem EXIF, local aproximado, moderação, apoio, coment�
   );
   const tag = Date.now().toString(36);
   const hint = `Rua Fictícia ${tag}, esquina com a Rua Teste`;
+  const title = `Buraco grande ${tag}`;
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: -29.944123, longitude: -50.991987 });
 
   const authorEmail = uniqueEmail("autor");
   await signUp(page, "Fábio Morador Sobrenome", authorEmail);
   await page.goto("/meu-bairro/novo");
-  await page.getByLabel("Tipo de problema").selectOption("POTHOLE");
-  await page
-    .getByLabel("O que está acontecendo?")
-    .fill("Buraco grande no meio da pista, carros desviam pela contramão.");
-  await page.getByLabel("Ponto de referência").fill(hint);
-  await page.getByRole("button", { name: "Usar minha localização aproximada" }).click();
-  await expect(page.getByText("Localização aproximada adicionada")).toBeVisible();
-  await page.getByLabel("Foto (opcional)").setInputFiles({
+  await page.getByLabel("Escolher da galeria").setInputFiles({
     name: "buraco.jpg",
     mimeType: "image/jpeg",
     buffer: await photoWithExif(),
   });
-  await page.getByRole("button", { name: "Enviar para moderação" }).click();
-  await page.waitForURL(/\/meu-bairro\/problemas\/[^/?]+\?enviado=1/);
+  await expect(page.getByRole("img", { name: "Foto 1 escolhida" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Usar minha localização" }).click();
+  await expect(page.getByText("Localização aproximada adicionada")).toBeVisible();
+  await page.getByLabel("Rua e ponto de referência").fill(hint);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByText("Buracos nas ruas", { exact: true }).click();
+  await page.getByLabel("Título").fill(title);
+  await page
+    .getByLabel("O que está acontecendo?")
+    .fill("Buraco grande no meio da pista, carros desviam pela contramão.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Enviar ocorrência" }).click();
+  await page.waitForURL(/\/meu-bairro\/ocorrencias\/G360-\d{4}-\d{6}\?enviado=1/);
   const reportPath = new URL(page.url()).pathname;
-  const reportId = reportPath.split("/").pop()!;
+  const protocol = reportPath.split("/").pop()!;
 
-  const [row] = await sql<{ lat: number; lng: number; photoKey: string; status: string }>(
-    `SELECT ST_Y(location) AS lat, ST_X(location) AS lng, "photoKey", status FROM citizen_reports WHERE id = $1`,
-    [reportId],
+  const [row] = await sql<{
+    id: string;
+    lat: number;
+    lng: number;
+    status: string;
+    key: string;
+    events: string[];
+  }>(
+    `SELECT r.id, ST_Y(location) AS lat, ST_X(location) AS lng, r.status, m.key,
+            (SELECT array_agg(type ORDER BY "createdAt") FROM report_events e WHERE e."reportId" = r.id) AS events
+     FROM citizen_reports r JOIN report_media m ON m."reportId" = r.id WHERE r.protocol = $1`,
+    [protocol],
   );
-  expect(row).toMatchObject({ lat: -29.944, lng: -50.992, status: "UNDER_MODERATION" });
-  expect(row!.photoKey).toMatch(/^reports\/[a-f0-9]{32}\.webp$/);
-  await expect(page.getByRole("img", { name: /Foto enviada pelo morador/ })).toBeVisible();
+  expect(row).toMatchObject({
+    lat: -29.944,
+    lng: -50.992,
+    status: "UNDER_MODERATION",
+    events: ["CREATED"],
+  });
+  expect(row!.key).toMatch(/^reports\/[a-f0-9]{32}\.webp$/);
+  await expect(page.getByRole("img", { name: /Foto 1 enviada pelo morador/ })).toBeVisible();
 
   // Antes da moderação: nem a página nem a foto são públicas
   await context.clearCookies();
   expect((await page.goto(reportPath))!.status()).toBe(404);
-  expect((await page.request.get(`/api/fotos/${row!.photoKey}`)).status()).toBe(404);
+  expect((await page.request.get(`/api/fotos/${row!.key}`)).status()).toBe(404);
+  // Endereço antigo redireciona para o protocolo
+  const legacy = await page.request.get(`/meu-bairro/problemas/${row!.id}`, { maxRedirects: 0 });
+  expect(legacy.status()).toBe(308);
+  expect(legacy.headers()["location"]).toContain(reportPath);
 
-  // Moderação aprova
+  // Moderação aprova e registra o encaminhamento
   const started = new Date();
   await signUpAdminWithMfa(page, context);
   await page.goto("/admin/moderacao");
-  await page.getByRole("button", { name: `Aprovar Buraco: ${hint}` }).click();
-  await expect(page.getByRole("button", { name: `Aprovar Buraco: ${hint}` })).toHaveCount(0);
+  await page.getByRole("button", { name: `Aprovar ${title}` }).click();
+  await expect(page.getByRole("button", { name: `Aprovar ${title}` })).toHaveCount(0);
+  const item = page.getByRole("listitem").filter({ hasText: protocol });
+  await item.getByLabel("Nova situação").selectOption("FORWARDED");
+  await item.getByLabel("Encaminhada para / canal").fill("Ouvidoria (teste)");
+  await item.getByLabel("Protocolo oficial").fill("OUV-123");
+  await item.getByRole("button", { name: /^Salvar/ }).click();
+  await expect(item.getByText("Encaminhada", { exact: true }).first()).toBeVisible();
 
   // Foto pública, regravada em WebP e sem os metadados da câmera
   await context.clearCookies();
-  const photo = await page.request.get(`/api/fotos/${row!.photoKey}`);
+  const photo = await page.request.get(`/api/fotos/${row!.key}`);
   expect(photo.status()).toBe(200);
   expect(photo.headers()["content-type"]).toBe("image/webp");
   const bytes = await photo.body();
@@ -105,28 +189,48 @@ test("problema com foto: sem EXIF, local aproximado, moderação, apoio, coment�
   expect(bytes.includes(Buffer.from("CameraTeste"))).toBe(false);
   expect(bytes.includes(Buffer.from("ModeloSecreto123"))).toBe(false);
 
+  // Página pública: linha do tempo com encaminhamento separado de resposta
+  await page.goto(reportPath);
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByText("Encaminhamento realizado", { exact: true })).toBeVisible();
+  await expect(page.getByText("Protocolo oficial: OUV-123")).toBeVisible();
+  await expect(page.getByText("Próxima etapa esperada: Vereador respondeu.")).toBeVisible();
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    new RegExp(tag),
+  );
+
   // Vizinho tenta registrar o mesmo problema perto dali: recebe sugestão de apoiar o existente
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: -29.9443, longitude: -50.9921 });
   await signUp(page, "Gina Vizinha", uniqueEmail("vizinha"));
   await page.goto("/meu-bairro/novo");
-  await page.getByLabel("Tipo de problema").selectOption("POTHOLE");
+  await page.getByRole("button", { name: "Seguir sem foto" }).click();
+  await page.getByRole("button", { name: "Usar minha localização" }).click();
+  await expect(page.getByText("Localização aproximada adicionada")).toBeVisible();
+  await page.getByLabel("Rua e ponto de referência").fill("Perto da esquina da Rua Teste");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByText("Buracos nas ruas", { exact: true }).click();
+  await page.getByLabel("Título").fill("Buraco enorme");
   await page
     .getByLabel("O que está acontecendo?")
     .fill("Tem um buraco enorme nessa rua, já furou pneu de vizinho.");
-  await page.getByLabel("Ponto de referência").fill("Perto da esquina da Rua Teste");
-  await page.getByRole("button", { name: "Usar minha localização aproximada" }).click();
-  await expect(page.getByText("Localização aproximada adicionada")).toBeVisible();
-  await page.getByRole("button", { name: "Enviar para moderação" }).click();
-  const alert = page.getByRole("alert").filter({ hasText: "Já existe um registro parecido" });
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Enviar ocorrência" }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "Já existe uma ocorrência parecida" });
   await expect(alert).toBeVisible();
-  await expect(page.getByLabel("O que está acontecendo?")).toHaveValue(/buraco enorme/);
-  await alert.getByRole("link", { name: /Buraco grande no meio da pista/ }).click();
+  await alert.getByRole("link", { name: new RegExp(title) }).click();
   await page.waitForURL(`**${reportPath}`);
 
-  await page.getByRole("button", { name: /^Apoiar/ }).click();
-  await expect(page.getByRole("button", { name: /^Retirar apoio/ })).toBeVisible();
-  await expect(page.getByText("1 apoio", { exact: true })).toBeVisible();
+  // "Esse problema também me afeta": uma vez por conta
+  await page.getByRole("button", { name: "Esse problema também me afeta" }).click();
+  await expect(page.getByRole("button", { name: /Você apoia/ })).toBeVisible();
+  await expect(page.getByText("pessoa também afetada")).toBeVisible();
+  const [support] = await sql<{ n: number }>(
+    `SELECT count(*)::int AS n FROM report_supports WHERE "reportId" = $1`,
+    [row!.id],
+  );
+  expect(support!.n).toBe(1);
   await page.getByLabel("Seu comentário").fill("Passo aqui todo dia, está piorando.");
   await page.getByRole("button", { name: "Comentar" }).click();
   await expect(page.getByText("Comentário enviado.")).toBeVisible();
@@ -134,21 +238,28 @@ test("problema com foto: sem EXIF, local aproximado, moderação, apoio, coment�
   await a11yAndOverflow(page);
 
   const audit = await sql<{ action: string }>(
-    `SELECT action FROM audit_logs WHERE "createdAt" >= $1 AND "entityType" = 'report'`,
+    `SELECT action FROM audit_logs WHERE "createdAt" >= $1 AND "entityType" = 'report' ORDER BY "createdAt"`,
     [started],
   );
-  expect(audit.map((a) => a.action)).toEqual(["moderation.approve"]);
+  expect(audit.map((a) => a.action)).toEqual(["moderation.approve", "report.status"]);
   const notes = await sql<{ title: string }>(
-    `SELECT n.title FROM notifications n JOIN users u ON u.id = n."userId" WHERE u.email = $1`,
+    `SELECT n.title FROM notifications n JOIN users u ON u.id = n."userId" WHERE u.email = $1 ORDER BY n.title`,
     [authorEmail],
   );
-  expect(notes.map((n) => n.title)).toEqual(["Seu registro foi aprovado"]);
+  expect(notes.map((n) => n.title)).toEqual([
+    "Ocorrência mudou de situação",
+    "Seu registro foi aprovado",
+  ]);
 
-  // Público vê a lista com o primeiro nome do autor e a foto
+  // Público vê a lista com o primeiro nome do autor, o protocolo e os indicadores reais
   await context.clearCookies();
   await page.goto("/meu-bairro");
   const card = page.getByRole("link", { name: new RegExp(tag) });
   await expect(card).toContainText("por Fábio");
+  await expect(card).toContainText(protocol);
   await expect(page.getByText("Fábio Morador Sobrenome")).toHaveCount(0);
+  await expect(page.getByText("Ocorrências registradas")).toBeVisible();
+  await page.goto("/meu-bairro?situacao=encaminhadas&categoria=buracos-nas-ruas");
+  await expect(page.getByRole("link", { name: new RegExp(tag) })).toBeVisible();
   await a11yAndOverflow(page);
 });

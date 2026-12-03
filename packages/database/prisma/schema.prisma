@@ -177,11 +177,14 @@ enum ReportCategory {
 }
 
 enum ReportStatus {
-  REGISTERED // registrado apenas no Gravataí360
+  REGISTERED // validado e publicado no Gravataí360
   UNDER_MODERATION
   FORWARDED // encaminhado ao órgão responsável (comprovado)
-  ACKNOWLEDGED
-  RESOLVED
+  ACKNOWLEDGED // recebido pelo órgão
+  IN_PROGRESS // serviço em execução (informado por fonte identificada)
+  SOLUTION_REPORTED // solução informada, aguardando confirmação
+  RESOLVED // solução confirmada (morador ou verificação da equipe)
+  REOPENED // voltou ou não foi resolvido de fato
   DUPLICATE
   REJECTED
 }
@@ -1280,25 +1283,120 @@ model CitizenReport {
   municipalityId String
   userId         String
   neighborhoodId String?
+  /// Protocolo público único (G360-AAAA-NNNNNN). Nulo só durante a criação.
+  protocol       String?        @unique
+  /// Categoria legada (enum); a categoria administrável fica em categoryId.
   category       ReportCategory
+  categoryId     String?
+  title          String?
   description    String
   /// Ponto de referência escrito pelo morador (rua, esquina, estabelecimento próximo).
   locationHint   String?
   /// Localização aproximada (arredondada no servidor para proteger residências).
   location       Unsupported("geometry(Point, 4326)")?
+  /// Foto de capa (legado: primeira foto). As fotos ficam em report_media.
   photoKey       String?
+  /// Anonimato público: o nome do autor não aparece no site (a equipe ainda sabe quem enviou).
+  anonymous      Boolean        @default(false)
   status         ReportStatus   @default(UNDER_MODERATION)
   forwardedTo    String?
   forwardedAt    DateTime?      @db.Timestamptz(6)
+  /// Datas-resumo da linha do tempo (para indicadores): validação, primeira resposta, solução confirmada.
+  validatedAt    DateTime?      @db.Timestamptz(6)
+  firstResponseAt DateTime?     @db.Timestamptz(6)
+  resolvedAt     DateTime?      @db.Timestamptz(6)
+  reopenCount    Int            @default(0)
   duplicateOfId  String?
   createdAt      DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
   user           User           @relation(fields: [userId], references: [id])
   neighborhood   Neighborhood?  @relation(fields: [neighborhoodId], references: [id])
+  categoryRef    ReportCategoryConfig? @relation(fields: [categoryId], references: [id])
   supports       ReportSupport[]
+  media          ReportMedia[]
+  events         ReportEvent[]
 
   @@index([municipalityId, status])
+  @@index([categoryId])
+  @@index([neighborhoodId])
+  @@index([createdAt])
   @@map("citizen_reports")
+}
+
+/// Categorias administráveis do Meu Bairro, Minha Voz (ícone, cor e setor responsável).
+model ReportCategoryConfig {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  name           String
+  /// Nome de um ícone Lucide da lista permitida (packages/shared/src/reports.ts).
+  icon           String
+  /// Cor em hexadecimal (#RRGGBB).
+  color          String
+  /// Setor ou órgão responsável sugerido (texto livre, configurável no painel).
+  sector         String?
+  legacyCategory ReportCategory @default(OTHER)
+  active         Boolean        @default(true)
+  sortOrder      Int            @default(0)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+  reports        CitizenReport[]
+
+  @@map("report_categories")
+}
+
+/// Fotos (e vídeos, quando habilitados) de uma ocorrência. Sempre regravadas sem metadados.
+model ReportMedia {
+  id         String   @id @default(cuid())
+  reportId   String
+  /// PHOTO ou VIDEO
+  kind       String   @default("PHOTO")
+  key        String   @unique
+  /// REPORT (enviada com a ocorrência) ou AFTER (foto da melhoria).
+  phase      String   @default("REPORT")
+  sortOrder  Int      @default(0)
+  /// Moderação pode ocultar uma foto sem recusar a ocorrência inteira.
+  hidden     Boolean  @default(false)
+  uploadedBy String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  report     CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, sortOrder])
+  @@map("report_media")
+}
+
+/// Linha do tempo pública (e interna) de uma ocorrência. Nunca é apagada; correções viram novos eventos.
+model ReportEvent {
+  id               String   @id @default(cuid())
+  reportId         String
+  /// CREATED, VALIDATED, FORWARDED, DELIVERY_CONFIRMED, AGENCY_ACKNOWLEDGED, REPRESENTATIVE_RESPONDED,
+  /// MEASURE_REQUESTED, IN_PROGRESS, SOLUTION_REPORTED, SOLUTION_CONFIRMED, REOPENED, DUPLICATE, NOTE
+  type             String
+  actorUserId      String?
+  representativeId String?
+  body             String?
+  /// Protocolo oficial (Prefeitura, ouvidoria, Câmara) informado no evento.
+  externalProtocol String?
+  /// Previsão de resolução informada.
+  expectedAt       DateTime? @db.Timestamptz(6)
+  /// Canal ou órgão de destino (encaminhamentos).
+  target           String?
+  isPublic         Boolean  @default(true)
+  /// true quando a data é aproximada (eventos reconstruídos de registros antigos).
+  approximateDate  Boolean  @default(false)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  report           CitizenReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+  @@index([type, createdAt])
+  @@map("report_events")
+}
+
+/// Contador do protocolo por ano (G360-AAAA-NNNNNN).
+model ReportProtocolCounter {
+  year Int @id
+  last Int @default(0)
+
+  @@map("report_protocol_counters")
 }
 
 model ReportSupport {

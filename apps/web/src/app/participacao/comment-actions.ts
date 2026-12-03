@@ -28,7 +28,7 @@ export interface CommentFormState {
 const DAY = 86_400_000;
 
 function pathFor(targetType: CommentTarget, targetId: string) {
-  if (targetType === "report") return `/meu-bairro/problemas/${targetId}`;
+  if (targetType === "report") return `/meu-bairro/ocorrencias/${targetId}`;
   if (targetType === "idea") return `/ideias/${targetId}`;
   if (targetType === "bill") return `/projetos-de-lei/${targetId}#opiniao`;
   return "/participacao";

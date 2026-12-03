@@ -1,139 +1,259 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card } from "@g360/ui";
-import {
-  REPORT_CATEGORIES,
-  REPORT_CATEGORY,
-  REPORT_STATUS,
-  formatDate,
-  type ReportCategoryKey,
-} from "@g360/shared";
-import { PageHeader } from "@/components/page-header";
+import { BadgeCheck, Camera, Megaphone, Plus } from "lucide-react";
+import { REPORT_PERIODS, REPORT_STATUS_FILTER } from "@g360/shared";
 import { Pager } from "@/components/procurement";
-import { publicName } from "@/lib/participation";
-import { listReports } from "@/lib/reports";
+import { SectionHead } from "@/components/section-head";
+import {
+  RegisterFab,
+  ReportCard,
+  ReportDashboard,
+  ReportFiltersForm,
+  SLOGAN,
+} from "@/components/meu-bairro";
+import { CategoryIcon } from "@/components/report-icon";
+import {
+  listCategories,
+  listNeighborhoods,
+  listReports,
+  parseReportFilters,
+  reportStats,
+  type ReportFilters,
+} from "@/lib/reports";
 
 export const metadata: Metadata = {
-  title: "Meu bairro",
-  description: "Problemas da cidade registrados por moradores, com fotos, apoios e acompanhamento.",
+  title: "Meu Bairro, Minha Voz",
+  description: `${SLOGAN} Registre problemas de Gravataí com foto e localização e acompanhe até a solução confirmada.`,
+  alternates: { canonical: "/meu-bairro" },
+  openGraph: { title: "Meu Bairro, Minha Voz · Gravataí360", description: SLOGAN },
 };
 export const dynamic = "force-dynamic";
+
+const STEPS = [
+  {
+    icon: Camera,
+    title: "Você mostra o problema",
+    text: "Foto, local e uma frase. Leva menos de um minuto, e você pode ficar anônimo no site.",
+  },
+  {
+    icon: Megaphone,
+    title: "A cidade acompanha",
+    text: "A equipe confere, publica e encaminha. Cada passo aparece na linha do tempo, com data.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Os representantes respondem",
+    text: "Resposta não é solução: só marcamos resolvido quando a melhoria é confirmada no local.",
+  },
+];
+
+function filterHref(f: ReportFilters, order: string, page: number) {
+  const u = new URLSearchParams();
+  if (f.period) u.set("periodo", f.period);
+  if (f.neighborhoodSlug) u.set("bairro", f.neighborhoodSlug);
+  if (f.categorySlug) u.set("categoria", f.categorySlug);
+  if (f.status) u.set("situacao", f.status);
+  if (order === "apoios") u.set("ordem", "apoios");
+  if (page > 1) u.set("pagina", String(page));
+  const s = u.toString();
+  return s ? `/meu-bairro?${s}#ocorrencias` : "/meu-bairro#ocorrencias";
+}
 
 export default async function NeighborhoodPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tipo?: string; ordem?: string; pagina?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
-  const category = (REPORT_CATEGORIES as readonly string[]).includes(sp.tipo ?? "")
-    ? (sp.tipo as ReportCategoryKey)
-    : undefined;
+  const filters = parseReportFilters(sp);
   const order = sp.ordem === "apoios" ? "apoios" : "recentes";
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
-  const data = await listReports({ category, order, page }).catch(() => ({
-    rows: [],
-    total: 0,
-    pages: 1,
-  }));
-  const link = (p: number) => {
-    const u = new URLSearchParams();
-    if (category) u.set("tipo", category);
-    if (order === "apoios") u.set("ordem", "apoios");
-    if (p > 1) u.set("pagina", String(p));
-    const s = u.toString();
-    return s ? `/meu-bairro?${s}` : "/meu-bairro";
-  };
-  const select =
-    "h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm";
+  const [categories, neighborhoods, stats, data] = await Promise.all([
+    listCategories({ activeOnly: true }).catch(() => []),
+    listNeighborhoods().catch(() => []),
+    reportStats(filters).catch(() => null),
+    listReports({ ...filters, order, page }).catch(() => ({ rows: [], total: 0, pages: 1 })),
+  ]);
+  const filtered = Boolean(
+    filters.period || filters.neighborhoodSlug || filters.categorySlug || filters.status,
+  );
+  const scope = [
+    filters.period ? REPORT_PERIODS[filters.period].label.toLowerCase() : null,
+    filters.neighborhoodSlug
+      ? neighborhoods.find((n) => n.slug === filters.neighborhoodSlug)?.name
+      : null,
+    filters.categorySlug ? categories.find((c) => c.slug === filters.categorySlug)?.name : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <>
-      <PageHeader
-        eyebrow="Cidade"
-        title="Meu bairro"
-        description="Buracos, falta de luz, alagamentos, lixo e outros problemas registrados por moradores. Apoie o que também afeta você: registros com mais apoios ganham prioridade no encaminhamento."
-      >
-        <Link
-          href="/meu-bairro/novo"
-          className="mt-4 inline-flex h-11 items-center rounded-xl bg-foreground px-5 text-sm font-medium text-background"
-        >
-          Registrar um problema
-        </Link>
-      </PageHeader>
-      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
+      <section className="relative isolate overflow-hidden">
+        <div aria-hidden="true" className="mesh -z-10 opacity-60" />
+        <div className="container-page pb-6 pt-8 sm:pb-10 sm:pt-16">
+          <p className="pill">Participação cidadã</p>
+          <h1
+            data-reveal
+            className="mt-5 max-w-[16ch] text-balance text-[2.5rem] font-semibold leading-[1] tracking-[-0.05em] sm:text-6xl lg:text-[4.5rem]"
+          >
+            Meu Bairro, <span className="text-gradient">Minha Voz</span>
+          </h1>
+          <p className="mt-5 max-w-[46ch] text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
+            {SLOGAN}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href="/meu-bairro/novo"
+              className="press inline-flex h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-colors hover:bg-primary/85"
+            >
+              <Plus className="size-5" aria-hidden="true" />
+              Registrar um problema
+            </Link>
+            <Link
+              href="#ocorrencias"
+              className="press inline-flex h-14 items-center rounded-full border border-border bg-surface px-6 text-base font-medium transition-colors hover:bg-muted"
+            >
+              Ver ocorrências
+            </Link>
+          </div>
+          <ol data-stagger className="mt-10 grid gap-3 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="glass p-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-strong">
+                    <s.icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-medium text-muted-foreground">Passo {i + 1}</span>
+                </div>
+                <p className="mt-3 font-semibold tracking-[-0.01em]">{s.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <div className="container-page space-y-12 pb-28 pt-6 sm:space-y-16 sm:pb-16">
+        <section aria-labelledby="painel" className="space-y-5">
+          <SectionHead
+            id="painel"
+            label="Painel da cidade"
+            title="O que os moradores estão mostrando"
+            description={
+              <>
+                Números calculados agora, direto do banco, só com ocorrências validadas
+                {scope ? ` (${scope})` : ""}.{" "}
+                <Link href="/meu-bairro/metodologia" className="underline underline-offset-2">
+                  Como calculamos
+                </Link>
+              </>
+            }
+          />
+          <ReportFiltersForm
+            action="/meu-bairro"
+            filters={filters}
+            categories={categories}
+            neighborhoods={neighborhoods}
+            order={order}
+          />
+          {stats ? (
+            <ReportDashboard stats={stats} />
+          ) : (
+            <p className="text-muted-foreground">Indicadores indisponíveis no momento.</p>
+          )}
+        </section>
+
+        {categories.length > 0 && (
+          <nav aria-label="Categorias" className="space-y-3">
+            <h2 className="text-sm font-medium text-muted-foreground">Ver por categoria</h2>
+            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              {categories.map((c) => {
+                const active = filters.categorySlug === c.slug;
+                return (
+                  <li key={c.slug} className="shrink-0">
+                    <Link
+                      href={filterHref(
+                        { ...filters, categorySlug: active ? undefined : c.slug },
+                        order,
+                        1,
+                      )}
+                      aria-current={active ? "true" : undefined}
+                      className={`press inline-flex h-11 items-center gap-2 rounded-full border pl-1.5 pr-4 text-sm font-medium transition-colors ${active ? "border-foreground bg-foreground text-background" : "border-border bg-surface hover:bg-muted"}`}
+                    >
+                      <CategoryIcon icon={c.icon} color={c.color} size="sm" />
+                      {c.name}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
+
+        <section id="ocorrencias" aria-labelledby="lista" className="scroll-mt-24 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <SectionHead
+              id="lista"
+              size="md"
+              title={filters.status ? REPORT_STATUS_FILTER[filters.status].label : "Ocorrências"}
+            />
+            <div
+              className="flex gap-1 rounded-full bg-muted p-1 text-sm"
+              role="group"
+              aria-label="Ordem"
+            >
+              {(["recentes", "apoios"] as const).map((o) => (
+                <Link
+                  key={o}
+                  href={filterHref(filters, o, 1)}
+                  aria-current={order === o ? "true" : undefined}
+                  className={`inline-flex h-10 items-center rounded-full px-4 font-medium ${order === o ? "bg-surface shadow-[var(--shadow-soft)]" : "text-muted-foreground"}`}
+                >
+                  {o === "recentes" ? "Mais recentes" : "Mais apoiadas"}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {data.total.toLocaleString("pt-BR")}{" "}
+            {data.total === 1 ? "ocorrência publicada" : "ocorrências publicadas"}
+            {filtered ? " com estes filtros" : ""}
+          </p>
+          {data.total === 0 && (
+            <div className="panel p-6 sm:p-8">
+              <p className="font-semibold">
+                {filtered
+                  ? "Nenhuma ocorrência com estes filtros."
+                  : "Nenhuma ocorrência publicada até agora."}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                Viu um problema na sua rua? Registre: a equipe confere e publica.
+              </p>
+            </div>
+          )}
+          <ul data-stagger className="grid gap-3 md:grid-cols-2">
+            {data.rows.map((r) => (
+              <li key={r.id}>
+                <ReportCard r={r} />
+              </li>
+            ))}
+          </ul>
+          <Pager
+            page={page}
+            pages={data.pages}
+            href={(p) => filterHref(filters, order, p)}
+            noun="ocorrências"
+          />
+        </section>
+
         <p className="text-sm text-muted-foreground">
           Registrar aqui não abre protocolo na Prefeitura. A equipe do Gravataí360 encaminha aos
           canais oficiais e mostra o andamento. Em emergência, ligue para a Defesa Civil (199) ou os
           Bombeiros (193).
         </p>
-        <form method="get" className="panel flex flex-wrap gap-2 p-3">
-          <label htmlFor="tipo" className="sr-only">
-            Tipo de problema
-          </label>
-          <select id="tipo" name="tipo" defaultValue={category ?? ""} className={select}>
-            <option value="">Todos os tipos</option>
-            {REPORT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {REPORT_CATEGORY[c]}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="ordem" className="sr-only">
-            Ordem
-          </label>
-          <select id="ordem" name="ordem" defaultValue={order} className={select}>
-            <option value="recentes">Mais recentes</option>
-            <option value="apoios">Mais apoiados</option>
-          </select>
-          <button
-            type="submit"
-            className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
-          >
-            Filtrar
-          </button>
-        </form>
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {data.total} {data.total === 1 ? "registro publicado" : "registros publicados"}
-        </p>
-        {data.total === 0 && (
-          <p className="text-muted-foreground">
-            Nenhum problema publicado{category ? " deste tipo" : ""} até agora.
-          </p>
-        )}
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {data.rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/meu-bairro/problemas/${r.id}`} className="group block h-full">
-                <Card className="flex h-full gap-3 p-3 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
-                  {r.photoKey && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`/api/fotos/${r.photoKey}`}
-                      alt=""
-                      loading="lazy"
-                      className="size-20 shrink-0 rounded-lg object-cover"
-                    />
-                  )}
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">{REPORT_CATEGORY[r.category]}</span>
-                      <Badge tone={r.status === "RESOLVED" ? "success" : "neutral"}>
-                        {REPORT_STATUS[r.status]}
-                      </Badge>
-                    </div>
-                    <p className="line-clamp-2 text-sm">{r.description}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {r.locationHint ? `${r.locationHint} · ` : ""}por {publicName(r.user.name)} em{" "}
-                      {formatDate(r.createdAt)} · {r._count.supports}{" "}
-                      {r._count.supports === 1 ? "apoio" : "apoios"}
-                    </p>
-                  </div>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Pager page={page} pages={data.pages} href={link} noun="registros" />
       </div>
+      <RegisterFab />
     </>
   );
 }
