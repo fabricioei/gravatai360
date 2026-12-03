@@ -116,7 +116,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
-const AGENCY_GROUP_LABEL = {
+export const AGENCY_GROUP_LABEL = {
   prefeitura: "Prefeitura e demais órgãos do município",
   camara: "Câmara Municipal",
 } as const;

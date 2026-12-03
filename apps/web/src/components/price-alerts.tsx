@@ -2,6 +2,8 @@ import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { PRICE_DISCLAIMER, PRICE_RULES, PRICE_SOURCE, formatDateTime } from "@g360/shared";
 import { SourceLink } from "@/components/legislative";
+import type { PriceExcessSummary } from "@g360/shared";
+import { AGENCY_GROUP_LABEL } from "@/components/procurement";
 import type { PriceSampleView } from "@/lib/procurement";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -16,6 +18,14 @@ const brlFine = new Intl.NumberFormat("pt-BR", {
 export function formatUnitPrice(v: number) {
   return (Math.abs(v) < 10 ? brlFine : brl).format(v);
 }
+
+const brlWhole = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  maximumFractionDigits: 0,
+});
+/** Totais: reais inteiros a partir de R$ 1.000; abaixo disso, com centavos. */
+export const formatTotal = (v: number) => (Math.abs(v) >= 1000 ? brlWhole : brl).format(v);
 
 const pctFmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 export const formatPct = (v: number) => `${v > 0 ? "+" : ""}${pctFmt.format(v)}%`;
@@ -121,7 +131,7 @@ export function PriceSamples({ samples, total }: { samples: PriceSampleView[]; t
 export function PriceMethodology({ id = "metodologia" }: { id?: string }) {
   return (
     <section aria-labelledby={id} className="max-w-3xl space-y-3 text-sm leading-relaxed">
-      <h2 id={id} className="section-title">
+      <h2 id={id} className="section-title scroll-mt-24">
         Como a referência é calculada
       </h2>
       <ol className="list-decimal space-y-2 pl-5">
@@ -161,6 +171,13 @@ export function PriceMethodology({ id = "metodologia" }: { id?: string }) {
           não comparável e não recebe alerta.
         </li>
         <li>
+          <strong>Diferença estimada.</strong> No topo da página, somamos, para cada item acima da
+          referência, (preço homologado em Gravataí − mediana) × quantidade da licitação. Itens sem
+          quantidade na fonte ficam fora da soma, e a página diz quantos. A quantidade é a licitada:
+          em atas de registro de preços nem tudo é comprado, então o gasto real pode ser menor. É
+          uma estimativa de comparação com a mediana regional, não um prejuízo comprovado.
+        </li>
+        <li>
           <strong>Revisão humana.</strong> A equipe pode ocultar um alerta quando a comparação não é
           justa (por exemplo, especificação diferente apesar da mesma descrição). A ocultação fica
           registrada na auditoria.
@@ -194,5 +211,122 @@ export function PriceReferenceNote({
         <SourceLink key={y} href={PRICE_SOURCE.datasetUrl(y)} label={`Conjunto ${y} no TCE-RS`} />
       ))}
     </p>
+  );
+}
+
+/**
+ * Destaque do topo de /licitacoes/precos: quanto os itens acima da referência custam a mais que a mediana
+ * regional, somando (preço homologado − mediana) × quantidade licitada. É estimativa de comparação, não
+ * prejuízo comprovado; item sem quantidade na fonte fica fora e o texto diz quantos.
+ */
+export function PriceExcessHighlight({
+  summary,
+  year,
+  agency,
+}: {
+  summary: PriceExcessSummary;
+  year?: number;
+  agency?: keyof typeof AGENCY_GROUP_LABEL;
+}) {
+  const { excess, paid, counted, missingQuantity, years } = summary;
+  const total = counted + missingQuantity;
+  if (total === 0) return null;
+  const period = year
+    ? `Licitações de ${year}`
+    : years.length === 0
+      ? "Todos os anos"
+      : years.length === 1
+        ? `Licitações de ${years[0]}`
+        : `Licitações de ${years[0]} a ${years[years.length - 1]}`;
+  const who = agency ? AGENCY_GROUP_LABEL[agency] : "Prefeitura e Câmara";
+  const itemWord = (n: number) => (n === 1 ? "item" : "itens");
+
+  return (
+    <section aria-labelledby="custo-a-mais" data-reveal className="panel p-5 sm:p-10">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-danger">
+          <TriangleAlert className="size-4" aria-hidden="true" />
+          Estimativa
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{period}</span>
+        <span aria-hidden="true">·</span>
+        <span>{who}</span>
+      </p>
+      <h2
+        id="custo-a-mais"
+        className="mt-4 max-w-[30ch] text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]"
+      >
+        Quanto essas compras podem custar a mais aos cofres de Gravataí
+      </h2>
+      {counted > 0 ? (
+        <>
+          <p className="mt-6">
+            <span className="figure block text-[3rem] font-semibold leading-none text-danger sm:text-[4.5rem]">
+              {formatTotal(excess)}
+            </span>
+            <span className="mt-3 block max-w-[52ch] text-pretty text-[1.0625rem] leading-relaxed">
+              acima do que custariam os mesmos itens pela mediana paga por outros órgãos do RS.
+            </span>
+          </p>
+          <dl className="mt-8 grid gap-x-10 gap-y-4 border-t border-foreground/10 pt-6 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-muted-foreground">Valor homologado desses itens</dt>
+              <dd className="figure mt-1 text-xl font-semibold">{formatTotal(paid)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Pela mediana do RS seria</dt>
+              <dd className="figure mt-1 text-xl font-semibold">{formatTotal(paid - excess)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Itens na conta</dt>
+              <dd className="figure mt-1 text-xl font-semibold">
+                {counted.toLocaleString("pt-BR")} de {total.toLocaleString("pt-BR")}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-6 text-sm leading-relaxed">
+            <strong className="font-medium">Como calculamos:</strong> (preço pago em Gravataí −
+            mediana do RS) × quantidade da licitação,{" "}
+            {counted === 1
+              ? "no item acima da referência que tem quantidade informada."
+              : `somado nos ${counted.toLocaleString("pt-BR")} itens acima da referência que têm quantidade informada.`}
+          </p>
+        </>
+      ) : (
+        <p className="mt-4 max-w-[60ch] text-pretty leading-relaxed">
+          Ainda não dá para estimar o valor:{" "}
+          {total === 1
+            ? "o item acima da referência não tem quantidade informada na fonte."
+            : "os itens acima da referência não têm quantidade informada na fonte."}
+        </p>
+      )}
+      {counted > 0 && missingQuantity > 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {missingQuantity.toLocaleString("pt-BR")} {itemWord(missingQuantity)} acima da referência{" "}
+          {missingQuantity === 1 ? "não tem" : "não têm"} quantidade na fonte e{" "}
+          {missingQuantity === 1 ? "ficou" : "ficaram"} fora da soma.
+        </p>
+      )}
+      <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+        É uma comparação com a mediana regional, não um prejuízo comprovado nem indício de
+        irregularidade. A quantidade é a da licitação: em registro de preços, nem tudo é
+        necessariamente comprado, e o gasto real pode ser menor.
+      </p>
+      <p className="mt-5 flex flex-wrap gap-2 text-sm">
+        <a
+          href="#itens"
+          className="press inline-flex h-11 items-center rounded-full bg-foreground px-5 font-medium text-background"
+        >
+          Ver os itens
+        </a>
+        <a
+          href="#metodologia"
+          className="press inline-flex h-11 items-center rounded-full border border-foreground/20 px-5 font-medium"
+        >
+          Como calculamos
+        </a>
+      </p>
+    </section>
   );
 }

@@ -5,11 +5,12 @@ import { PageHeader } from "@/components/page-header";
 import { AgencySelect, Pager } from "@/components/procurement";
 import {
   AboveReferenceBadge,
+  PriceExcessHighlight,
   PriceMethodology,
   PriceReferenceNote,
   formatUnitPrice,
 } from "@/components/price-alerts";
-import { listPriceAlerts } from "@/lib/procurement";
+import { listPriceAlerts, summarizePriceAlerts } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Preços acima da referência",
@@ -25,7 +26,10 @@ export default async function PriceAlertsPage({ searchParams }: { searchParams: 
   const year = Number(sp.ano) || undefined;
   const agency = sp.orgao === "prefeitura" || sp.orgao === "camara" ? sp.orgao : undefined;
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
-  const data = await listPriceAlerts({ year, agency, page }).catch(() => null);
+  const [data, summary] = await Promise.all([
+    listPriceAlerts({ year, agency, page }).catch(() => null),
+    summarizePriceAlerts({ year, agency }).catch(() => null),
+  ]);
   const link = (p: number) => {
     const u = new URLSearchParams();
     if (year) u.set("ano", String(year));
@@ -44,6 +48,7 @@ export default async function PriceAlertsPage({ searchParams }: { searchParams: 
         description={`Itens comprados por Gravataí com preço unitário pelo menos ${PRICE_RULES.minAbovePct}% acima da mediana do mesmo item em compras de outros órgãos do RS. Cada item mostra a base de comparação e o link para conferir na fonte.`}
       />
       <div className="container-page space-y-8 py-8">
+        {summary && <PriceExcessHighlight summary={summary} year={year} agency={agency} />}
         <p className="text-sm">
           <Link href="/licitacoes" className="underline">
             ← Todas as licitações
@@ -60,7 +65,7 @@ export default async function PriceAlertsPage({ searchParams }: { searchParams: 
           </section>
         ) : (
           <>
-            <form method="get" className="flex flex-wrap gap-2">
+            <form id="itens" method="get" className="flex scroll-mt-24 flex-wrap gap-2">
               <label htmlFor="ano" className="sr-only">
                 Ano da licitação
               </label>
