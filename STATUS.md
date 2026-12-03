@@ -17,7 +17,12 @@
   aposentados, receita e linhas de limite da LRF como publicadas. Só totais. Fonte: RGF Anexo 01.
 - Novo coletor `siconfi.rgf` (quadrimestral, Poder Executivo). A tarefa nasce pelo seed; ligue no painel e rode
   a coleta no VPS.
-- Ainda dependem de fonte: ISS, comparar cidades, indicadores, legislação e notícias.
+- **Comparar cidades** (`/comparar-cidades`): Gravataí, Cachoeirinha, Canoas, Portão, Novo Hamburgo, São Leopoldo e
+  Viamão no fechamento do ano anterior: receita, impostos, saúde e educação por habitante (valor da fonte ÷
+  população do SICONFI, única conta nossa) e dívida líquida sobre a receita. Novo coletor `siconfi.comparativo`
+  (semanal). Códigos IBGE das 7 cidades conferidos na API de localidades do IBGE (resolve a pendência do código
+  de Gravataí).
+- Ainda dependem de fonte: ISS, indicadores, legislação e notícias.
 
 ## Fase 7 — backups fora do VPS (03/12/2026)
 
@@ -342,7 +347,6 @@ validada; ver [DATA_SOURCES.md](DATA_SOURCES.md).
 
 ## Problemas conhecidos
 
-- Código IBGE de Gravataí no seed (`4309209`) precisa de confirmação na API do IBGE.
 - Privacidade e termos são minutas sem revisão jurídica.
 
 ## Próximas prioridades

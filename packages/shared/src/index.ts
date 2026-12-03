@@ -11,3 +11,4 @@ export * from "./iptu";
 export * from "./participation";
 export * from "./reports";
 export * from "./rgf";
+export * from "./compare";
