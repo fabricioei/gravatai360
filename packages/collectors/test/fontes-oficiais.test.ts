@@ -10,6 +10,7 @@ import {
   pncpContratosCollector,
   readPncpConfig,
   collectPncpWindows,
+  PncpHttpError,
   pncpPageSize,
   siconfiComparisonCollector,
   siconfiDcaCollector,
@@ -218,19 +219,26 @@ describe("PNCP lento ou instável", () => {
     expect(b.waits).toEqual([]);
   });
 
-  it("falha no meio: guarda as janelas concluídas e retoma da que falhou", async () => {
+  it("janela que continua falhando é pulada: segue com as outras e retoma dela depois", async () => {
     const cfg = { startDate: "2026-01-01", windowDays: 10, overlapDays: 15 };
     const first = run(async (u) => {
       const ini = new URL(u).searchParams.get("dataInicial");
-      if (ini === "20260121") throw new TypeError("terminated");
+      if (ini === "20260121") return new Response("indisponível", { status: 503 });
       return ok(`W-${ini}`);
     }, cfg);
     const r = await first.p;
     expect(r.records.map((x) => x.externalId)).toEqual([
       "contratacao:W-20260101",
       "contratacao:W-20260111",
+      "contratacao:W-20260131",
+      "contratacao:W-20260210",
+      "contratacao:W-20260220",
+      "contratacao:W-20260302",
     ]);
-    expect(r.warnings?.[0]).toMatch(/Coleta parcial.*2026-01-20/);
+    expect(first.waits).toEqual([5_000, 20_000, 60_000]);
+    expect(r.warnings?.[0]).toMatch(
+      /Coleta parcial do PNCP: 1 janela\(s\) sem resposta pulada\(s\): 2026-01-21 a 2026-01-30\..*HTTP 503.*retoma em 2026-01-21/,
+    );
     // Cursor compensado pela sobreposição: a próxima execução recomeça em 20/01.
     expect(r.nextCursor).toBe("2026-02-04");
     const range = collectionRange(
@@ -241,7 +249,56 @@ describe("PNCP lento ou instável", () => {
     expect(range.start.toISOString().slice(0, 10)).toBe("2026-01-20");
   });
 
-  it("falha logo na primeira janela continua sendo erro", async () => {
+  it("primeira janela falha e as seguintes respondem: resultado parcial, não erro", async () => {
+    const { p } = run(
+      async (u) => {
+        const ini = new URL(u).searchParams.get("dataInicial");
+        if (ini === "20260101") throw new TypeError("terminated");
+        return ok(`W-${ini}`);
+      },
+      { startDate: "2026-01-01", windowDays: 30 },
+    );
+    const r = await p;
+    expect(r.records.map((x) => x.externalId)).toEqual([
+      "contratacao:W-20260131",
+      "contratacao:W-20260302",
+    ]);
+    expect(r.warnings?.[0]).toMatch(/pulada\(s\): 2026-01-01 a 2026-01-30/);
+    expect(r.nextCursor).toBe("2026-01-15"); // 31/12 + sobreposição padrão
+  });
+
+  it("três janelas seguidas sem resposta: para e guarda o que já veio", async () => {
+    const calls: string[] = [];
+    const r = await collectPncpWindows(
+      readPncpConfig({ ibgeCode: IBGE, windowDays: 10 }),
+      { start: new Date("2026-01-01T00:00:00Z"), end: new Date("2026-03-02T00:00:00Z") },
+      async (a) => {
+        calls.push(a.toISOString().slice(0, 10));
+        if (calls.length > 1) throw new TypeError("terminated");
+        return [];
+      },
+    );
+    expect(calls).toEqual(["2026-01-01", "2026-01-11", "2026-01-21", "2026-01-31"]);
+    expect(r.warnings?.[0]).toMatch(/3 janelas seguidas sem resposta.*retoma em 2026-01-11/);
+    expect(r.nextCursor).toBe("2026-01-25"); // 10/01 + sobreposição padrão
+  });
+
+  it("erro definitivo (400) no meio não é pulado: para e avisa", async () => {
+    const calls: string[] = [];
+    const r = await collectPncpWindows(
+      readPncpConfig({ ibgeCode: IBGE, windowDays: 10 }),
+      { start: new Date("2026-01-01T00:00:00Z"), end: new Date("2026-03-02T00:00:00Z") },
+      async (a) => {
+        calls.push(a.toISOString().slice(0, 10));
+        if (calls.length === 2) throw new PncpHttpError(400, "https://pncp.gov.br/x", "inválido");
+        return [];
+      },
+    );
+    expect(calls).toEqual(["2026-01-01", "2026-01-11"]);
+    expect(r.warnings?.[0]).toMatch(/recusou a consulta.*HTTP 400/);
+  });
+
+  it("nenhuma janela responde: continua sendo erro", async () => {
     const { p } = run(
       async () => {
         throw new TypeError("terminated");
