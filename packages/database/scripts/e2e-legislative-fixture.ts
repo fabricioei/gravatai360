@@ -3,6 +3,8 @@
  * Só roda contra um banco cujo nome termina em "_test" — nunca em desenvolvimento ou produção.
  * Passa pelo mesmo motor da importação manual e depois publica, como faria um editor.
  */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { parseLegislativeImport } from "@g360/shared";
 import { createPrismaClient } from "../src/client";
 import { runLegislativeImport } from "../src/legislative-import";
@@ -214,5 +216,18 @@ await prisma.law.updateMany({
   data: { status: "PUBLISHED" },
 });
 await prisma.decree.updateMany({ where: { municipalityId: m.id }, data: { status: "PUBLISHED" } });
+// Foto oficial fictícia (imagem de 1 pixel) na pasta local que o site usa nos testes, como o
+// `pnpm tse:fotos` grava: a chave é o caminho servido por /api/fotos.
+const photoKey = "representantes/00000000000000000000000000e2e001.webp";
+const uploads = path.resolve(import.meta.dirname, "../../../apps/web/.uploads");
+mkdirSync(path.join(uploads, "representantes"), { recursive: true });
+writeFileSync(
+  path.join(uploads, photoKey),
+  Buffer.from("UklGRhoAAABXRUJQVlA4TAYAAAAvAAAAAAfQ//73v/+BiOh/AAA=", "base64"),
+);
+await prisma.representative.updateMany({
+  where: { municipalityId: m.id, slug: "vereadora-teste-alfa" },
+  data: { photoUrl: `/api/fotos/${photoKey}`, photoSourceUrl: `${SRC}/fotos` },
+});
 console.warn("Fixture legislativa E2E aplicada e publicada.");
 await prisma.$disconnect();

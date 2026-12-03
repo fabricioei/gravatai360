@@ -92,6 +92,27 @@ test.describe("páginas legislativas públicas", () => {
     await expect(page.getByText(/1 contrato · R\$\s5\.000,00 no total/)).toBeVisible();
   });
 
+  test("foto oficial: aparece no perfil com a origem e só é servida enquanto um perfil a usa", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/representantes/vereadora-teste-alfa");
+    const photo = page.getByRole("img", { name: "Foto oficial de Vereadora Teste Alfa" });
+    await expect(photo).toBeVisible();
+    await expect(page.getByRole("link", { name: /Origem da foto/ })).toHaveAttribute(
+      "href",
+      "https://example.org/e2e/fotos",
+    );
+    const res = await request.get((await photo.getAttribute("src"))!);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/webp");
+    // Chave que nenhum perfil usa: não encontrada, mesmo com formato válido.
+    const other = await request.get(
+      "/api/fotos/representantes/ffffffffffffffffffffffffffffffff.webp",
+    );
+    expect(other.status()).toBe(404);
+  });
+
   test("prefeito sem dados publicados mostra estado vazio honesto", async ({ page }) => {
     await page.goto("/prefeito");
     await expect(

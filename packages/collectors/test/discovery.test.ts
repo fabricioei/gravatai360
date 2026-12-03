@@ -317,3 +317,23 @@ describe("conversor do TSE", () => {
     );
   });
 });
+
+describe("fotos de candidatura do TSE", () => {
+  it("liga o arquivo ao candidato pelo número sequencial, com qualquer prefixo ou sufixo", async () => {
+    const { matchTsePhotoFiles } = await import("../src/tse");
+    const found = matchTsePhotoFiles(
+      [
+        "/fotos/FRS210001111111_div.jpg",
+        "/fotos/sub/210002222222.JPEG",
+        "/fotos/FRS2100011111119_div.jpg", // outro candidato: o número só coincide em parte
+        "/fotos/FRS210003333333_div.txt", // não é imagem
+        "/fotos/b/FRS210001111111_div.png", // repetida: fica a primeira em ordem alfabética
+      ],
+      ["210001111111", "210002222222", "210003333333", "210004444444"],
+    );
+    expect(Object.fromEntries(found)).toEqual({
+      "210001111111": "/fotos/FRS210001111111_div.jpg",
+      "210002222222": "/fotos/sub/210002222222.JPEG",
+    });
+  });
+});

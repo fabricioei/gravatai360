@@ -145,10 +145,12 @@ export async function runLegislativeImport(
           const fields = {
             fullName: r.fullName,
             ballotName: r.ballotName,
-            photoUrl: r.photoUrl ?? null,
-            photoSourceUrl: r.photoSourceUrl ?? null,
-            bio: r.bio ?? null,
-            bioSourceUrl: r.bioSourceUrl ?? null,
+            // Foto e biografia só mudam quando o arquivo traz o campo: um arquivo só com os eleitos
+            // não apaga a foto oficial (pnpm tse:fotos) nem a biografia já gravadas.
+            ...(r.photoUrl
+              ? { photoUrl: r.photoUrl, photoSourceUrl: r.photoSourceUrl ?? null }
+              : {}),
+            ...(r.bio ? { bio: r.bio, bioSourceUrl: r.bioSourceUrl ?? null } : {}),
           };
           let rep = await tx.representative.findUnique({
             where: { municipalityId_slug: { municipalityId, slug } },

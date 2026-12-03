@@ -332,3 +332,22 @@ export class TseCandidateCollector {
     };
   }
 }
+
+/**
+ * Liga arquivos de foto de candidatura aos candidatos pelo número sequencial (SQ_CANDIDATO).
+ * Vale o arquivo de imagem cujo nome traz exatamente esse número como sequência de dígitos, seja
+ * qual for o prefixo ou o sufixo que o TSE use no nome. Havendo mais de um, fica o primeiro em
+ * ordem alfabética, para o resultado não depender da ordem de leitura da pasta.
+ */
+export function matchTsePhotoFiles(files: string[], candidateIds: string[]): Map<string, string> {
+  const wanted = new Set(candidateIds);
+  const found = new Map<string, string>();
+  for (const file of [...files].sort()) {
+    const base = file.split(/[\\/]/).pop() ?? "";
+    if (!/\.(jpe?g|png)$/i.test(base)) continue;
+    for (const digits of base.match(/\d+/g) ?? []) {
+      if (wanted.has(digits) && !found.has(digits)) found.set(digits, file);
+    }
+  }
+  return found;
+}

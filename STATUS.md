@@ -14,8 +14,12 @@
   (`packages/database/src/procurement-filter.ts`).
 - **PNCP**: tamanho de página dentro do limite oficial, espera de 90 s por página, novas tentativas e retomada
   por janela quando a API está lenta ([docs/VALIDACAO-VPS-FASE3.md](docs/VALIDACAO-VPS-FASE3.md)).
-- **Não conferido com dado real:** colunas dos arquivos de votos e bens do TSE; foto oficial segue sem fonte
-  verificada. **Testado:** unidades e E2E com dados fictícios.
+- **Foto oficial** dos eleitos: `pnpm tse:fotos <pasta> --fonte <url>` liga as fotos de candidatura do TSE aos
+  perfis pelo número do candidato, regrava em WebP sem metadados no MinIO e manda o perfil publicado de volta
+  para revisão. Servidas em `/api/fotos/representantes/…`. Passo a passo em
+  [docs/VALIDACAO-VPS-FASE2.md](docs/VALIDACAO-VPS-FASE2.md).
+- **Não conferido com dado real:** colunas dos arquivos de votos e bens e nomes dos arquivos de foto do TSE.
+  **Testado:** unidades e E2E com dados fictícios.
 
 ## Receitas, gastos, dívida e pessoal (03/12/2026)
 
