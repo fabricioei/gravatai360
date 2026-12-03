@@ -172,6 +172,11 @@ export default async function ModerationAdmin() {
                         Ver a ideia
                       </Link>
                     )}
+                    {com.targetType === "bill" && (
+                      <Link href={`/projetos-de-lei/${com.targetId}#opiniao`} className="underline">
+                        Ver o projeto
+                      </Link>
+                    )}
                     {com.targetType === "topic" && (
                       <p className="text-muted-foreground">
                         Mural, tema: {opinionTopicLabel(com.targetId) ?? com.targetId}

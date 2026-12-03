@@ -6,11 +6,13 @@
  * (sourceHash). Mudou a origem (ex.: novo aditivo, nova etapa), o resumo some até alguém revisar de novo.
  */
 import { createHash } from "node:crypto";
-import { BILL_STAGE, MODALITY_LABEL, formatBRL, formatDay } from "@g360/shared";
+import { BILL_STAGE, MODALITY_LABEL, billCanHaveImpact, formatBRL, formatDay } from "@g360/shared";
 import type { PrismaClient } from "./generated/prisma/client";
 
 export const SUMMARY_KINDS = {
   bill: "Projeto de lei",
+  /** "O que muda para você": efeito prático na vida do morador (só tipos que podem mudar regras). */
+  billImpact: "O que muda para você",
   procurement: "Licitação",
   contract: "Contrato",
 } as const;
@@ -59,12 +61,13 @@ export async function summarySource(
   opts: { hideDemo?: boolean } = {},
 ): Promise<SummarySource | null> {
   const notDemo = opts.hideDemo ? { origin: { not: "DEMO" as const } } : {};
-  if (kind === "bill") {
+  if (kind === "bill" || kind === "billImpact") {
     const b = await prisma.legislativeProject.findFirst({
       where: { id, status: "PUBLISHED", ...notDemo },
       include: { authors: { select: { authorName: true } } },
     });
     if (!b) return null;
+    if (kind === "billImpact" && !billCanHaveImpact(b.kind)) return null;
     const text = lines([
       ["Tipo e número", `${b.kind} ${b.number}/${b.year}`],
       ["Ementa", b.summary],
@@ -170,6 +173,18 @@ export async function summaryCandidates(
       select: { id: true },
     });
     return rows.map((r) => r.id);
+  }
+  if (kind === "billImpact") {
+    // O tipo vem escrito como na fonte ("Requerimento", "Projeto de Lei do Executivo"…): filtra aqui.
+    const rows = await prisma.legislativeProject.findMany({
+      where: { municipalityId, status: "PUBLISHED", id: { notIn: skip }, ...notDemo },
+      orderBy: [{ year: "desc" }, { number: "desc" }],
+      select: { id: true, kind: true },
+    });
+    return rows
+      .filter((r) => billCanHaveImpact(r.kind))
+      .slice(0, take)
+      .map((r) => r.id);
   }
   if (kind === "procurement") {
     const rows = await prisma.procurement.findMany({

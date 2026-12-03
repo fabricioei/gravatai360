@@ -137,6 +137,18 @@ const parsed = parseLegislativeImport({
       authors: [{ name: "Vereadora Teste Alfa", representative: "vereadora-teste-alfa" }],
       documents: [{ kind: "texto original", title: "Texto do projeto", url: `${SRC}/pl10.pdf` }],
     },
+    {
+      // Matéria que não muda regras e cita o PL 10/2026: a página explica o tipo e liga ao projeto.
+      externalId: "e2e-req-11-2026",
+      kind: "Requerimento",
+      number: 11,
+      year: 2026,
+      summary: "Requerimento fictício de teste pedindo a votação do PL nº 10/2026",
+      stage: "APPROVED",
+      filedAt: "2026-02-03",
+      sourceUrl: SRC,
+      authors: [{ name: "Vereadora Teste Alfa", representative: "vereadora-teste-alfa" }],
+    },
   ],
   sessions: [
     {

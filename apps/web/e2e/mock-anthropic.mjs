@@ -59,6 +59,26 @@ function openaiChat(req, res, r) {
   }
   const input = JSON.parse(r.messages.at(-1).content);
   const line = (k) => new RegExp(`^${k}: (.+)$`, "m").exec(input.texto_oficial)?.[1];
+  // "O que muda para você": um ponto montado com a ementa (sem número novo).
+  if (r.messages[0].content.includes("como um projeto da Câmara")) {
+    const ementa = line("Ementa") ?? input.titulo;
+    return res.end(
+      JSON.stringify({
+        model: "mock-openai",
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                pontos: [`Se virar lei, muda o seguinte: ${ementa.toLowerCase()}.`],
+                sem_base: false,
+              }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 120, completion_tokens: 30 },
+      }),
+    );
+  }
   const resumo = `${input.tipo} para ${(line("Objeto") ?? input.titulo).toLowerCase()}${
     line("Valor") ? `, no valor de ${line("Valor")}` : ""
   }.`;

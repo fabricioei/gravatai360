@@ -24,7 +24,7 @@ export function CommentForm({
   targetType,
   targetId,
 }: {
-  targetType: "report" | "idea";
+  targetType: "report" | "idea" | "bill";
   targetId: string;
 }) {
   const [state, action, pending] = useActionState<CommentFormState, FormData>(createComment, {

@@ -36,6 +36,13 @@ export {
 export {
   draftPlainSummaryOpenAI,
   verifySummary,
+  verifyImpact,
+  impactPoints,
+  impactTextFromResponse,
+  BILL_IMPACT_PROMPT,
+  IMPACT_NO_BASIS,
+  IMPACT_MAX_POINTS,
+  type SummaryMode,
   PLAIN_SUMMARY_PROMPT,
   SUMMARY_MAX_CHARS,
   type SummaryDraft,

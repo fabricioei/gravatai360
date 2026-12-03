@@ -32,7 +32,7 @@ export function CommentThread({
   signedIn,
   returnTo,
 }: {
-  targetType: "report" | "idea";
+  targetType: "report" | "idea" | "bill";
   targetId: string;
   comments: CommentRow[];
   canComment: boolean;

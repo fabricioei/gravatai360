@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { prisma, type Prisma } from "@g360/database";
+import { billReferences, expandKind, sameBillKind } from "@g360/shared";
 import { getMunicipality } from "./data";
 
 /**
@@ -254,26 +255,147 @@ export async function listProjects(filter: {
   };
 }
 
+/** Mandatos de vereador com partido, do mais recente ao mais antigo (para achar o partido na data). */
+const termWithParty = {
+  where: { office: "COUNCILOR" as const },
+  select: {
+    startDate: true,
+    endDate: true,
+    party: { select: { acronym: true, name: true } },
+  },
+  orderBy: { startDate: "desc" as const },
+};
+
+/** Partido do vereador numa data: o mandato que cobre a data, ou o mais recente. */
+export function partyAt(
+  terms: { startDate: Date; endDate: Date | null; party: { acronym: string } | null }[],
+  at: Date = new Date(),
+) {
+  const t =
+    terms.find((x) => x.startDate <= at && (!x.endDate || x.endDate >= at)) ?? terms[0] ?? null;
+  return t?.party?.acronym ?? null;
+}
+
 export const getProject = cache(async (id: string) => {
   const m = await getMunicipality();
   if (!m) return null;
   return prisma.legislativeProject.findFirst({
     where: { id, municipalityId: m.id, ...publishedProject },
     include: {
-      authors: { include: { representative: { select: { slug: true, status: true } } } },
+      authors: {
+        include: {
+          representative: {
+            select: {
+              slug: true,
+              status: true,
+              ballotName: true,
+              photoUrl: true,
+              terms: termWithParty,
+            },
+          },
+        },
+      },
       documents: { orderBy: [{ date: "asc" }, { title: "asc" }] },
       votes: {
         where: { representative: publishedRep },
         include: {
-          representative: { select: { slug: true, ballotName: true } },
-          session: { select: { kind: true, number: true, date: true } },
+          representative: {
+            select: { slug: true, ballotName: true, photoUrl: true, terms: termWithParty },
+          },
+          session: {
+            select: { kind: true, number: true, date: true, minutesUrl: true, sourceUrl: true },
+          },
         },
         orderBy: [{ votedAt: "asc" }, { roundLabel: "asc" }],
       },
-      law: { select: { kind: true, number: true, year: true, officialUrl: true, status: true } },
+      law: {
+        select: {
+          kind: true,
+          number: true,
+          year: true,
+          officialUrl: true,
+          status: true,
+          sanctionedAt: true,
+          publishedAt: true,
+        },
+      },
     },
   });
 });
+
+/**
+ * Projetos publicados citados no tipo ou na ementa (ex.: o requerimento que pede a votação do
+ * "Projeto de Lei Complementar nº 06/2026"). Liga só quando o número e o ano batem com um único projeto
+ * publicado; na dúvida, não liga.
+ */
+export async function getReferencedProjects(p: { id: string; kind: string; summary: string }) {
+  const refs = billReferences(p.kind, p.summary);
+  if (!refs.length) return [];
+  const m = await getMunicipality();
+  if (!m) return [];
+  const rows = await prisma.legislativeProject.findMany({
+    where: {
+      municipalityId: m.id,
+      ...publishedProject,
+      id: { not: p.id },
+      OR: refs.map((r) => ({ number: r.number, year: r.year })),
+    },
+    select: { id: true, kind: true, number: true, year: true, summary: true, stage: true },
+  });
+  const out: typeof rows = [];
+  for (const r of refs) {
+    const same = rows.filter((x) => x.number === r.number && x.year === r.year);
+    const exact = same.filter((x) => sameBillKind(x.kind, r.kind));
+    // "Projeto de Lei nº 89/2026" pode ser o "Projeto de Lei do Executivo 89/2026".
+    const loose = sameBillKind(r.kind, "Projeto de Lei")
+      ? same.filter((x) => /^projeto de lei/i.test(expandKind(x.kind)))
+      : [];
+    const hit =
+      exact.length === 1 ? exact[0] : exact.length === 0 && loose.length === 1 ? loose[0] : null;
+    if (hit && !out.some((o) => o.id === hit.id)) out.push(hit);
+  }
+  return out;
+}
+
+/**
+ * Matérias relacionadas: as citadas por esta (citedHere) e as que citam esta (ex.: emendas,
+ * requerimentos de votação, pedidos de informação sobre o projeto).
+ */
+export async function getRelatedProjects(p: {
+  id: string;
+  kind: string;
+  number: number;
+  year: number;
+  summary: string;
+}) {
+  const cited = (await getReferencedProjects(p)).map((r) => ({ ...r, citedHere: true }));
+  const m = await getMunicipality();
+  if (!m) return cited;
+  const candidates = await prisma.legislativeProject.findMany({
+    where: {
+      municipalityId: m.id,
+      ...publishedProject,
+      id: { notIn: [p.id, ...cited.map((c) => c.id)] },
+      OR: [
+        { summary: { contains: `${p.number}/${p.year}` } },
+        { kind: { contains: `${p.number}/${p.year}` } },
+      ],
+    },
+    select: { id: true, kind: true, number: true, year: true, summary: true, stage: true },
+    orderBy: [{ year: "desc" }, { number: "desc" }],
+    take: 40,
+  });
+  const citing = candidates.filter((c) =>
+    billReferences(c.kind, c.summary).some(
+      (r) =>
+        r.number === p.number &&
+        r.year === p.year &&
+        (sameBillKind(r.kind, p.kind) ||
+          (sameBillKind(r.kind, "Projeto de Lei") && /^projeto de lei/i.test(expandKind(p.kind)))),
+    ),
+  );
+  return [...cited, ...citing.map((c) => ({ ...c, citedHere: false }))];
+}
 
 export async function isFollowing(
   userId: string | undefined,
@@ -496,4 +618,26 @@ export async function getPoliticsOverview() {
       }),
     ]);
   return { councilors, projects, projectCount, laws, lawCount, decreeCount, votes };
+}
+
+/** Opiniões dos moradores numa matéria (só totais) e a posição de quem está vendo. */
+export async function getBillOpinions(projectId: string, userId?: string) {
+  const [rows, mine] = await Promise.all([
+    prisma.billOpinion.groupBy({
+      by: ["option"],
+      where: { projectId },
+      _count: { _all: true },
+    }),
+    userId
+      ? prisma.billOpinion.findUnique({ where: { projectId_userId: { projectId, userId } } })
+      : null,
+  ]);
+  const count = (o: string) => rows.find((r) => r.option === o)?._count._all ?? 0;
+  return {
+    FAVOR: count("FAVOR"),
+    AGAINST: count("AGAINST"),
+    NEED_INFO: count("NEED_INFO"),
+    total: rows.reduce((a, r) => a + r._count._all, 0),
+    mine: (mine?.option ?? null) as "FAVOR" | "AGAINST" | "NEED_INFO" | null,
+  };
 }

@@ -12,9 +12,10 @@ export function RepresentativeAvatar({
 }: {
   name: string;
   photoUrl?: string | null;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
 }) {
-  const cls = size === "lg" ? "size-24 text-2xl" : "size-14 text-lg";
+  const cls =
+    size === "lg" ? "size-24 text-2xl" : size === "sm" ? "size-9 text-xs" : "size-14 text-lg";
   if (photoUrl)
     return (
       // eslint-disable-next-line @next/next/no-img-element

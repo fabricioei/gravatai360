@@ -7,7 +7,7 @@ import {
   type SummaryKind,
   type SummarySource,
 } from "@g360/database/plain-summary";
-import { SUMMARY_MAX_CHARS } from "@g360/ai";
+import { IMPACT_MAX_POINTS, IMPACT_NO_BASIS, SUMMARY_MAX_CHARS } from "@g360/ai";
 import { Badge, Button, Label } from "@g360/ui";
 import { formatDateTime, hasPermission } from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
@@ -126,8 +126,16 @@ export default async function SummariesAdmin() {
                 <form action={reviewSummary} className="space-y-2">
                   <input type="hidden" name="id" value={s.id} />
                   <Label htmlFor={`texto-${s.id}`}>
-                    Resumo (até {SUMMARY_MAX_CHARS} caracteres)
+                    {s.kind === "billImpact"
+                      ? `O que muda para você: um ponto por linha, até ${IMPACT_MAX_POINTS}`
+                      : `Resumo (até ${SUMMARY_MAX_CHARS} caracteres)`}
                   </Label>
+                  {s.kind === "billImpact" && (
+                    <p className="text-xs text-muted-foreground">
+                      Só o que o texto oficial permite afirmar, sem opinião. Se ele não basta,
+                      publique a frase padrão: “{IMPACT_NO_BASIS}”
+                    </p>
+                  )}
                   <textarea
                     id={`texto-${s.id}`}
                     name="text"
@@ -172,6 +180,8 @@ export default async function SummariesAdmin() {
           </h2>
           <p className="text-sm text-muted-foreground">
             Cada clique pede até 5 rascunhos, dos registros públicos mais recentes ainda sem resumo.
+            “O que muda para você” só vale para projetos de lei e emendas, que podem mudar regras;
+            requerimentos, moções e indicações já têm a explicação fixa na página.
           </p>
           <ul className="row-list">
             {(Object.keys(SUMMARY_KINDS) as SummaryKind[]).map((k, i) => {
@@ -222,7 +232,7 @@ export default async function SummariesAdmin() {
                   "Registro não está mais público"
                 )}
               </p>
-              <p className="text-sm">{s.text}</p>
+              <p className="whitespace-pre-line text-sm">{s.text}</p>
               {canPublish && (
                 <form action={unpublishSummary}>
                   <input type="hidden" name="id" value={s.id} />

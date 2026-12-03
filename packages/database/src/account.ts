@@ -50,6 +50,7 @@ export async function exportUserData(prisma: PrismaClient, userId: string) {
     comments,
     consultationVotes,
     aiQueries,
+    billOpinions,
   ] = await Promise.all([
     prisma.userRole.findMany({ where: { userId }, select: { roleKey: true, grantedAt: true } }),
     prisma.userPreference.findUnique({
@@ -159,6 +160,10 @@ export async function exportUserData(prisma: PrismaClient, userId: string) {
       select: { question: true, status: true, answer: true, sources: true, createdAt: true },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.billOpinion.findMany({
+      where: { userId },
+      select: { projectId: true, option: true, createdAt: true, updatedAt: true },
+    }),
   ]);
   return {
     formato: ACCOUNT_EXPORT_FORMAT,
@@ -184,6 +189,7 @@ export async function exportUserData(prisma: PrismaClient, userId: string) {
     apoiosAPerguntas: questionSupports,
     comentarios: comments,
     votosEmConsultas: consultationVotes,
+    opinioesEmProjetosDeLei: billOpinions,
     perguntasAoGravi: aiQueries,
   };
 }
@@ -280,6 +286,7 @@ export async function deleteUserAccount(
     // 2) Dados de uso pessoal.
     await tx.aiQuery.deleteMany({ where: { userId } });
     await tx.consultationVote.deleteMany({ where: { userId } });
+    await tx.billOpinion.deleteMany({ where: { userId } });
     await tx.ideaSupport.deleteMany({ where: { userId } });
     await tx.reportSupport.deleteMany({ where: { userId } });
     await tx.questionSupport.deleteMany({ where: { userId } });
