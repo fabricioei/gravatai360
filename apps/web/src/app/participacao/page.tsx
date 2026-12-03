@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@g360/ui";
+import { IndexList } from "@/components/index-list";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = {
@@ -39,19 +39,8 @@ export default function ParticipationPage() {
         title="Participação"
         description="Tudo o que é enviado passa por moderação humana antes de aparecer. Em público, mostramos só o primeiro nome de quem participou."
       />
-      <div className="container-page py-8">
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {SECTIONS.map((s) => (
-            <li key={s.href}>
-              <Link href={s.href} className="group block h-full">
-                <Card className="h-full space-y-2 p-4 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
-                  <span className="font-semibold">{s.title}</span>
-                  <p className="text-sm text-muted-foreground">{s.text}</p>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <div className="container-page py-8 sm:py-12">
+        <IndexList items={SECTIONS} />
         <p className="mt-6 text-sm text-muted-foreground">
           Regras de convivência e moderação:{" "}
           <Link href="/termos" className="underline">
