@@ -264,4 +264,43 @@ describe("resumo em linguagem simples", () => {
     await prisma.contract.update({ where: { id: contractId }, data: { value: "21000.00" } });
     expect(await publishedSummary(prisma, "contract", contractId)).toBeNull();
   });
+
+  it("o que muda para você: só para tipos que mudam regras", async () => {
+    const req = await prisma.legislativeProject.create({
+      data: {
+        municipalityId,
+        externalId: "sem-req",
+        kind: "Requerimento",
+        number: 1150,
+        year: 2026,
+        summary: "Requer a inclusão do PL 77/2026 na pauta",
+        sourceUrl: "https://example.org/req1150",
+        contentHash: "h3",
+        status: "PUBLISHED",
+        origin: "MANUAL_IMPORT",
+      },
+    });
+    const ids = await summaryCandidates(prisma, municipalityId, "billImpact");
+    expect(ids).toContain(billId);
+    expect(ids).not.toContain(req.id);
+    expect(await summarySource(prisma, "billImpact", req.id)).toBeNull();
+    const src = (await summarySource(prisma, "billImpact", billId))!;
+    expect(src.text).toContain("Ementa: Institui a coleta seletiva");
+    expect(src.url).toBe(`/projetos-de-lei/${billId}`);
+    // O resumo comum e o "o que muda" são registros separados do mesmo projeto.
+    await prisma.plainSummary.create({
+      data: {
+        municipalityId,
+        kind: "billImpact",
+        entityId: billId,
+        text: "Se virar lei, os bairros terão coleta seletiva.",
+        sourceText: src.text,
+        sourceHash: src.hash,
+        status: "PUBLISHED",
+      },
+    });
+    expect(await summaryCandidates(prisma, municipalityId, "billImpact")).not.toContain(billId);
+    expect(await summaryCandidates(prisma, municipalityId, "bill")).toContain(billId);
+    expect((await publishedSummary(prisma, "billImpact", billId))?.text).toMatch(/coleta/);
+  });
 });

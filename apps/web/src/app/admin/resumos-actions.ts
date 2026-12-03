@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { OpenAIHttpError, draftPlainSummaryOpenAI, verifySummary } from "@g360/ai";
+import { OpenAIHttpError, draftPlainSummaryOpenAI, verifyImpact, verifySummary } from "@g360/ai";
 import { prisma } from "@g360/database";
 import {
   SUMMARY_KINDS,
@@ -20,9 +20,12 @@ const kindSchema = z.enum(Object.keys(SUMMARY_KINDS) as [SummaryKind, ...Summary
 function refresh(kind?: SummaryKind, entityId?: string) {
   revalidatePath("/admin/resumos");
   if (kind && entityId) {
-    const base = { bill: "/projetos-de-lei", procurement: "/licitacoes", contract: "/contratos" }[
-      kind
-    ];
+    const base = {
+      bill: "/projetos-de-lei",
+      billImpact: "/projetos-de-lei",
+      procurement: "/licitacoes",
+      contract: "/contratos",
+    }[kind];
     revalidatePath(`${base}/${entityId}`);
   }
 }
@@ -62,9 +65,10 @@ export async function generateSummaries(fd: FormData) {
     let status = "summary_draft";
     try {
       const draft = await draftPlainSummaryOpenAI(cfg, {
-        kind: SUMMARY_KINDS[kind],
+        kind: kind === "billImpact" ? SUMMARY_KINDS.bill : SUMMARY_KINDS[kind],
         title: src.title,
         sourceText: src.text,
+        mode: kind === "billImpact" ? "impact" : "summary",
       });
       if (draft.problems.length) status = "summary_flagged";
       const data = {
@@ -136,7 +140,7 @@ export async function reviewSummary(fd: FormData) {
   const s = await prisma.plainSummary.findUnique({ where: { id } });
   if (!s || s.status !== "AWAITING_REVIEW") throw new Error("Resumo já revisado ou inexistente.");
   const kind = kindSchema.parse(s.kind);
-  const problems = verifySummary(text, s.sourceText);
+  const problems = (kind === "billImpact" ? verifyImpact : verifySummary)(text, s.sourceText);
   if (decision === "publish") {
     if (problems.length) throw new Error(`Corrija antes de publicar: ${problems.join(" ")}`);
     const src = await summarySource(prisma, kind, s.entityId, { hideDemo: HIDE_DEMO });

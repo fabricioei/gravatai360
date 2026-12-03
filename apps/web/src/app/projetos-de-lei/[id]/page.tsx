@@ -3,7 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@g360/ui";
-import { VOTE_CHOICE, formatDate, formatDay, type VoteChoice } from "@g360/shared";
+import {
+  BILL_FAMILY,
+  VOTE_CHOICE,
+  billFamily,
+  formatDate,
+  formatDay,
+  type VoteChoice,
+} from "@g360/shared";
+import { BillImpact } from "@/components/bill-impact";
 import { PageHeader } from "@/components/page-header";
 import { PlainSummary } from "@/components/plain-summary";
 import {
@@ -35,6 +43,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (!p) notFound();
   const viewer = await getViewer();
   const following = await isFollowing(viewer?.user.id, "BILL", p.id);
+  const family = billFamily(p.kind);
 
   // Agrupa votos por votação (data + turno)
   const rounds = new Map<string, typeof p.votes>();
@@ -45,7 +54,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <PageHeader eyebrow="Projeto de lei" title={projectTitle(p)} description={p.summary}>
+      <PageHeader
+        eyebrow={family ? BILL_FAMILY[family].label : "Matéria da Câmara"}
+        title={projectTitle(p)}
+        description={p.summary}
+      >
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <StageBadge stage={p.stage} />
           {p.affectsTaxes && <Badge tone="warning">Mexe com impostos ou taxas</Badge>}
@@ -63,6 +76,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       </PageHeader>
 
       <PlainSummary kind="bill" id={p.id} className="container-page max-w-3xl pt-8" />
+      <BillImpact project={p} className="container-page max-w-3xl pt-8" />
       <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-labelledby="votacoes" className="space-y-4">
           <h2 id="votacoes" className="section-title">

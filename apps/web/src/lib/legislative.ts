@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { prisma, type Prisma } from "@g360/database";
+import { billReferences, expandKind, sameBillKind } from "@g360/shared";
 import { getMunicipality } from "./data";
 
 /**
@@ -274,6 +275,40 @@ export const getProject = cache(async (id: string) => {
     },
   });
 });
+
+/**
+ * Projetos publicados citados no tipo ou na ementa (ex.: o requerimento que pede a votação do
+ * "Projeto de Lei Complementar nº 06/2026"). Liga só quando o número e o ano batem com um único projeto
+ * publicado; na dúvida, não liga.
+ */
+export async function getReferencedProjects(p: { id: string; kind: string; summary: string }) {
+  const refs = billReferences(p.kind, p.summary);
+  if (!refs.length) return [];
+  const m = await getMunicipality();
+  if (!m) return [];
+  const rows = await prisma.legislativeProject.findMany({
+    where: {
+      municipalityId: m.id,
+      ...publishedProject,
+      id: { not: p.id },
+      OR: refs.map((r) => ({ number: r.number, year: r.year })),
+    },
+    select: { id: true, kind: true, number: true, year: true, summary: true, stage: true },
+  });
+  const out: typeof rows = [];
+  for (const r of refs) {
+    const same = rows.filter((x) => x.number === r.number && x.year === r.year);
+    const exact = same.filter((x) => sameBillKind(x.kind, r.kind));
+    // "Projeto de Lei nº 89/2026" pode ser o "Projeto de Lei do Executivo 89/2026".
+    const loose = sameBillKind(r.kind, "Projeto de Lei")
+      ? same.filter((x) => /^projeto de lei/i.test(expandKind(x.kind)))
+      : [];
+    const hit =
+      exact.length === 1 ? exact[0] : exact.length === 0 && loose.length === 1 ? loose[0] : null;
+    if (hit && !out.some((o) => o.id === hit.id)) out.push(hit);
+  }
+  return out;
+}
 
 export async function isFollowing(
   userId: string | undefined,

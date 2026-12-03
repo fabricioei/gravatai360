@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  BILL_IMPACT_PROMPT,
+  IMPACT_NO_BASIS,
+  impactPoints,
+  verifyImpact,
   EMBEDDING_DIMENSIONS,
   OpenAIHttpError,
   draftPlainSummaryOpenAI,
@@ -128,5 +132,73 @@ describe("resumo em linguagem simples", () => {
     );
     expect(draft.text).toBe("");
     expect(draft.problems).toEqual(["Resposta fora do formato."]);
+  });
+});
+
+describe("o que muda para você", () => {
+  const EMENTA =
+    "Tipo e número: Projeto de Lei Complementar 6/2026\nEmenta: Amplia de quatro para vinte exercícios o período de incorporação gradual do acréscimo do IPTU.";
+
+  it("usa o prompt de efeito e guarda um ponto por linha", async () => {
+    const { impl, calls } = fakeFetch(() =>
+      Response.json({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                pontos: [
+                  "Afeta quem paga IPTU.",
+                  "Se virar lei, o aumento seria dividido em mais anos.",
+                ],
+                sem_base: false,
+              }),
+            },
+          },
+        ],
+      }),
+    );
+    const draft = await draftPlainSummaryOpenAI(
+      { apiKey: "k", fetchImpl: impl },
+      { kind: "Projeto de lei", title: "PLC 6/2026", sourceText: EMENTA, mode: "impact" },
+    );
+    const sent = calls[0]!.body as { messages: { content: string }[] };
+    expect(sent.messages[0]!.content).toBe(BILL_IMPACT_PROMPT);
+    expect(draft.text).toBe(
+      "Afeta quem paga IPTU.\nSe virar lei, o aumento seria dividido em mais anos.",
+    );
+    expect(draft.problems).toEqual([]);
+  });
+
+  it("sem base vira a frase padrão, que pode ser publicada", async () => {
+    const { impl } = fakeFetch(() =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ pontos: [], sem_base: true }) } }],
+      }),
+    );
+    const draft = await draftPlainSummaryOpenAI(
+      { apiKey: "k", fetchImpl: impl },
+      {
+        kind: "Projeto de lei",
+        title: "x",
+        sourceText: "Ementa: Altera dispositivos.",
+        mode: "impact",
+      },
+    );
+    expect(draft.text).toBe(IMPACT_NO_BASIS);
+    expect(draft.problems).toEqual([]);
+  });
+
+  it("barra número inventado, ponto demais e ponto longo", () => {
+    expect(verifyImpact("Se virar lei, o IPTU sobe 30%.", EMENTA)).toEqual([
+      "Número sem origem no texto oficial: 30%",
+    ]);
+    expect(verifyImpact("Prazo passa de quatro para vinte anos.", EMENTA)).toEqual([]);
+    expect(verifyImpact("a\nb\nc\nd", EMENTA)).toEqual([
+      "Mais de 3 pontos: deixe só os principais.",
+    ]);
+    expect(verifyImpact("x".repeat(300), EMENTA)).toContain(
+      "Ponto longo demais: use uma frase curta.",
+    );
+    expect(impactPoints("- um\n• dois\n\n três ")).toEqual(["um", "dois", "três"]);
   });
 });

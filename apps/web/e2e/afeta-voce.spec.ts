@@ -1,0 +1,93 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { signUpAdminWithMfa, sql } from "./helpers";
+
+// "Como isto afeta você" na página das matérias fictícias da fixture (PL 10/2026 e Requerimento 11/2026).
+test.beforeEach(async () => {
+  await sql(`DELETE FROM plain_summaries WHERE kind = 'billImpact'`);
+});
+test.afterAll(async () => {
+  await sql(`DELETE FROM plain_summaries WHERE kind = 'billImpact'`);
+});
+
+async function openProject(page: import("@playwright/test").Page, externalId: string) {
+  const [row] = await sql<{ id: string }>(
+    `SELECT id FROM legislative_projects WHERE "externalId" = $1`,
+    [externalId],
+  );
+  await page.goto(`/projetos-de-lei/${row!.id}`);
+  return page.locator("section", {
+    has: page.getByRole("heading", { name: "Como isto afeta você" }),
+  });
+}
+
+test("requerimento explica que não muda regras e liga ao projeto citado", async ({ page }) => {
+  const box = await openProject(page, "e2e-req-11-2026");
+  await expect(page.getByText("Requerimento", { exact: true }).first()).toBeVisible();
+  await expect(box).toContainText("Não cria lei nem muda regras");
+  await expect(box).toContainText("está no projeto citado abaixo");
+  await box.getByRole("link", { name: "PL 10/2026" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "PL 10/2026" })).toBeVisible();
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("projeto de lei: situação sempre, efeito só depois da revisão humana", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Fluxo do painel testado no desktop.");
+  let box = await openProject(page, "e2e-pl-10-2026");
+  const url = page.url();
+  await expect(box).toContainText("É uma proposta de lei");
+  await expect(box).toContainText("Foi aprovado pela Câmara, mas ainda não está valendo");
+  await expect(page.getByRole("heading", { name: "O que pode mudar, se virar lei" })).toHaveCount(
+    0,
+  );
+
+  await signUpAdminWithMfa(page, context, "Rui Revisor");
+  await page.goto("/admin/resumos");
+  await page.getByRole("button", { name: "Gerar rascunhos de O que muda para você" }).click();
+  const item = page.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "PL 10/2026" }),
+  });
+  const field = item.getByLabel(/O que muda para você: um ponto por linha/);
+  await expect(field).toHaveValue(/Se virar lei, muda o seguinte: projeto fictício/);
+  // Requerimento não entra: não muda regras.
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("link", { name: "Requerimento 11/2026" }) }),
+  ).toHaveCount(0);
+
+  // Número que não está na ementa é barrado.
+  await field.fill("Se virar lei, as praças terão 40 postes novos.");
+  await item.getByRole("button", { name: /Salvar e conferir/ }).click();
+  await expect(item.getByText("Número sem origem no texto oficial: 40")).toBeVisible();
+  await field.fill(
+    "Afeta quem usa as praças da cidade.\nSe virar lei, as praças devem ganhar iluminação.",
+  );
+  await item.getByRole("button", { name: /^Publicar/ }).click();
+  await expect(page.getByText(/por Rui Revisor/)).toBeVisible();
+
+  await page.goto(url);
+  box = page.locator("section", {
+    has: page.getByRole("heading", { name: "Como isto afeta você" }),
+  });
+  await expect(box.getByRole("heading", { name: "O que pode mudar, se virar lei" })).toBeVisible();
+  await expect(box.getByRole("listitem")).toHaveText([
+    /Afeta quem usa as praças da cidade\./,
+    /as praças devem ganhar iluminação\./,
+  ]);
+  await expect(box).toContainText("revisado pela equipe");
+  await expect(box.getByRole("link", { name: "documento oficial" })).toHaveAttribute(
+    "href",
+    /example|http/,
+  );
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
