@@ -1,5 +1,22 @@
 # Status — 03/12/2026 (Fase 6: IA concluída no código)
 
+## Prefeito, vereadores e contratações (03/12/2026)
+
+- **Resultado da eleição** nas páginas do prefeito, dos vereadores e no perfil: votos, situação e bens
+  declarados (só total e quantidade), do TSE. Entram por download manual + `pnpm tse:candidatos`
+  (`--votos`, `--bens`) + `/admin/importacao` + revisão ([docs/VALIDACAO-VPS-FASE2.md](docs/VALIDACAO-VPS-FASE2.md)).
+- **Contratações no mandato**: `/prefeito` mostra contratos (quantidade e valor) e licitações dos órgãos do
+  município, exceto a Câmara, desde o início do mandato do prefeito; `/vereadores` mostra o mesmo para a Câmara
+  desde o mandato mais antigo em exercício. O vínculo é só órgão + período; o texto diz que o total é do órgão
+  e não indica responsabilidade individual. Some quando não há dado.
+- `/contratos` e `/licitacoes` ganharam o filtro **Órgão** (Prefeitura e demais órgãos × Câmara) e o recorte
+  `desde=AAAA-MM-DD`, usado pelos links das duas páginas. Critério de órgão igual ao do Gravi
+  (`packages/database/src/procurement-filter.ts`).
+- **PNCP**: tamanho de página dentro do limite oficial, espera de 90 s por página, novas tentativas e retomada
+  por janela quando a API está lenta ([docs/VALIDACAO-VPS-FASE3.md](docs/VALIDACAO-VPS-FASE3.md)).
+- **Não conferido com dado real:** colunas dos arquivos de votos e bens do TSE; foto oficial segue sem fonte
+  verificada. **Testado:** unidades e E2E com dados fictícios.
+
 ## Receitas, gastos, dívida e pessoal (03/12/2026)
 
 - **Receitas** (`/transparencia/receitas`): previsto no ano, arrecadado até o bimestre e o percentual informado

@@ -1,6 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { prisma, type Prisma } from "@g360/database";
+import {
+  agencyGroupWhere,
+  camaraAgencyNames,
+  type AgencyGroup,
+} from "@g360/database/procurement-filter";
 import { getMunicipality } from "./data";
 
 /**
@@ -29,18 +34,48 @@ function yearRange(year?: number) {
   };
 }
 
+export type { AgencyGroup };
+
+/** Data "AAAA-MM-DD" válida (filtro "desde" das listas e início de mandato). */
+export function parseDay(value: string | undefined): string | undefined {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  return Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? undefined : value;
+}
+
+const camaraNames = cache((municipalityId: string) => camaraAgencyNames(prisma, municipalityId));
+
+/** Licitação a partir de um dia (fuso de Brasília): publicação ou, sem ela, abertura. */
+function procurementSince(day: string): Prisma.ProcurementWhereInput {
+  const since = new Date(`${day}T00:00:00-03:00`);
+  return {
+    OR: [{ publishedAt: { gte: since } }, { publishedAt: null, openingAt: { gte: since } }],
+  };
+}
+
+/** Contrato a partir de um dia: assinatura ou, sem ela, início da vigência. */
+function contractSince(day: string): Prisma.ContractWhereInput {
+  const since = new Date(`${day}T00:00:00Z`);
+  return { OR: [{ signedAt: { gte: since } }, { signedAt: null, startsAt: { gte: since } }] };
+}
+
 export async function listProcurements(f: {
   q?: string;
   modality?: string;
   year?: number;
+  agency?: AgencyGroup;
+  since?: string;
   page: number;
 }) {
   const m = await getMunicipality();
   if (!m)
     return { rows: [], total: 0, pages: 1, years: [] as number[], modalities: [] as string[] };
+  const and: Prisma.ProcurementWhereInput[] = [];
+  if (f.agency) and.push(agencyGroupWhere(f.agency, await camaraNames(m.id)));
+  if (f.since) and.push(procurementSince(f.since));
   const where: Prisma.ProcurementWhereInput = {
     municipalityId: m.id,
     ...visible,
+    AND: and,
     ...(f.modality ? { modality: f.modality as Prisma.ProcurementWhereInput["modality"] } : {}),
     ...(f.year ? { publishedAt: yearRange(f.year) } : {}),
     ...(f.q
@@ -126,32 +161,33 @@ export async function listContracts(f: {
   year?: number;
   active?: boolean;
   supplierId?: string;
+  agency?: AgencyGroup;
+  since?: string;
   page: number;
 }) {
   const m = await getMunicipality();
   if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[], totalValue: null };
   const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const and: Prisma.ContractWhereInput[] = [];
+  if (f.agency) and.push(agencyGroupWhere(f.agency, await camaraNames(m.id)));
+  if (f.since) and.push(contractSince(f.since));
+  if (f.active) and.push({ OR: [{ endsAt: null }, { endsAt: { gte: today } }] });
+  if (f.q)
+    and.push({
+      OR: [
+        { object: { contains: f.q, mode: "insensitive" } },
+        { number: { contains: f.q, mode: "insensitive" } },
+        { agency: { contains: f.q, mode: "insensitive" } },
+        { supplier: { name: { contains: f.q, mode: "insensitive" } } },
+      ],
+    });
   const where: Prisma.ContractWhereInput = {
     municipalityId: m.id,
     ...visible,
+    AND: and,
     ...(f.supplierId ? { supplierId: f.supplierId } : {}),
     ...(f.year
       ? { signedAt: { gte: new Date(`${f.year}-01-01`), lt: new Date(`${f.year + 1}-01-01`) } }
-      : {}),
-    ...(f.active ? { OR: [{ endsAt: null }, { endsAt: { gte: today } }] } : {}),
-    ...(f.q
-      ? {
-          AND: [
-            {
-              OR: [
-                { object: { contains: f.q, mode: "insensitive" } },
-                { number: { contains: f.q, mode: "insensitive" } },
-                { agency: { contains: f.q, mode: "insensitive" } },
-                { supplier: { name: { contains: f.q, mode: "insensitive" } } },
-              ],
-            },
-          ],
-        }
       : {}),
   };
   const [rows, total, yearsRaw, sum] = await Promise.all([
@@ -287,5 +323,33 @@ export async function listWorksContracts(page: number) {
     })),
     total,
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  };
+}
+
+/**
+ * Contratações de um grupo de órgãos (Prefeitura ou Câmara) desde um dia, para as páginas do
+ * prefeito e dos vereadores. O vínculo é só órgão + período do mandato: nenhum contrato é
+ * atribuído a uma pessoa.
+ */
+export async function contractingSince(agency: AgencyGroup, since: string) {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const group = agencyGroupWhere(agency, await camaraNames(m.id));
+  const [contracts, procurements] = await Promise.all([
+    prisma.contract.aggregate({
+      where: { municipalityId: m.id, ...visible, AND: [group, contractSince(since)] },
+      _count: { _all: true },
+      _sum: { value: true },
+    }),
+    prisma.procurement.count({
+      where: { municipalityId: m.id, ...visible, AND: [group, procurementSince(since)] },
+    }),
+  ]);
+  return {
+    agency,
+    since,
+    contracts: contracts._count._all,
+    contractsValue: num(contracts._sum.value),
+    procurements,
   };
 }

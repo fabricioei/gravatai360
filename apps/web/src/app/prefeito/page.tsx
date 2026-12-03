@@ -6,7 +6,9 @@ import { OFFICE_LABEL } from "@g360/shared";
 import { ElectionVotesLine } from "@/components/election";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
+import { MandateContracting } from "@/components/procurement";
 import { listActiveByOffice } from "@/lib/legislative";
+import { contractingSince } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Prefeito",
@@ -20,6 +22,13 @@ export default async function MayorPage() {
   const ordered = [...reps].sort((a, b) =>
     a.term.office === b.term.office ? 0 : a.term.office === "MAYOR" ? -1 : 1,
   );
+  // Vínculo por órgão e período: contratações do Executivo desde o início do mandato do prefeito.
+  const mayorTerm = ordered.find((r) => r.term.office === "MAYOR")?.term;
+  const contracting = mayorTerm
+    ? await contractingSince("prefeitura", mayorTerm.startDate.toISOString().slice(0, 10)).catch(
+        () => null,
+      )
+    : null;
   return (
     <>
       <PageHeader
@@ -27,7 +36,7 @@ export default async function MayorPage() {
         title="Prefeito"
         description="Quem governa a cidade agora, por qual partido e até quando. Compromissos, decretos e leis sancionadas serão ligados a este perfil, sempre com o documento oficial."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8">
         {ordered.length === 0 ? (
           <AwaitingData
             what="dados do Executivo"
@@ -64,6 +73,7 @@ export default async function MayorPage() {
             ))}
           </ul>
         )}
+        <MandateContracting data={contracting} />
       </div>
     </>
   );

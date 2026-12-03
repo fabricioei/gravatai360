@@ -39,7 +39,7 @@ test("licitação mostra valores, critério do indicador, contrato ligado e font
 
 test("contratos: vigentes, fornecedor pessoa física sem CPF completo", async ({ page }) => {
   await page.goto("/contratos");
-  await expect(page.getByText(/3 contratos · R\$\s158\.000,00 no total/)).toBeVisible();
+  await expect(page.getByText(/4 contratos · R\$\s163\.000,00 no total/)).toBeVisible();
   await page.getByLabel("Só vigentes").check();
   await page.getByRole("button", { name: "Filtrar" }).click();
   await expect(page.getByText(/2 contratos ·/)).toBeVisible();
@@ -47,6 +47,33 @@ test("contratos: vigentes, fornecedor pessoa física sem CPF completo", async ({
   await expect(page.getByRole("heading", { level: 1, name: "E2E Pessoa Fictícia" })).toBeVisible();
   await expect(page.getByText(/Pessoa física \(CPF parcialmente oculto\)/)).toBeVisible();
   await expect(page.locator("body")).not.toContainText("456.789");
+});
+
+test("contratos e licitações: filtro por órgão e recorte desde uma data", async ({ page }) => {
+  await page.goto("/contratos");
+  await page.getByLabel("Órgão").selectOption("camara");
+  await page.getByRole("button", { name: "Filtrar" }).click();
+  await expect(page).toHaveURL(/orgao=camara/);
+  await expect(page.getByText(/1 contrato · R\$\s5\.000,00 no total/)).toBeVisible();
+  await expect(page.getByText(/CM DE GRAVATAÍ/)).toBeVisible();
+
+  await page.goto("/contratos?orgao=prefeitura");
+  await expect(page.getByText(/3 contratos · R\$\s158\.000,00 no total/)).toBeVisible();
+
+  // O recorte "desde" vem das páginas do prefeito e dos vereadores e pode ser retirado.
+  await page.goto("/contratos?orgao=prefeitura&desde=2026-01-01");
+  await expect(page.getByText(/2 contratos ·/)).toBeVisible();
+  await expect(page.getByText(/Mostrando registros desde/)).toBeVisible();
+  await page.getByRole("link", { name: "Ver todos os períodos" }).click();
+  await expect(page.getByText(/3 contratos ·/)).toBeVisible();
+
+  await page.goto("/licitacoes?orgao=camara");
+  await expect(page.getByText("Nenhuma contratação encontrada com esses filtros.")).toBeVisible();
+  await page.goto("/licitacoes?orgao=prefeitura&desde=2026-01-01");
+  await expect(page.getByText("2 contratações")).toBeVisible();
+  // Data inválida é ignorada, sem erro.
+  await page.goto("/contratos?desde=ontem");
+  await expect(page.getByText(/4 contratos ·/)).toBeVisible();
 });
 
 test("licitação e contrato do LicitaCon (TCE-RS): fonte, aditivo e portal do órgão só como link", async ({
@@ -75,6 +102,8 @@ test("licitação e contrato do LicitaCon (TCE-RS): fonte, aditivo e portal do �
     "href",
     "https://example.org/e2e/tce-rs/contrato",
   );
+  // O título chega por streaming depois da navegação no cliente; espera para o axe não ver a página sem ele.
+  await expect(page).toHaveTitle(/Contrato 31\/2026/);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();

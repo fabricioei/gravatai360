@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../src/client";
-import { filterProcurementIds } from "../src/procurement-filter";
+import {
+  agencyGroupWhere,
+  camaraAgencyNames,
+  filterProcurementIds,
+} from "../src/procurement-filter";
 import { siteSearch } from "../src/search";
 
 // Município e contratos FICTÍCIOS, com os nomes de órgão como as fontes reais escrevem.
@@ -112,6 +116,27 @@ describe("filtro por órgão e ano", () => {
       (await filterProcurementIds(prisma, municipalityId, { kind: "procurement", years: [2022] }))
         .total,
     ).toBe(0);
+  });
+
+  it("nomes da Câmara para o Prisma dão o mesmo recorte do filtro em SQL", async () => {
+    const names = await camaraAgencyNames(prisma, municipalityId);
+    expect(names).toEqual(["CM DE GRAVATAI", "CÂMARA MUNICIPAL DE GRAVATAÍ"].sort());
+    const visible = { municipalityId, editorial: "VALIDATED" as const };
+    expect(
+      await prisma.contract.count({ where: { ...visible, ...agencyGroupWhere("camara", names) } }),
+    ).toBe(3);
+    expect(
+      await prisma.contract.count({
+        where: { ...visible, ...agencyGroupWhere("prefeitura", names) },
+      }),
+    ).toBe(2);
+    // Sem nenhum órgão da Câmara gravado: Câmara vazia, Prefeitura com tudo.
+    expect(
+      await prisma.contract.count({ where: { ...visible, ...agencyGroupWhere("camara", []) } }),
+    ).toBe(0);
+    expect(
+      await prisma.contract.count({ where: { ...visible, ...agencyGroupWhere("prefeitura", []) } }),
+    ).toBe(5);
   });
 
   it("busca por palavras acha 'Câmara' e o ano em contratos do TCE-RS ('CM DE GRAVATAI')", async () => {
