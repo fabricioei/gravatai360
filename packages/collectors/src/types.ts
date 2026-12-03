@@ -25,6 +25,8 @@ export interface CollectorContext {
   /** Espera injetável entre retentativas (testes). */
   sleep?: (ms: number) => Promise<void>;
   signal?: AbortSignal;
+  /** Simulação (`pnpm coletar` sem --gravar): coletores longos podem ler só uma amostra. */
+  dryRun?: boolean;
 }
 
 export interface CollectorResult<T = unknown> {

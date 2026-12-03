@@ -10,6 +10,7 @@ export const SEARCH_KINDS = {
   representative: "Representante",
   bill: "Projeto de lei",
   law: "Lei",
+  decree: "Decreto",
   procurement: "Licitação",
   contract: "Contrato",
   supplier: "Fornecedor",
@@ -32,6 +33,10 @@ export interface SearchHit {
 
 const VISIBLE = `('VALIDATED','PUBLISHED','CORRECTED')`;
 
+/** Coluna DATE como meio-dia de Brasília: evita que o dia apareça um antes ao formatar no fuso local. */
+const dayAtNoon = (col: string) =>
+  `((${col})::timestamp AT TIME ZONE 'America/Sao_Paulo' + interval '12 hours')`;
+
 export function normalizeQuery(q: string) {
   return q.replace(/\s+/g, " ").trim().slice(0, 200);
 }
@@ -52,9 +57,13 @@ export function searchBlocks(hideDemo = false): Record<SearchKind, string> {
         t.kind || ' ' || t.number || '/' || t.year || ' ' || t.summary || ' ' || array_to_string(t.topics, ' ')
       FROM legislative_projects t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
     law: `SELECT 'law', t.id, t.kind || ' ' || t.number || '/' || t.year, t.summary,
-        t."officialUrl", t."publishedAt"::timestamptz,
+        t."officialUrl", ${dayAtNoon(`coalesce(t."publishedAt", t."sanctionedAt")`)},
         t.kind || ' ' || t.number || '/' || t.year || ' ' || t.summary
       FROM laws t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
+    decree: `SELECT 'decree', t.id, 'Decreto ' || t.number || '/' || t.year, t.summary,
+        t."officialUrl", ${dayAtNoon(`coalesce(t."publishedAt", t."signedAt")`)},
+        'Decreto ' || t.number || ' ' || replace(t.number, '.', '') || '/' || t.year || ' ' || t.summary
+      FROM decrees t WHERE t."municipalityId" = $2 AND t.status = 'PUBLISHED' ${demo}`,
     procurement: `SELECT 'procurement', t.id, coalesce(t."processNumber", 'Licitação'), t.object,
         '/licitacoes/' || t.id, t."publishedAt",
         'Licitação ' || coalesce(t."processNumber", '') || ' ' || t.object || ' ' || coalesce(t.agency, '')

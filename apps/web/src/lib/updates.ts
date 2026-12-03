@@ -65,16 +65,31 @@ export async function listUpdates(category?: UpdateCategory, limit = 50): Promis
           })
         : none,
       want("legislacao")
-        ? prisma.law.findMany({
-            where: { municipalityId: mid, ...published, publishedAt: { not: null } },
-            orderBy: { publishedAt: "desc" },
+        ? // Data do ato: publicação quando informada; senão, a data da lei (portal oficial de legislação).
+          prisma.law.findMany({
+            where: {
+              municipalityId: mid,
+              ...published,
+              OR: [{ publishedAt: { not: null } }, { sanctionedAt: { not: null } }],
+            },
+            orderBy: [
+              { sanctionedAt: { sort: "desc", nulls: "last" } },
+              { publishedAt: { sort: "desc", nulls: "last" } },
+            ],
             take: PER_TYPE,
           })
         : none,
       want("legislacao")
         ? prisma.decree.findMany({
-            where: { municipalityId: mid, ...published, publishedAt: { not: null } },
-            orderBy: { publishedAt: "desc" },
+            where: {
+              municipalityId: mid,
+              ...published,
+              OR: [{ publishedAt: { not: null } }, { signedAt: { not: null } }],
+            },
+            orderBy: [
+              { signedAt: { sort: "desc", nulls: "last" } },
+              { publishedAt: { sort: "desc", nulls: "last" } },
+            ],
             take: PER_TYPE,
           })
         : none,
@@ -180,7 +195,7 @@ export async function listUpdates(category?: UpdateCategory, limit = 50): Promis
       key: `law:${l.id}`,
       category: "legislacao",
       kind: "Lei publicada",
-      date: l.publishedAt!,
+      date: (l.publishedAt ?? l.sanctionedAt)!,
       dateMeaning: "ato",
       title: `${l.kind} nº ${l.number}/${l.year}`,
       summary: l.summary,
@@ -192,7 +207,7 @@ export async function listUpdates(category?: UpdateCategory, limit = 50): Promis
       key: `decree:${d.id}`,
       category: "legislacao",
       kind: "Decreto publicado",
-      date: d.publishedAt!,
+      date: (d.publishedAt ?? d.signedAt)!,
       dateMeaning: "ato",
       title: `Decreto nº ${d.number}/${d.year}`,
       summary: d.summary,

@@ -9,6 +9,7 @@
     "./pncp-projection": "./src/pncp-projection.ts",
     "./licitacon-projection": "./src/licitacon-projection.ts",
     "./price-projection": "./src/price-projection.ts",
+    "./legislation-projection": "./src/legislation-projection.ts",
     "./search": "./src/search.ts",
     "./semantic": "./src/semantic.ts",
     "./plain-summary": "./src/plain-summary.ts",
