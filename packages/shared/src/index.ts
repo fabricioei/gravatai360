@@ -14,3 +14,4 @@ export * from "./rgf";
 export * from "./compare";
 export * from "./dca";
 export * from "./price-reference";
+export * from "./account";

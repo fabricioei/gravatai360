@@ -20,6 +20,7 @@ test("módulos do painel abrem, sem segredos e sem violações de acessibilidade
     ["/admin/notificacoes", "Notificações"],
     ["/admin/documentos", "Documentos"],
     ["/admin/licitacoes", "Licitações e contratos"],
+    ["/admin/lancamento", "Pronto para lançar?"],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
@@ -31,6 +32,12 @@ test("módulos do painel abrem, sem segredos e sem violações de acessibilidade
       `${path}: ${results.violations.map((v) => v.id).join(", ")}`,
     ).toEqual([]);
   }
+  // Pronto para lançar: ambiente de teste não está pronto e diz o que falta
+  await page.goto("/admin/lancamento");
+  await expect(page.getByRole("status")).toContainText("bloqueiam o lançamento");
+  await expect(page.getByText("Endereço do site com HTTPS")).toBeVisible();
+  await expect(page.getByText("Cópia do backup fora do VPS")).toBeVisible();
+
   // Nenhum "em breve" sobra no menu do painel
   await expect(page.getByText("em breve")).toHaveCount(0);
 

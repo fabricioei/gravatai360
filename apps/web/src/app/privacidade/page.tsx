@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { RETENTION_DAYS } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { Prose } from "@/components/prose";
 
@@ -28,9 +30,35 @@ export default function PrivacyPage() {
         </ul>
         <h2>Seus direitos (LGPD)</h2>
         <p>
-          Você poderá exportar seus dados e excluir sua conta diretamente no perfil (funcionalidade
-          prevista antes do lançamento público). Até lá, solicite pelo canal de privacidade.
+          Em <Link href="/perfil/dados">Perfil › Seus dados</Link> você baixa uma cópia de tudo o
+          que guardamos sobre você e pode excluir sua conta a qualquer momento.
         </p>
+        <ul>
+          <li>
+            Na exclusão, apagamos nome, e-mail, bairro, senha, o que você acompanha, avisos, apoios,
+            votos em consultas, perguntas ao Gravi, comentários e o que ainda não tinha sido
+            publicado.
+          </li>
+          <li>
+            Ideias, perguntas e problemas do bairro que já estavam publicados continuam no ar, sem o
+            seu nome, assinados como “Conta excluída”, porque outras pessoas apoiaram ou acompanham.
+          </li>
+          <li>
+            O registro de auditoria do painel (quem mudou o quê no conteúdo público) não é apagado;
+            ele não guarda seu nome nem seu e-mail depois da exclusão.
+          </li>
+        </ul>
+        <h2>Por quanto tempo guardamos</h2>
+        <ul>
+          <li>Perguntas ao Gravi: {RETENTION_DAYS.aiQueries} dias.</li>
+          <li>
+            Registros de segurança (tentativas de login, acessos negados):{" "}
+            {RETENTION_DAYS.securityEvents} dias, com o endereço IP só em hash.
+          </li>
+          <li>Avisos do site já lidos: {RETENTION_DAYS.readNotifications} dias.</li>
+          <li>Sessões de login e códigos de verificação: apagados assim que vencem.</li>
+          <li>Dados da conta: enquanto ela existir.</li>
+        </ul>
         <h2>Canal de privacidade</h2>
         <p>
           {/* TODO(conteúdo): e-mail do encarregado de dados confirmado pelo mantenedor */}O contato
