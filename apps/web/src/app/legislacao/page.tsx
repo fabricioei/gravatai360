@@ -4,7 +4,7 @@ import { Badge, Card } from "@g360/ui";
 import { LAW_VALIDITY, formatDay, lawValidity, type LawValidity } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, SourceLink, projectTitle } from "@/components/legislative";
-import { listDecrees, listLaws } from "@/lib/legislative";
+import { VALIDITY_FILTERS, listDecrees, listLaws, type ValidityFilter } from "@/lib/legislative";
 
 export const metadata: Metadata = {
   title: "Legislação",
@@ -13,14 +13,39 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-type Search = { tipo?: string; q?: string; ano?: string; especie?: string; pagina?: string };
+type Search = {
+  tipo?: string;
+  q?: string;
+  ano?: string;
+  especie?: string;
+  situacao?: string;
+  pagina?: string;
+};
 
 const VALIDITY_TONE: Record<LawValidity, "success" | "danger" | "warning" | "neutral"> = {
   IN_FORCE: "success",
   REVOKED: "danger",
   NOT_YET: "warning",
+  EXPIRED: "neutral",
+  UNCONSTITUTIONAL: "danger",
+  NO_EFFECT: "neutral",
   UNKNOWN: "neutral",
 };
+
+/** Ementa oficial; algumas normas antigas vêm sem ementa no portal de legislação. */
+function Summary({ text }: { text: string }) {
+  return text ? (
+    <p className="text-sm">{text}</p>
+  ) : (
+    <p className="text-sm text-muted-foreground">Ementa não informada na fonte.</p>
+  );
+}
+
+/** Texto da situação: o rótulo do portal e, quando a fonte detalha, o motivo (ex.: lei que revogou). */
+function ValidityNote({ note }: { note: string | null }) {
+  if (!note) return null;
+  return <p className="text-xs text-muted-foreground">{note}</p>;
+}
 
 export default async function LegislationPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -28,17 +53,20 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
   const q = (sp.q ?? "").trim().slice(0, 100);
   const year = Number(sp.ano) || undefined;
   const kind = tab === "leis" ? sp.especie?.slice(0, 60) || undefined : undefined;
+  const validity = VALIDITY_FILTERS.some((f) => f.value === sp.situacao)
+    ? (sp.situacao as ValidityFilter)
+    : undefined;
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
   const empty = { rows: [], total: 0, pages: 1, years: [] as number[], kinds: [] as string[] };
   const [laws, decrees] = await Promise.all([
     tab === "leis"
-      ? listLaws({ q, year, kind, page }).catch(() => empty)
+      ? listLaws({ q, year, kind, validity, page }).catch(() => empty)
       : listLaws({ page: 1 }).catch(() => empty),
     tab === "decretos"
-      ? listDecrees({ q, year, page }).catch(() => empty)
+      ? listDecrees({ q, year, validity, page }).catch(() => empty)
       : listDecrees({ page: 1 }).catch(() => empty),
   ]);
-  const hasFilters = Boolean(q || year || kind);
+  const hasFilters = Boolean(q || year || kind || validity);
   const current = tab === "leis" ? laws : decrees;
   const link = (p: number) => {
     const u = new URLSearchParams();
@@ -46,6 +74,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
     if (q) u.set("q", q);
     if (year) u.set("ano", String(year));
     if (kind) u.set("especie", kind);
+    if (validity) u.set("situacao", validity);
     if (p > 1) u.set("pagina", String(p));
     const s = u.toString();
     return s ? `/legislacao?${s}` : "/legislacao";
@@ -62,7 +91,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
       />
       <div className="container-page space-y-6 py-8">
         {nothingAtAll ? (
-          <AwaitingData what="leis e decretos" source="Diário Oficial e Câmara Municipal" />
+          <AwaitingData what="leis e decretos" source="Portal de Legislação do Município" />
         ) : (
           <>
             <nav aria-label="Tipo de norma" className="flex flex-wrap gap-2 text-sm">
@@ -118,6 +147,22 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
                   </select>
                 </>
               )}
+              <label htmlFor="situacao" className="sr-only">
+                Situação
+              </label>
+              <select
+                id="situacao"
+                name="situacao"
+                defaultValue={validity ?? ""}
+                className={select}
+              >
+                <option value="">Qualquer situação</option>
+                {VALIDITY_FILTERS.map((f) => (
+                  <option key={f.value} value={f.value}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
               <button
                 type="submit"
                 className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
@@ -150,11 +195,12 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
                           </h2>
                           <Badge tone={VALIDITY_TONE[v]}>{LAW_VALIDITY[v]}</Badge>
                         </div>
-                        <p className="text-sm">{l.summary}</p>
+                        <Summary text={l.summary} />
+                        <ValidityNote note={l.sourceStatusNote} />
                         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           {l.sanctionedAt && (
                             <div>
-                              <dt className="inline">Sanção: </dt>
+                              <dt className="inline">Data da lei: </dt>
                               <dd className="inline">{formatDay(l.sanctionedAt)}</dd>
                             </div>
                           )}
@@ -195,20 +241,28 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
               </ul>
             ) : (
               <ul className="record-list">
-                {decrees.rows.map((d) => (
-                  <li key={d.id}>
-                    <Card className="space-y-2 p-4">
-                      <h2 className="font-semibold">
-                        Decreto nº {d.number}/{d.year}
-                      </h2>
-                      <p className="text-sm">{d.summary}</p>
-                      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        {d.publishedAt && <span>Publicação: {formatDay(d.publishedAt)}</span>}
-                        <SourceLink href={d.officialUrl} label="Texto oficial" />
-                      </p>
-                    </Card>
-                  </li>
-                ))}
+                {decrees.rows.map((d) => {
+                  const v = lawValidity(d);
+                  return (
+                    <li key={d.id}>
+                      <Card className="space-y-2 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h2 className="font-semibold">
+                            Decreto nº {d.number}/{d.year}
+                          </h2>
+                          <Badge tone={VALIDITY_TONE[v]}>{LAW_VALIDITY[v]}</Badge>
+                        </div>
+                        <Summary text={d.summary} />
+                        <ValidityNote note={d.sourceStatusNote} />
+                        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          {d.signedAt && <span>Data do decreto: {formatDay(d.signedAt)}</span>}
+                          {d.publishedAt && <span>Publicação: {formatDay(d.publishedAt)}</span>}
+                          <SourceLink href={d.officialUrl} label="Texto oficial" />
+                        </p>
+                      </Card>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {current.rows.length === 0 && (
@@ -234,13 +288,31 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
                   lei publicada; a lei só produz efeitos a partir da data de vigência.
                 </li>
                 <li>
-                  “Em vigor” e “Revogada” usam apenas as datas registradas na publicação oficial.
-                  Quando a data de vigência não foi informada, mostramos “Vigência não informada” em
-                  vez de supor.
+                  A situação (“Em vigor”, “Revogada”, “Vigência esgotada”, “Sem efeito”, “Declarada
+                  inconstitucional”) é a informada pelo Portal de Legislação do Município, com o
+                  motivo quando ele detalha. Sem essa informação, usamos só as datas da publicação
+                  oficial e mostramos “Vigência não informada” em vez de supor.
+                </li>
+                <li>
+                  “Vigência esgotada” é a norma que já cumpriu seu efeito (por exemplo, um crédito
+                  aberto ou uma nomeação). “Sem efeito” é a que foi tornada sem efeito por outro
+                  ato.
                 </li>
                 <li>
                   O texto que vale é sempre o oficial. Use o link “Texto oficial” para conferir a
                   redação completa e eventuais alterações posteriores.
+                </li>
+                <li>
+                  Fonte:{" "}
+                  <a
+                    href="https://gravatai.cespro.com.br/"
+                    className="underline"
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Portal de Legislação do Município de Gravataí
+                  </a>
+                  , ligado no site da Prefeitura. Conferimos as novidades todos os dias.
                 </li>
               </ul>
             </section>

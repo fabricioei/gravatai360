@@ -885,12 +885,19 @@ model Law {
   effectiveFrom   DateTime? @db.Date
   revokedAt       DateTime? @db.Date
   officialUrl     String
+  /// Situação como publicada no portal oficial de legislação (ex.: "EM VIGOR", "REVOGADA").
+  sourceStatus     String?
+  /// Detalhe da situação na fonte (ex.: "Revogada pela Lei Municipal nº 4.416, de 17.12.2021").
+  sourceStatusNote String?
+  /// Identificador no portal oficial de legislação (coleta automática).
+  externalId       String?
   contentHash     String
   status          EditorialStatus @default(IMPORTED)
   origin          DataOrigin @default(AUTOMATED)
   project         LegislativeProject? @relation(fields: [projectId], references: [id])
 
   @@unique([municipalityId, kind, number, year])
+  @@index([municipalityId, status, year])
   @@map("laws")
 }
 
@@ -900,13 +907,19 @@ model Decree {
   number         String
   year           Int
   summary        String
+  /// Data do decreto (assinatura), como consta no título oficial.
+  signedAt       DateTime? @db.Date
   publishedAt    DateTime? @db.Date
   officialUrl    String
+  sourceStatus     String?
+  sourceStatusNote String?
+  externalId       String?
   contentHash    String
   status         EditorialStatus @default(IMPORTED)
   origin         DataOrigin @default(AUTOMATED)
 
   @@unique([municipalityId, number, year])
+  @@index([municipalityId, status, year])
   @@map("decrees")
 }
 

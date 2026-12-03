@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lawValidity, parseLegislativeImport } from "../src/legislative";
+import { lawValidity, parseLegislativeImport, sourceValidity } from "../src/legislative";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const today = new Date("2026-06-15T15:00:00-03:00");
@@ -29,6 +29,28 @@ describe("lawValidity", () => {
   it("usa o dia de Brasília (23h de 15/06 ainda é 15/06)", () => {
     const late = new Date("2026-06-15T23:30:00-03:00");
     expect(lawValidity({ effectiveFrom: d("2026-06-16") }, late)).toBe("NOT_YET");
+  });
+});
+
+describe("situação informada pelo portal oficial de legislação", () => {
+  it("converte os textos publicados", () => {
+    expect(sourceValidity("EM VIGOR")).toBe("IN_FORCE");
+    expect(sourceValidity("REVOGADA")).toBe("REVOKED");
+    expect(sourceValidity("REVOGADO")).toBe("REVOKED");
+    expect(sourceValidity("VIGÊNCIA ESGOTADA")).toBe("EXPIRED");
+    expect(sourceValidity("INCONSTITUCIONAL - ADIN Nº 70002612166")).toBe("UNCONSTITUTIONAL");
+    expect(sourceValidity("SEM EFEITO")).toBe("NO_EFFECT");
+  });
+  it("texto desconhecido ou vazio não decide", () => {
+    expect(sourceValidity("SUSPENSA")).toBeNull();
+    expect(sourceValidity(null)).toBeNull();
+    expect(lawValidity({ sourceStatus: "SUSPENSA" }, today)).toBe("UNKNOWN");
+  });
+  it("a situação da fonte prevalece sobre as datas", () => {
+    expect(lawValidity({ sourceStatus: "REVOGADA", effectiveFrom: d("2020-01-01") }, today)).toBe(
+      "REVOKED",
+    );
+    expect(lawValidity({ sourceStatus: "EM VIGOR" }, today)).toBe("IN_FORCE");
   });
 });
 

@@ -329,23 +329,56 @@ export function parseLegislativeImport(
   return issues.length ? { ok: false, issues } : { ok: true, data };
 }
 
-export type LawValidity = "REVOKED" | "NOT_YET" | "IN_FORCE" | "UNKNOWN";
+export type LawValidity =
+  | "REVOKED"
+  | "NOT_YET"
+  | "IN_FORCE"
+  | "EXPIRED"
+  | "UNCONSTITUTIONAL"
+  | "NO_EFFECT"
+  | "UNKNOWN";
 export const LAW_VALIDITY: Record<LawValidity, string> = {
   REVOKED: "Revogada",
   NOT_YET: "Ainda não vigente",
   IN_FORCE: "Em vigor",
+  EXPIRED: "Vigência esgotada",
+  UNCONSTITUTIONAL: "Declarada inconstitucional",
+  NO_EFFECT: "Sem efeito",
   UNKNOWN: "Vigência não informada",
 };
 
 /**
- * Situação de vigência a partir SOMENTE das datas informadas na fonte.
- * Sem data de início de vigência não afirmamos que a lei está em vigor.
+ * Converte a situação publicada no portal oficial de legislação ("EM VIGOR", "REVOGADA",
+ * "REVOGADO", "VIGÊNCIA ESGOTADA", "INCONSTITUCIONAL - ADIN …", "SEM EFEITO") na situação do portal.
+ * Texto desconhecido devolve null: nesse caso valem só as datas.
+ */
+export function sourceValidity(status: string | null | undefined): LawValidity | null {
+  const s = (status ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
+  if (!s) return null;
+  if (s.startsWith("EM VIGOR")) return "IN_FORCE";
+  if (s.startsWith("REVOGAD")) return "REVOKED";
+  if (s.startsWith("VIGENCIA ESGOTADA")) return "EXPIRED";
+  if (s.startsWith("INCONSTITUCIONAL")) return "UNCONSTITUTIONAL";
+  if (s.startsWith("SEM EFEITO")) return "NO_EFFECT";
+  return null;
+}
+
+/**
+ * Situação de vigência. Quando o portal oficial de legislação informa a situação (sourceStatus),
+ * ela vale. Sem isso, usamos SOMENTE as datas informadas na fonte: sem data de início de vigência
+ * não afirmamos que a lei está em vigor.
  * As datas da lei são colunas DATE (dia em UTC); "hoje" é o dia no fuso de Brasília.
  */
 export function lawValidity(
-  law: { effectiveFrom?: Date | null; revokedAt?: Date | null },
+  law: { effectiveFrom?: Date | null; revokedAt?: Date | null; sourceStatus?: string | null },
   today: Date = new Date(),
 ): LawValidity {
+  const fromSource = sourceValidity(law.sourceStatus);
+  if (fromSource) return fromSource;
   const day = (d: Date) => d.toISOString().slice(0, 10);
   const t = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(today);
   if (law.revokedAt && day(law.revokedAt) <= t) return "REVOKED";

@@ -147,8 +147,14 @@
   decretos**, com auditoria.
 - **Testado:** unidades (vigência, validação), importação no Postgres (criação, idempotência, volta à revisão,
   projeto inexistente), E2E com dados fictícios nas 5 telas com acessibilidade e fluxo do editor publicando um
-  decreto. **Depende de dados:** Diário Oficial / Câmara ainda não têm coletor; leis e decretos chegam por
-  importação manual conferida.
+  decreto.
+- **Coletor de leis e decretos (03/12/2026):** `cespro.legislacao` lê o Portal de Legislação oficial do Município
+  (CESPRO, ligado no site da Prefeitura): 6.573 leis, 16 leis complementares, 26 emendas à Lei Orgânica e 27.467
+  decretos, com a situação publicada pela fonte (em vigor, revogada, vigência esgotada, sem efeito,
+  inconstitucional) e o motivo. `/legislacao` ganhou filtro por situação, data da lei e do decreto e a nota da
+  revogação; decretos entraram na busca. Detalhes em DATA_SOURCES.md. **Pendente no VPS:** rodar a migração, o
+  seed e `pnpm coletar cespro.legislacao --gravar` (primeira coleta completa, perto de 1 hora) e ligar a tarefa no painel.
+  Ligação lei → projeto de origem continua manual (a fonte não informa o projeto).
 
 ## Fase 7 — backups fora do VPS (03/12/2026)
 

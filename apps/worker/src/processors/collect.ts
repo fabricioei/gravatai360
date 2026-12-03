@@ -10,6 +10,7 @@ import {
   projectLicitaconDocument,
 } from "@g360/database/licitacon-projection";
 import { projectPriceReference } from "@g360/database/price-projection";
+import { projectLegislationDocument } from "@g360/database/legislation-projection";
 import { createPoliteFetch, getCollector, type CollectedRecord } from "@g360/collectors";
 import { logger } from "../logger";
 import { upsertSourceDocument } from "../persist";
@@ -36,6 +37,8 @@ const PROJECTORS: Record<string, Projector> = {
     projectLicitaconContrato(prisma, { municipalityId, sourceId, ...record }),
   "tcers.licitacon.precos": ({ municipalityId, sourceId, record }) =>
     projectPriceReference(prisma, { municipalityId, sourceId, ...record }),
+  "cespro.legislacao": ({ municipalityId, sourceId, record }) =>
+    projectLegislationDocument(prisma, { municipalityId, sourceId, ...record }),
 };
 
 export interface CollectionSummary {
@@ -137,7 +140,13 @@ export async function runCollection(
   });
 
   if (opts.dryRun) {
-    const result = await collector.run({ fetch, cursor, config: cfg, sleep: opts.sleep });
+    const result = await collector.run({
+      fetch,
+      cursor,
+      config: cfg,
+      sleep: opts.sleep,
+      dryRun: true,
+    });
     return {
       ...empty,
       dryRun: true,
