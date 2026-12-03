@@ -474,7 +474,7 @@ export type ValidityFilter = "vigentes" | "revogadas" | "outras";
 export const VALIDITY_FILTERS: { value: ValidityFilter; label: string }[] = [
   { value: "vigentes", label: "Em vigor" },
   { value: "revogadas", label: "Revogadas" },
-  { value: "outras", label: "Vigência esgotada, sem efeito ou inconstitucional" },
+  { value: "outras", label: "Outras situações" },
 ];
 
 function validityWhere(v: ValidityFilter | undefined) {

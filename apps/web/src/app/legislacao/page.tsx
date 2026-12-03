@@ -79,7 +79,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
     const s = u.toString();
     return s ? `/legislacao?${s}` : "/legislacao";
   };
-  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+  const select = "h-11 min-w-0 max-w-full rounded-xl border border-border bg-surface px-3 text-sm";
   const nothingAtAll = !hasFilters && laws.total === 0 && decrees.total === 0;
 
   return (
