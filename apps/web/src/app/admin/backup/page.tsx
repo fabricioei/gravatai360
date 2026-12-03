@@ -16,7 +16,7 @@ function Run({ title, s }: { title: string; s: BackupStatus }) {
   return (
     <section
       aria-label={title}
-      className="space-y-3 rounded-xl border border-border bg-surface p-4"
+      className="space-y-3 rounded-3xl border border-border bg-surface p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">{title}</h2>
@@ -67,7 +67,7 @@ export default async function AdminBackupPage() {
     <div className="space-y-6">
       <h1 className="page-title">Backup</h1>
       {!configured ? (
-        <p className="rounded-xl border border-border bg-surface p-4 text-sm">
+        <p className="rounded-3xl border border-border bg-surface p-5 text-sm">
           Este ambiente não recebe a situação do backup (variável BACKUP_STATUS_FILE ausente). Em
           produção, o Docker Compose liga o serviço de backup a esta página.
         </p>

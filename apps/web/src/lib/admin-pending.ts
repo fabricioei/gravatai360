@@ -1,0 +1,29 @@
+import { prisma } from "@g360/database";
+
+/** Pendências que pedem uma pessoa da equipe (contagens só; cada página confere a própria permissão). */
+export async function adminPending() {
+  const dayAgo = new Date(Date.now() - 86_400_000);
+  const [summaries, openbot, projects, reps, laws, decrees, corrections, moderation, runsFailed] =
+    await Promise.all([
+      prisma.plainSummary.count({ where: { status: "AWAITING_REVIEW" } }),
+      prisma.agentSubmission.count({ where: { status: "pending" } }),
+      prisma.legislativeProject.count({ where: { status: "AWAITING_REVIEW" } }),
+      prisma.representative.count({ where: { status: "AWAITING_REVIEW" } }),
+      prisma.law.count({ where: { status: "AWAITING_REVIEW" } }),
+      prisma.decree.count({ where: { status: "AWAITING_REVIEW" } }),
+      prisma.correctionRequest.count({ where: { status: "PENDING" } }),
+      prisma.moderationItem.count({ where: { status: "PENDING" } }),
+      prisma.collectionRun.count({ where: { status: "FAILED", createdAt: { gte: dayAgo } } }),
+    ]);
+  return {
+    summaries,
+    openbot,
+    projects,
+    reps,
+    laws: laws + decrees,
+    corrections,
+    moderation,
+    runsFailed,
+  };
+}
+export type AdminPending = Awaited<ReturnType<typeof adminPending>>;

@@ -84,7 +84,7 @@ export default async function AiUsagePage() {
           Números agregados do Gravi, dos rascunhos de resumo e da busca por significado. As
           perguntas das pessoas não aparecem aqui. O registro de cada uso é apagado após 90 dias.
         </p>
-        <dl className="grid gap-4 rounded-xl border border-border bg-surface p-4 sm:grid-cols-3">
+        <dl className="grid gap-4 rounded-3xl border border-border bg-surface p-5 sm:grid-cols-3">
           <div>
             <dt className="text-xs text-muted-foreground">Gravi</dt>
             <dd className="font-medium">
