@@ -117,8 +117,37 @@ Envio em **/admin/importacao**. O fluxo é: **1. Simular**, depois **2. Aplicar*
       "sourceUrl": "https://…",
     },
   ],
+  "laws": [
+    {
+      "kind": "Lei Ordinária", // ou Lei Complementar…
+      "number": 4567,
+      "year": 2026,
+      "summary": "Ementa oficial",
+      "sanctionedAt": "2026-03-20", // opcionais: só datas que constam da publicação
+      "publishedAt": "2026-03-21",
+      "effectiveFrom": "2026-03-21",
+      "revokedAt": "2027-01-01",
+      "project": "id-na-fonte", // opcional: projeto de origem (externalId)
+      "officialUrl": "https://…", // texto oficial (Diário Oficial ou Câmara)
+    },
+  ],
+  "decrees": [
+    {
+      "number": "12.345", // texto, como publicado
+      "year": 2026,
+      "summary": "Ementa oficial",
+      "publishedAt": "2026-04-02",
+      "officialUrl": "https://…",
+    },
+  ],
 }
 ```
+
+Leis e decretos entram como "Aguardando revisão" e são publicados em **Painel → Leis e decretos**.
+A situação de vigência mostrada em `/legislacao` usa só as datas informadas: sem `effectiveFrom` o
+portal exibe "Vigência não informada" em vez de supor que a lei está em vigor. Uma lei já publicada
+que mudar em uma nova importação (por exemplo, revogação informada) volta para revisão. Cada projeto
+só pode estar ligado a uma lei.
 
 As referências a representantes, projetos e sessões podem apontar para itens do mesmo arquivo ou já
 existentes no banco.

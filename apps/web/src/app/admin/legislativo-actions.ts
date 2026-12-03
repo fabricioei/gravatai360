@@ -75,6 +75,39 @@ export async function setProjectStatus(fd: FormData) {
   revalidatePath(`/projetos-de-lei/${id}`);
 }
 
+/** Publica, volta para revisão ou arquiva uma lei ou um decreto importado. */
+export async function setLawStatus(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const { id, status } = statusSchema.parse(Object.fromEntries(fd));
+  const kind = fd.get("kind") === "decree" ? "decree" : "law";
+  const before =
+    kind === "law"
+      ? await prisma.law.findUniqueOrThrow({
+          where: { id },
+          select: { status: true, origin: true },
+        })
+      : await prisma.decree.findUniqueOrThrow({
+          where: { id },
+          select: { status: true, origin: true },
+        });
+  if (status === "PUBLISHED") refuseDemo(before.origin);
+  if (kind === "law") await prisma.law.update({ where: { id }, data: { status } });
+  else await prisma.decree.update({ where: { id }, data: { status } });
+  await recordAudit({
+    actorId: viewer.user.id,
+    action: `${kind}.status.${status.toLowerCase()}`,
+    entityType: kind,
+    entityId: id,
+    before: { status: before.status },
+    after: { status },
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/leis");
+  revalidatePath("/legislacao");
+  revalidatePath("/politica");
+  revalidatePath("/noticias");
+}
+
 const contactSchema = z.object({ id: z.string().min(1).max(64) });
 
 /** Remove um canal (ex.: deixou de ser institucional). Registro completo fica na auditoria. */

@@ -18,11 +18,14 @@ export function StatusActions({
   status,
   action,
   label,
+  extra,
 }: {
   id: string;
   status: EditorialStatus;
   action: (fd: FormData) => Promise<void>;
   label: string;
+  /** Campos ocultos adicionais enviados com a ação. */
+  extra?: Record<string, string>;
 }) {
   const targets: {
     to: "PUBLISHED" | "AWAITING_REVIEW" | "ARCHIVED";
@@ -40,6 +43,9 @@ export function StatusActions({
         <form key={t.to} action={action}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="status" value={t.to} />
+          {Object.entries(extra ?? {}).map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
           <Button type="submit" size="sm" variant={t.variant}>
             {t.text}
             <span className="sr-only"> {label}</span>

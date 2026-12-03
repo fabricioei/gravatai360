@@ -180,6 +180,34 @@ export const legislativeImportSchema = z
         }),
       )
       .default([]),
+    /** Leis publicadas (texto oficial em officialUrl). `project` liga ao projeto de origem (externalId). */
+    laws: z
+      .array(
+        z.object({
+          kind: text(60),
+          number: z.number().int().positive(),
+          year: z.number().int().min(1900).max(2100),
+          summary: text(5000),
+          sanctionedAt: isoDate.optional(),
+          publishedAt: isoDate.optional(),
+          effectiveFrom: isoDate.optional(),
+          revokedAt: isoDate.optional(),
+          project: text(120).optional(),
+          officialUrl: sourceUrl,
+        }),
+      )
+      .default([]),
+    decrees: z
+      .array(
+        z.object({
+          number: text(30),
+          year: z.number().int().min(1900).max(2100),
+          summary: text(5000),
+          publishedAt: isoDate.optional(),
+          officialUrl: sourceUrl,
+        }),
+      )
+      .default([]),
   })
   .strict();
 
@@ -239,6 +267,12 @@ export function parseLegislativeImport(
     "Voto",
     "votes",
   );
+  dup(data.laws, (l) => `${l.kind}|${l.number}|${l.year}`, "Lei (tipo/número/ano)", "laws");
+  dup(data.decrees, (d) => `${d.number}|${d.year}`, "Decreto (número/ano)", "decrees");
+  data.laws.forEach((l, i) => {
+    if (l.revokedAt && l.effectiveFrom && l.revokedAt < l.effectiveFrom)
+      issues.push({ path: `laws.${i}.revokedAt`, message: "Revogação antes da vigência." });
+  });
   data.representatives.forEach((r, i) => {
     if (!r.slug && !slugify(r.ballotName))
       issues.push({
@@ -261,4 +295,28 @@ export function parseLegislativeImport(
       });
   });
   return issues.length ? { ok: false, issues } : { ok: true, data };
+}
+
+export type LawValidity = "REVOKED" | "NOT_YET" | "IN_FORCE" | "UNKNOWN";
+export const LAW_VALIDITY: Record<LawValidity, string> = {
+  REVOKED: "Revogada",
+  NOT_YET: "Ainda não vigente",
+  IN_FORCE: "Em vigor",
+  UNKNOWN: "Vigência não informada",
+};
+
+/**
+ * Situação de vigência a partir SOMENTE das datas informadas na fonte.
+ * Sem data de início de vigência não afirmamos que a lei está em vigor.
+ * As datas da lei são colunas DATE (dia em UTC); "hoje" é o dia no fuso de Brasília.
+ */
+export function lawValidity(
+  law: { effectiveFrom?: Date | null; revokedAt?: Date | null },
+  today: Date = new Date(),
+): LawValidity {
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const t = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(today);
+  if (law.revokedAt && day(law.revokedAt) <= t) return "REVOKED";
+  if (!law.effectiveFrom) return "UNKNOWN";
+  return day(law.effectiveFrom) > t ? "NOT_YET" : "IN_FORCE";
 }

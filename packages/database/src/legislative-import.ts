@@ -36,6 +36,8 @@ const ENTITIES = [
   "sessions",
   "attendance",
   "votes",
+  "laws",
+  "decrees",
 ] as const;
 export type ImportEntity = (typeof ENTITIES)[number];
 
@@ -46,7 +48,11 @@ export interface LegislativeImportResult {
   issues: ImportIssue[];
   counts: Record<ImportEntity, EntityCount>;
   /** Registros publicados que voltaram para revisão por terem sido alterados. */
-  backToReview: { type: "representative" | "project"; id: string; label: string }[];
+  backToReview: {
+    type: "representative" | "project" | "law" | "decree";
+    id: string;
+    label: string;
+  }[];
 }
 
 class Rollback extends Error {}
@@ -465,6 +471,125 @@ export async function runLegislativeImport(
             await tx.legislativeVote.update({ where: k, data: vf });
             count("votes", "updated");
           } else count("votes", "unchanged");
+        }
+
+        // ------------------------------------------------------- leis e decretos
+        for (const [i, l] of data.laws.entries()) {
+          let projectId: string | null = null;
+          if (l.project) {
+            projectId =
+              projectIds.get(l.project) ??
+              (
+                await tx.legislativeProject.findUnique({
+                  where: { municipalityId_externalId: { municipalityId, externalId: l.project } },
+                  select: { id: true },
+                })
+              )?.id ??
+              null;
+            if (!projectId) {
+              issue(`laws.${i}.project`, `Projeto não encontrado: ${l.project}`);
+              continue;
+            }
+          }
+          const fields = {
+            summary: l.summary,
+            sanctionedAt: l.sanctionedAt ? toDay(l.sanctionedAt) : null,
+            publishedAt: l.publishedAt ? toDay(l.publishedAt) : null,
+            effectiveFrom: l.effectiveFrom ? toDay(l.effectiveFrom) : null,
+            revokedAt: l.revokedAt ? toDay(l.revokedAt) : null,
+            officialUrl: l.officialUrl,
+            projectId,
+          };
+          const hash = contentHash({ ...l });
+          const existing = await tx.law.findUnique({
+            where: {
+              municipalityId_kind_number_year: {
+                municipalityId,
+                kind: l.kind,
+                number: l.number,
+                year: l.year,
+              },
+            },
+          });
+          if (projectId) {
+            const other = await tx.law.findUnique({ where: { projectId }, select: { id: true } });
+            if (other && other.id !== existing?.id) {
+              issue(`laws.${i}.project`, `O projeto ${l.project} já está ligado a outra lei.`);
+              continue;
+            }
+          }
+          const label = `${l.kind} ${l.number}/${l.year}`;
+          if (!existing) {
+            await tx.law.create({
+              data: {
+                municipalityId,
+                kind: l.kind,
+                number: l.number,
+                year: l.year,
+                ...fields,
+                contentHash: hash,
+                status: "AWAITING_REVIEW",
+                origin: "MANUAL_IMPORT",
+              },
+            });
+            count("laws", "created");
+          } else if (existing.contentHash !== hash) {
+            const back = existing.status === "PUBLISHED";
+            await tx.law.update({
+              where: { id: existing.id },
+              data: {
+                ...fields,
+                contentHash: hash,
+                ...(back ? { status: "AWAITING_REVIEW" } : {}),
+              },
+            });
+            if (back) result.backToReview.push({ type: "law", id: existing.id, label });
+            count("laws", "updated");
+          } else count("laws", "unchanged");
+        }
+        for (const d of data.decrees) {
+          const fields = {
+            summary: d.summary,
+            publishedAt: d.publishedAt ? toDay(d.publishedAt) : null,
+            officialUrl: d.officialUrl,
+          };
+          const hash = contentHash({ ...d });
+          const existing = await tx.decree.findUnique({
+            where: {
+              municipalityId_number_year: { municipalityId, number: d.number, year: d.year },
+            },
+          });
+          if (!existing) {
+            await tx.decree.create({
+              data: {
+                municipalityId,
+                number: d.number,
+                year: d.year,
+                ...fields,
+                contentHash: hash,
+                status: "AWAITING_REVIEW",
+                origin: "MANUAL_IMPORT",
+              },
+            });
+            count("decrees", "created");
+          } else if (existing.contentHash !== hash) {
+            const back = existing.status === "PUBLISHED";
+            await tx.decree.update({
+              where: { id: existing.id },
+              data: {
+                ...fields,
+                contentHash: hash,
+                ...(back ? { status: "AWAITING_REVIEW" } : {}),
+              },
+            });
+            if (back)
+              result.backToReview.push({
+                type: "decree",
+                id: existing.id,
+                label: `Decreto ${d.number}/${d.year}`,
+              });
+            count("decrees", "updated");
+          } else count("decrees", "unchanged");
         }
 
         result.ok = result.issues.length === 0;

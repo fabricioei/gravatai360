@@ -98,6 +98,8 @@ beforeAll(async () => {
   });
   municipalityId = m.id;
   // Estado limpo a cada execução
+  await prisma.law.deleteMany({ where: { municipalityId } });
+  await prisma.decree.deleteMany({ where: { municipalityId } });
   await prisma.legislativeVote.deleteMany({ where: { project: { municipalityId } } });
   await prisma.legislativeProject.deleteMany({ where: { municipalityId } });
   await prisma.legislativeSession.deleteMany({ where: { municipalityId } });
@@ -234,5 +236,94 @@ describe("importação legislativa", () => {
     expect(await prisma.legislativeVote.count({ where: { project: { municipalityId } } })).toBe(
       before,
     );
+  });
+
+  it("leis e decretos: ligam ao projeto, entram em revisão e voltam à revisão se mudarem", async () => {
+    const lawsFile = () =>
+      fixture({
+        laws: [
+          {
+            kind: "Lei Ordinária",
+            number: 100,
+            year: 2026,
+            summary: "Lei de teste",
+            publishedAt: "2026-04-01",
+            effectiveFrom: "2026-04-01",
+            project: "pl-1-2026",
+            officialUrl: `${SRC}/lei-100.pdf`,
+          },
+        ],
+        decrees: [
+          { number: "7.001", year: 2026, summary: "Decreto de teste", officialUrl: `${SRC}/d.pdf` },
+        ],
+      });
+    const r = await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(lawsFile()),
+      dryRun: false,
+      actorId: null,
+    });
+    expect(r.ok).toBe(true);
+    expect(r.counts.laws.created).toBe(1);
+    expect(r.counts.decrees.created).toBe(1);
+    const law = await prisma.law.findFirst({
+      where: { municipalityId },
+      include: { project: true },
+    });
+    expect(law).toMatchObject({ status: "AWAITING_REVIEW", origin: "MANUAL_IMPORT" });
+    expect(law?.project?.externalId).toBe("pl-1-2026");
+    const decree = await prisma.decree.findFirst({ where: { municipalityId } });
+    expect(decree).toMatchObject({ status: "AWAITING_REVIEW", number: "7.001" });
+
+    // Reenvio idêntico não altera nada
+    const again = await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(lawsFile()),
+      dryRun: false,
+      actorId: null,
+    });
+    expect(again.counts.laws.unchanged).toBe(1);
+    expect(again.counts.decrees.unchanged).toBe(1);
+
+    // Lei publicada que muda (revogação informada) volta para revisão
+    await prisma.law.updateMany({ where: { municipalityId }, data: { status: "PUBLISHED" } });
+    const f = lawsFile();
+    f.laws![0]!.revokedAt = "2026-11-01";
+    const changed = await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(f),
+      dryRun: false,
+      actorId: null,
+    });
+    expect(changed.counts.laws.updated).toBe(1);
+    expect(changed.backToReview.map((b) => b.type)).toContain("law");
+    expect(await prisma.law.findFirst({ where: { municipalityId } })).toMatchObject({
+      status: "AWAITING_REVIEW",
+    });
+  });
+
+  it("lei apontando para projeto inexistente é recusada", async () => {
+    const r = await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(
+        fixture({
+          laws: [
+            {
+              kind: "Lei Ordinária",
+              number: 101,
+              year: 2026,
+              summary: "Outra",
+              project: "nao-existe",
+              officialUrl: `${SRC}/lei-101.pdf`,
+            },
+          ],
+        }),
+      ),
+      dryRun: false,
+      actorId: null,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.issues.some((i) => /nao-existe/.test(i.message))).toBe(true);
+    expect(await prisma.law.count({ where: { municipalityId, number: 101 } })).toBe(0);
   });
 });

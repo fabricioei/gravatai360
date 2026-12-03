@@ -1,25 +1,122 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import Link from "next/link";
+import { formatDay } from "@g360/shared";
+import { PageHeader } from "@/components/page-header";
+import { SourceLink } from "@/components/legislative";
+import { UPDATE_CATEGORY, listUpdates, type UpdateCategory } from "@/lib/updates";
 
 export const metadata: Metadata = {
-  title: "Central de notícias",
+  title: "Central de atualizações",
   description:
-    "Resumos próprios com fonte e link original, separando notícias, documentos oficiais e análises.",
+    "O que mudou em Gravataí: leis, decretos, projetos, votações, licitações, contratos e relatórios fiscais, sempre com a fonte oficial.",
 };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
+export default async function UpdatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tipo?: string }>;
+}) {
+  const sp = await searchParams;
+  const category = sp.tipo && sp.tipo in UPDATE_CATEGORY ? (sp.tipo as UpdateCategory) : undefined;
+  const items = await listUpdates(category).catch(() => []);
+  const tabs: [UpdateCategory | "", string][] = [
+    ["", "Tudo"],
+    ...(Object.entries(UPDATE_CATEGORY) as [UpdateCategory, string][]),
+  ];
+
+  // Agrupa por mês para facilitar a leitura no celular.
+  const groups = new Map<string, typeof items>();
+  for (const it of items) {
+    const k = formatDay(it.date, { month: "long", year: "numeric" });
+    groups.set(k, [...(groups.get(k) ?? []), it]);
+  }
+
   return (
-    <ComingSoon
-      eyebrow="Notícias"
-      title="Central de notícias"
-      description="Resumos próprios com fonte e link original, separando notícias, documentos oficiais e análises."
-      phase={5}
-      planned={[
-        "Últimas atualizações",
-        "Alterações legislativas e tributárias",
-        "Audiências e consultas",
-      ]}
-      dependsOn={["Fontes oficiais validadas", "Revisão editorial humana"]}
-    />
+    <>
+      <PageHeader
+        eyebrow="Notícias"
+        title="Central de atualizações"
+        description="O que mudou recentemente na Prefeitura e na Câmara, a partir dos registros oficiais já conferidos no portal. Cada item leva à fonte."
+      />
+      <div className="container-page max-w-3xl space-y-6 py-8">
+        <nav aria-label="Filtrar atualizações" className="flex flex-wrap gap-2 text-sm">
+          {tabs.map(([value, label]) => (
+            <Link
+              key={value || "tudo"}
+              href={value ? `/noticias?tipo=${value}` : "/noticias"}
+              aria-current={(category ?? "") === value ? "page" : undefined}
+              className="rounded-full border border-border px-3 py-1.5 hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        {items.length === 0 ? (
+          <div className="space-y-2 rounded-xl border border-border bg-surface p-6">
+            <h2 className="text-lg font-semibold">Nenhuma atualização publicada ainda</h2>
+            <p className="text-muted-foreground">
+              Esta central mostra apenas atos oficiais já coletados e conferidos (leis, decretos,
+              projetos, votações, licitações, contratos e relatórios fiscais). Assim que houver
+              registros publicados, eles aparecem aqui em ordem de data.
+            </p>
+            <p className="text-sm">
+              <Link href="/fontes" className="text-accent-strong underline">
+                Ver a situação das fontes
+              </Link>
+            </p>
+          </div>
+        ) : (
+          [...groups.entries()].map(([month, list]) => (
+            <section key={month} aria-label={month} className="space-y-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                {month}
+              </h2>
+              <ol className="divide-y divide-border rounded-xl border border-border bg-surface">
+                {list.map((it) => (
+                  <li key={it.key} className="space-y-1 p-4">
+                    <p className="text-xs text-muted-foreground">
+                      <time dateTime={it.date.toISOString()}>
+                        {it.dateMeaning === "coleta"
+                          ? `Disponível desde ${formatDay(it.date)}`
+                          : formatDay(it.date)}
+                      </time>{" "}
+                      · {it.kind}
+                    </p>
+                    <h3 className="font-medium">
+                      <Link href={it.href} className="hover:underline">
+                        {it.title}
+                      </Link>
+                    </h3>
+                    {it.summary && (
+                      <p className="line-clamp-3 text-sm text-muted-foreground">{it.summary}</p>
+                    )}
+                    <SourceLink href={it.sourceUrl} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))
+        )}
+
+        <section aria-labelledby="sobre" className="space-y-2 border-t border-border pt-6">
+          <h2 id="sobre" className="text-lg font-semibold">
+            Sobre esta central
+          </h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>
+              Os itens vêm diretamente dos registros oficiais exibidos no portal. Não há textos
+              gerados por inteligência artificial nem reprodução de matérias de imprensa.
+            </li>
+            <li>
+              A data é a do próprio ato (publicação, assinatura, votação). Para relatórios fiscais,
+              mostramos quando o relatório ficou disponível no portal.
+            </li>
+            <li>Mostramos as 50 atualizações mais recentes de cada filtro.</li>
+          </ul>
+        </section>
+      </div>
+    </>
   );
 }
