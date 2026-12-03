@@ -62,6 +62,32 @@ async function resolveMunicipalityId(
   return m?.id ?? null;
 }
 
+/** Execução RUNNING mais antiga que isto é tratada como abandonada (worker caiu). */
+export const RUN_LOCK_STALE_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Trava por tarefa: abre a execução só se não houver outra RUNNING recente da mesma
+ * tarefa. A checagem e a criação rodam sob um advisory lock transacional do Postgres,
+ * então a execução manual (CLI) e a agendada (fila) não passam juntas.
+ */
+export async function startRun(jobId: string, attempt: number) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(${`collect:${jobId}`}, 0))) AS l`;
+    const busy = await tx.collectionRun.findFirst({
+      where: {
+        jobId,
+        status: "RUNNING",
+        startedAt: { gt: new Date(Date.now() - RUN_LOCK_STALE_MS) },
+      },
+      select: { id: true },
+    });
+    if (busy) return null;
+    return tx.collectionRun.create({
+      data: { jobId, status: "RUNNING", attempt, startedAt: new Date() },
+    });
+  });
+}
+
 /**
  * Executa um coletor registrado para uma tarefa (collection_jobs).
  * Com dryRun, só consulta a fonte e devolve o resumo, sem gravar nada.
@@ -111,9 +137,15 @@ export async function runCollection(
     };
   }
 
-  const run = await prisma.collectionRun.create({
-    data: { jobId: cj.id, status: "RUNNING", attempt: opts.attempt ?? 1, startedAt: new Date() },
-  });
+  const run = await startRun(cj.id, opts.attempt ?? 1);
+  if (!run) {
+    logger.warn({ job: cj.id }, "Já há uma execução desta tarefa em andamento; ignorando.");
+    return {
+      ...empty,
+      skipped: true,
+      issues: ["Já há uma execução desta tarefa em andamento (manual ou agendada)."],
+    };
+  }
   const started = Date.now();
   try {
     const result = await collector.run({ fetch, cursor, config: cfg });

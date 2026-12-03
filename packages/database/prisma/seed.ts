@@ -94,7 +94,15 @@ const JOBS = [
     name: "pncp.contratos",
     agent: "licitacoes",
     intervalSeconds: 6 * 3600,
-    config: { collector: "pncp.contratos", ibgeCode: "4309209", startDate: "2025-01-01" },
+    config: {
+      collector: "pncp.contratos",
+      ibgeCode: "4309209",
+      startDate: "2025-01-01",
+      // CNPJ do MUNICIPIO DE GRAVATAI conferido no cadastro de órgãos do PNCP
+      // (GET https://pncp.gov.br/api/pncp/v1/orgaos/87890992000158, validado=true).
+      // Os demais órgãos (Câmara, autarquias) são descobertos nas contratações.
+      cnpjsBase: ["87890992000158"],
+    },
   },
   {
     source: "tce-rs",
@@ -190,9 +198,17 @@ async function main() {
 
   for (const j of JOBS) {
     const source = await prisma.publicSource.findUniqueOrThrow({ where: { slug: j.source } });
+    const existing = await prisma.collectionJob.findUnique({
+      where: { sourceId_name: { sourceId: source.id, name: j.name } },
+      select: { config: true },
+    });
+    // Tarefa já existente: só acrescenta chaves novas do modelo; nunca sobrescreve
+    // o que foi ajustado no painel (cursor, datas, habilitação etc.).
+    const current = (existing?.config as Record<string, unknown> | null) ?? {};
+    const merged = { ...j.config, ...current };
     await prisma.collectionJob.upsert({
       where: { sourceId_name: { sourceId: source.id, name: j.name } },
-      update: {},
+      update: Object.keys(merged).length > Object.keys(current).length ? { config: merged } : {},
       create: {
         sourceId: source.id,
         name: j.name,
