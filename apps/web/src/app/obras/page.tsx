@@ -39,7 +39,7 @@ export default async function WorksPage({
               {data.total.toLocaleString("pt-BR")} {data.total === 1 ? "contrato" : "contratos"} de
               obras ou engenharia
             </p>
-            <ul className="space-y-3">
+            <ul className="record-list">
               {data.rows.map((c) => (
                 <li key={c.id}>
                   <Card className="space-y-1 p-4">

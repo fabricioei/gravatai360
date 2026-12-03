@@ -54,28 +54,26 @@ export default async function DividasPage({
             <RreoPeriodForm periods={periods} current={doc} unit={unit} />
 
             <section aria-labelledby="resumo" className="space-y-3">
-              <h2 id="resumo" className="text-xl font-semibold">
+              <h2 id="resumo" className="section-title">
                 {s.columns[s.latest]} de {doc.exercicio}
               </h2>
-              <dl className="grid divide-y divide-border rounded-xl border border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <div className="p-4">
+              <dl className="stat-row">
+                <div>
                   <dt className="text-sm text-muted-foreground">Dívida consolidada líquida</dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(dcl)}</dd>
+                  <dd className="stat-value">{formatMoney(dcl)}</dd>
                   {s.previous >= 0 && (
                     <dd className="mt-1 text-sm text-muted-foreground">
                       No fim do ano anterior: {formatMoney(s.get(RGF_DEBT.dcl)?.values[s.previous])}
                     </dd>
                   )}
                 </div>
-                <div className="p-4">
+                <div>
                   <dt className="text-sm text-muted-foreground">
                     Dívida líquida / receita corrente líquida ajustada
                   </dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                    {formatPercent(val(RGF_DEBT.pctDcl))}
-                  </dd>
+                  <dd className="stat-value">{formatPercent(val(RGF_DEBT.pctDcl))}</dd>
                 </div>
-                <div className="p-4">
+                <div>
                   <dt className="text-sm text-muted-foreground">
                     Limites da Lei de Responsabilidade Fiscal
                   </dt>
@@ -95,11 +93,11 @@ export default async function DividasPage({
             </section>
 
             <section aria-labelledby="detalhe" className="space-y-3">
-              <h2 id="detalhe" className="text-xl font-semibold">
+              <h2 id="detalhe" className="section-title">
                 Composição
               </h2>
               <div
-                className="overflow-x-auto rounded-xl border border-border"
+                className="data-frame"
                 role="region"
                 aria-label="Composição da dívida com rolagem"
                 tabIndex={0}
@@ -108,7 +106,7 @@ export default async function DividasPage({
                   <caption className="sr-only">
                     Composição da dívida de Gravataí, {s.columns[s.latest]} de {doc.exercicio}
                   </caption>
-                  <thead className="bg-muted text-muted-foreground">
+                  <thead className="data-head">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
                         Conta
@@ -156,7 +154,7 @@ export default async function DividasPage({
 
             {history.length > 1 && (
               <section aria-labelledby="evolucao" className="space-y-3">
-                <h2 id="evolucao" className="text-xl font-semibold">
+                <h2 id="evolucao" className="section-title">
                   Evolução por ano
                 </h2>
                 <ul className="divide-y divide-border rounded-xl border border-border">

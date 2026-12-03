@@ -46,23 +46,19 @@ export default async function ReceitasPage({
 
             {data.total && (
               <section aria-labelledby="resumo" className="space-y-3">
-                <h2 id="resumo" className="text-xl font-semibold">
+                <h2 id="resumo" className="section-title">
                   Até o {doc.periodo}º bimestre de {doc.exercicio}
                 </h2>
-                <dl className="grid divide-y divide-border rounded-xl border border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                  <div className="p-4">
+                <dl className="stat-row">
+                  <div>
                     <dt className="text-sm text-muted-foreground">
                       Previsto para o ano (atualizado)
                     </dt>
-                    <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                      {formatMoney(data.total.previsto)}
-                    </dd>
+                    <dd className="stat-value">{formatMoney(data.total.previsto)}</dd>
                   </div>
-                  <div className="p-4">
+                  <div>
                     <dt className="text-sm text-muted-foreground">Arrecadado até o bimestre</dt>
-                    <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                      {formatMoney(data.total.arrecadado)}
-                    </dd>
+                    <dd className="stat-value">{formatMoney(data.total.arrecadado)}</dd>
                     {previousTotal && (
                       <dd className="mt-1 text-sm text-muted-foreground">
                         Mesmo período de {doc.exercicio - 1}:{" "}
@@ -70,11 +66,20 @@ export default async function ReceitasPage({
                       </dd>
                     )}
                   </div>
-                  <div className="p-4">
+                  <div>
                     <dt className="text-sm text-muted-foreground">Arrecadado / previsto</dt>
-                    <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                      {formatPercent(data.total.percentual)}
-                    </dd>
+                    <dd className="stat-value">{formatPercent(data.total.percentual)}</dd>
+                    {data.total.percentual !== null && (
+                      <dd className="mt-4 h-1 overflow-hidden rounded-full bg-foreground/10">
+                        <span
+                          className="grow-x block h-full rounded-full bg-accent-strong"
+                          style={{
+                            width: `${Math.min(100, Math.max(0, data.total.percentual))}%`,
+                          }}
+                          aria-hidden="true"
+                        />
+                      </dd>
+                    )}
                   </div>
                 </dl>
                 <p className="text-xs text-muted-foreground">
@@ -86,11 +91,11 @@ export default async function ReceitasPage({
             )}
 
             <section aria-labelledby="categorias" className="space-y-3">
-              <h2 id="categorias" className="text-xl font-semibold">
+              <h2 id="categorias" className="section-title">
                 Por categoria
               </h2>
               <div
-                className="overflow-x-auto rounded-xl border border-border"
+                className="data-frame"
                 role="region"
                 aria-label="Tabela de receitas por categoria com rolagem"
                 tabIndex={0}
@@ -100,7 +105,7 @@ export default async function ReceitasPage({
                     Receitas de Gravataí por categoria até o {doc.periodo}º bimestre de{" "}
                     {doc.exercicio}
                   </caption>
-                  <thead className="bg-muted text-muted-foreground">
+                  <thead className="data-head">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
                         Categoria

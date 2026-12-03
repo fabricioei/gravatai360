@@ -41,7 +41,7 @@ export default async function MayorPage() {
                     <RepresentativeAvatar name={r.ballotName} photoUrl={r.photoUrl} size="lg" />
                     <div className="min-w-0 flex-1 space-y-1">
                       <Badge tone="accent">{OFFICE_LABEL[r.term.office]}</Badge>
-                      <h2 className="text-xl font-semibold">{r.ballotName}</h2>
+                      <h2 className="section-title">{r.ballotName}</h2>
                       <p className="text-sm text-muted-foreground">
                         <TermLine term={r.term} />
                       </p>

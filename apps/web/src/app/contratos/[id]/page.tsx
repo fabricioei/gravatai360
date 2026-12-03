@@ -96,7 +96,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
           <AttentionFlags flags={flags} detailed />
           {c.amendments.length > 0 && (
             <section aria-labelledby="aditivos" className="space-y-3">
-              <h2 id="aditivos" className="text-xl font-semibold">
+              <h2 id="aditivos" className="section-title">
                 Aditivos ({c.amendments.length})
               </h2>
               <ul className="space-y-2">

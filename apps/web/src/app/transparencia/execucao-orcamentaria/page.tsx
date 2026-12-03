@@ -85,7 +85,7 @@ export default async function RreoPage({
               </Link>
             </form>
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold">
+              <h2 className="section-title">
                 {doc.anexo}, {doc.periodo}º bimestre de {doc.exercicio}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -103,7 +103,7 @@ export default async function RreoPage({
                 <caption className="sr-only">
                   {doc.anexo} do RREO de Gravataí, {doc.periodo}º bimestre de {doc.exercicio}
                 </caption>
-                <thead className="sticky top-0 bg-muted text-muted-foreground">
+                <thead className="data-head sticky top-0 bg-background">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">
                       Conta

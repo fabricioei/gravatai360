@@ -93,12 +93,7 @@ export default async function IndicatorsPage() {
           <AwaitingCollection what="indicadores" source="SICONFI (Tesouro Nacional)" />
         ) : (
           <>
-            <div
-              role="region"
-              aria-label="Indicadores por ano"
-              tabIndex={0}
-              className="overflow-x-auto rounded-xl border border-border bg-surface"
-            >
+            <div role="region" aria-label="Indicadores por ano" tabIndex={0} className="data-frame">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b border-border">

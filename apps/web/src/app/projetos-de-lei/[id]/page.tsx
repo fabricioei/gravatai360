@@ -65,7 +65,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <PlainSummary kind="bill" id={p.id} className="container-page max-w-3xl pt-8" />
       <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-labelledby="votacoes" className="space-y-4">
-          <h2 id="votacoes" className="text-xl font-semibold">
+          <h2 id="votacoes" className="section-title">
             Votações
           </h2>
           {rounds.size === 0 && (

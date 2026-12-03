@@ -99,7 +99,7 @@ export default async function ProcurementsPage({
               {data.totals?.estimated ? ` · ${formatBRL(data.totals.estimated)} estimados` : ""}
               {data.totals?.awarded ? ` · ${formatBRL(data.totals.awarded)} homologados` : ""}
             </p>
-            <ul className="space-y-3">
+            <ul className="record-list">
               {data.rows.map((p) => (
                 <li key={p.id}>
                   <Link href={`/licitacoes/${p.id}`} className="group block">
