@@ -12,8 +12,12 @@ test.describe("páginas legislativas públicas", () => {
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page).toHaveURL(/partido=PFB/);
     await expect(page.getByText("1 de 2 vereadores em exercício")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Vereador Teste Beta/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Vereadora Teste Alfa/ })).toHaveCount(0);
+    await expect(
+      page.locator("ul.record-list").getByRole("link", { name: /Vereador Teste Beta/ }),
+    ).toBeVisible();
+    await expect(
+      page.locator("ul.record-list").getByRole("link", { name: /Vereadora Teste Alfa/ }),
+    ).toHaveCount(0);
   });
 
   test("vereadores mostram os votos da eleição e podem ser ordenados por eles", async ({
@@ -22,9 +26,9 @@ test.describe("páginas legislativas públicas", () => {
     await page.goto("/vereadores");
     const names = page.locator("ul.record-list a");
     // A ordem alfabética depende da collation do banco; aqui só importa que os votos aparecem.
-    await expect(page.getByRole("link", { name: /Vereador Teste Beta/ })).toContainText(
-      "2.300 votos em 2024",
-    );
+    await expect(
+      page.locator("ul.record-list").getByRole("link", { name: /Vereador Teste Beta/ }),
+    ).toContainText("2.300 votos em 2024");
     await page.getByLabel("Ordem").selectOption("votos");
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page).toHaveURL(/ordem=votos/);
@@ -48,7 +52,10 @@ test.describe("páginas legislativas públicas", () => {
     page,
   }) => {
     await page.goto("/vereadores");
-    await page.getByRole("link", { name: /Vereadora Teste Alfa/ }).click();
+    await page
+      .locator("ul.record-list")
+      .getByRole("link", { name: /Vereadora Teste Alfa/ })
+      .click();
     await expect(page).toHaveURL(/\/representantes\/vereadora-teste-alfa$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Vereadora Teste Alfa" }),
