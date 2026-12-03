@@ -26,7 +26,16 @@ import {
   projectTitle,
 } from "@/components/legislative";
 import { getViewer } from "@/lib/authz";
-import { getProject, getRelatedProjects, isFollowing, partyAt } from "@/lib/legislative";
+import {
+  getBillOpinions,
+  getProject,
+  getRelatedProjects,
+  isFollowing,
+  partyAt,
+} from "@/lib/legislative";
+import { listComments } from "@/lib/comments";
+import { BillOpinion } from "@/components/bill/opinion";
+import { CommentThread } from "@/components/comment-thread";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -54,9 +63,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const p = await getProject(id);
   if (!p) notFound();
   const viewer = await getViewer();
-  const [following, related] = await Promise.all([
+  const [following, related, opinions, comments] = await Promise.all([
     isFollowing(viewer?.user.id, "BILL", p.id),
     getRelatedProjects(p).catch(() => []),
+    getBillOpinions(p.id, viewer?.user.id),
+    listComments("bill", p.id, viewer?.user.id),
   ]);
   const family = billFamily(p.kind);
   const title = projectTitle(p);
@@ -314,6 +325,22 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             </div>
           </section>
         </aside>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <BillOpinion projectId={p.id} opinions={opinions} signedIn={Boolean(viewer)} />
+        </div>
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6 lg:col-span-7">
+          <CommentThread
+            targetType="bill"
+            targetId={p.id}
+            comments={comments}
+            canComment
+            signedIn={Boolean(viewer)}
+            returnTo={`/projetos-de-lei/${p.id}#opiniao`}
+          />
+        </div>
       </div>
 
       {citing.length > 0 && (

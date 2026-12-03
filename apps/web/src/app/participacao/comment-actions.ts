@@ -30,6 +30,7 @@ const DAY = 86_400_000;
 function pathFor(targetType: CommentTarget, targetId: string) {
   if (targetType === "report") return `/meu-bairro/problemas/${targetId}`;
   if (targetType === "idea") return `/ideias/${targetId}`;
+  if (targetType === "bill") return `/projetos-de-lei/${targetId}#opiniao`;
   return "/participacao";
 }
 
@@ -53,6 +54,17 @@ async function targetIsOpen(targetType: CommentTarget, targetId: string) {
     return Boolean(
       await prisma.citizenIdea.findFirst({
         where: { id: targetId, moderation: "APPROVED", status: { not: "ARCHIVED" } },
+        select: { id: true },
+      }),
+    );
+  if (targetType === "bill")
+    return Boolean(
+      await prisma.legislativeProject.findFirst({
+        where: {
+          id: targetId,
+          status: "PUBLISHED",
+          ...(process.env.NODE_ENV === "production" ? { origin: { not: "DEMO" as const } } : {}),
+        },
         select: { id: true },
       }),
     );
@@ -132,7 +144,7 @@ export async function createComment(
     "Novo comentário",
   );
   if (!r.ok) return r;
-  revalidatePath(back);
+  revalidatePath(back.replace(/#.*$/, ""));
   return { ok: true, message: "Comentário enviado. Ele aparece para todos depois da revisão." };
 }
 

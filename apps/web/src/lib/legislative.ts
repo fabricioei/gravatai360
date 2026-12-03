@@ -619,3 +619,25 @@ export async function getPoliticsOverview() {
     ]);
   return { councilors, projects, projectCount, laws, lawCount, decreeCount, votes };
 }
+
+/** Opiniões dos moradores numa matéria (só totais) e a posição de quem está vendo. */
+export async function getBillOpinions(projectId: string, userId?: string) {
+  const [rows, mine] = await Promise.all([
+    prisma.billOpinion.groupBy({
+      by: ["option"],
+      where: { projectId },
+      _count: { _all: true },
+    }),
+    userId
+      ? prisma.billOpinion.findUnique({ where: { projectId_userId: { projectId, userId } } })
+      : null,
+  ]);
+  const count = (o: string) => rows.find((r) => r.option === o)?._count._all ?? 0;
+  return {
+    FAVOR: count("FAVOR"),
+    AGAINST: count("AGAINST"),
+    NEED_INFO: count("NEED_INFO"),
+    total: rows.reduce((a, r) => a + r._count._all, 0),
+    mine: (mine?.option ?? null) as "FAVOR" | "AGAINST" | "NEED_INFO" | null,
+  };
+}

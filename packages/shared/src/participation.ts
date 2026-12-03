@@ -169,7 +169,7 @@ export const opinionSchema = z.object({
 });
 
 /** Onde um comentário pode ser feito. */
-export const COMMENT_TARGETS = ["report", "idea", "topic"] as const;
+export const COMMENT_TARGETS = ["report", "idea", "topic", "bill"] as const;
 export type CommentTarget = (typeof COMMENT_TARGETS)[number];
 
 /** Texto normalizado para achar envio repetido (mesma pessoa, mesmo texto). */
@@ -181,3 +181,11 @@ export function normalizeForDuplicate(s: string) {
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
+
+/** "Qual é a sua opinião?" nas páginas de projeto de lei. */
+export const BILL_OPINION_OPTIONS = {
+  FAVOR: "Sou a favor",
+  AGAINST: "Sou contra",
+  NEED_INFO: "Preciso de mais informações",
+} as const;
+export type BillOpinionOption = keyof typeof BILL_OPINION_OPTIONS;

@@ -105,9 +105,11 @@ export async function decideModeration(fd: FormData) {
           ? `/meu-bairro/problemas/${c.targetId}`
           : c.targetType === "idea"
             ? `/ideias/${c.targetId}`
-            : opinion
-              ? "/participacao#mural"
-              : "/";
+            : c.targetType === "bill"
+              ? `/projetos-de-lei/${c.targetId}#opiniao`
+              : opinion
+                ? "/participacao#mural"
+                : "/";
       title = c.body.slice(0, 60);
       what = opinion ? "Sua opinião" : "Seu comentário";
       approvedBody = `"${title}" já aparece no mural, com o seu primeiro nome.`;

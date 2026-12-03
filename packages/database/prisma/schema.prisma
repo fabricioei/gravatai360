@@ -336,6 +336,7 @@ model User {
   questionSupports QuestionSupport[]
   comments         Comment[]
   consultationVotes ConsultationVote[]
+  billOpinions     BillOpinion[]
   representativeLinks RepresentativeStaff[]
   auditLogs        AuditLog[]
 
@@ -804,6 +805,7 @@ model LegislativeProject {
   votes          LegislativeVote[]
   law            Law?
   consultations  PublicConsultation[]
+  opinions       BillOpinion[]
 
   @@unique([municipalityId, kind, number, year])
   @@unique([municipalityId, externalId])
@@ -1357,6 +1359,22 @@ model ConsultationVote {
 
   @@id([consultationId, userId])
   @@map("consultation_votes")
+}
+
+/// "Qual é a sua opinião?" na página de uma matéria: uma posição por conta, que pode ser trocada.
+/// Não é pesquisa nem amostra: fica separada da votação oficial e não identifica ninguém em público.
+model BillOpinion {
+  projectId String
+  userId    String
+  option    ConsultationOption // FAVOR | AGAINST | NEED_INFO
+  createdAt DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(6)
+  project   LegislativeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("bill_opinions")
 }
 
 model CitizenQuestion {
