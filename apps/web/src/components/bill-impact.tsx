@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@g360/database";
 import { publishedSummary } from "@g360/database/plain-summary";
 import { IMPACT_NO_BASIS, impactPoints } from "@g360/ai";
+import { CircleCheck } from "lucide-react";
 import {
   BILL_FAMILY,
   BILL_STAGE,
@@ -52,14 +53,6 @@ export async function BillImpact({
   const cited = related.filter((r) => r.citedHere);
   const stageEffect = billStageEffect(project.kind, project.stage);
   const nextStep = billNextStep(project.kind, project.stage);
-  const noBasis = impact?.text.trim() === IMPACT_NO_BASIS;
-  const points = impact && !noBasis ? impactPoints(impact.text) : [];
-  const changeTitle =
-    family === "amendment"
-      ? "O que a emenda muda?"
-      : DONE.includes(project.stage)
-        ? "O que muda na prática?"
-        : "O que pode mudar, se virar lei?";
   const reviewedAt = [impact?.reviewedAt, summary?.reviewedAt]
     .filter((d): d is Date => !!d)
     .sort((a, b) => b.getTime() - a.getTime())[0];
@@ -78,24 +71,6 @@ export async function BillImpact({
       ),
     });
   if (summary) rows.push({ q: "O que está sendo votado?", a: summary.text });
-  if (impact)
-    rows.push({
-      q: changeTitle,
-      a: noBasis ? (
-        <span className="text-muted-foreground">{IMPACT_NO_BASIS}</span>
-      ) : (
-        <ul className="space-y-1.5">
-          {points.map((p) => (
-            <li key={p} className="flex gap-2.5">
-              <span className="text-muted-foreground" aria-hidden="true">
-                —
-              </span>
-              <span>{p}</span>
-            </li>
-          ))}
-        </ul>
-      ),
-    });
   if (stageEffect)
     rows.push({
       q: "Já está valendo?",
@@ -175,6 +150,100 @@ export async function BillImpact({
           className="underline underline-offset-2"
         >
           documento oficial
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
+/**
+ * "O que muda no seu dia a dia": o destaque da página, em linguagem de conversa.
+ *
+ * Só mostra efeitos que a equipe revisou e publicou (texto escrito com ajuda de IA a partir da ementa,
+ * com conferência de números). Sem esse texto, diz com franqueza que a explicação ainda está em
+ * revisão, em vez de inventar um efeito. Matérias que não mudam regras (requerimento, moção…) ganham a
+ * explicação fixa do tipo.
+ */
+export async function BillDailyImpact({
+  project,
+}: {
+  project: { id: string; kind: string; stage: BillStage; sourceUrl: string };
+}) {
+  const family = billFamily(project.kind);
+  const info = family ? BILL_FAMILY[family] : null;
+  const hideDemo = process.env.NODE_ENV === "production";
+  const impact = await publishedSummary(prisma, "billImpact", project.id, { hideDemo }).catch(
+    () => null,
+  );
+  const noBasis = impact?.text.trim() === IMPACT_NO_BASIS;
+  const points = impact && !noBasis ? impactPoints(impact.text) : [];
+  const title =
+    family === "amendment"
+      ? "O que a emenda muda?"
+      : DONE.includes(project.stage)
+        ? "O que muda na prática?"
+        : "O que pode mudar, se virar lei?";
+  const rulesless = info !== null && !info.canChangeRules;
+
+  return (
+    <section
+      id="o-que-muda"
+      aria-labelledby="o-que-muda-titulo"
+      className="relative isolate scroll-mt-24 overflow-hidden rounded-[1.75rem] bg-accent-soft p-6 sm:rounded-[2rem] sm:p-10"
+    >
+      <div className="mesh -z-10 opacity-40" aria-hidden="true" />
+      <p className="pill bg-surface/80">Para o morador</p>
+      <h2
+        id="o-que-muda-titulo"
+        data-reveal
+        className="mt-4 text-balance text-[2rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[2.75rem]"
+      >
+        O que muda no seu dia a dia
+      </h2>
+      {points.length > 0 ? (
+        <>
+          <p className="mt-2 text-lg font-medium text-muted-foreground">{title}</p>
+          <ul data-stagger className="mt-6 grid gap-3 sm:grid-cols-2">
+            {points.map((pt) => (
+              <li
+                key={pt}
+                className="flex gap-3 rounded-2xl bg-surface/90 p-5 text-[1.0625rem] leading-relaxed shadow-soft sm:text-lg"
+              >
+                <CircleCheck
+                  className="mt-1 size-5 shrink-0 text-accent-strong"
+                  aria-hidden="true"
+                />
+                <span>{pt}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-4 max-w-[60ch] text-pretty text-lg leading-relaxed">
+          {rulesless
+            ? info!.what
+            : noBasis
+              ? IMPACT_NO_BASIS
+              : "A explicação em linguagem simples deste projeto ainda está sendo revisada pela equipe. Ela aparece aqui assim que for conferida com o texto oficial."}
+        </p>
+      )}
+      <p className="mt-6 text-xs text-muted-foreground">
+        {points.length > 0 || noBasis
+          ? `Escrito com ajuda de IA a partir da ementa oficial e revisado pela equipe${
+              impact?.reviewedAt
+                ? ` em ${formatDate(impact.reviewedAt, { dateStyle: "short" })}`
+                : ""
+            }. Não é opinião do portal.`
+          : "Não é opinião do portal."}{" "}
+        Em caso de dúvida, vale o{" "}
+        <a
+          href={project.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2"
+        >
+          texto oficial
         </a>
         .
       </p>

@@ -13,7 +13,12 @@ import { formatDateTime, hasPermission } from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
 import { getMunicipality } from "@/lib/data";
 import { summaryAiConfig, SUMMARY_DAILY_LIMIT } from "@/lib/summaries";
-import { generateSummaries, reviewSummary, unpublishSummary } from "@/app/admin/resumos-actions";
+import {
+  generateSummaries,
+  publishReadySummaries,
+  reviewSummary,
+  unpublishSummary,
+} from "@/app/admin/resumos-actions";
 
 export const metadata = { title: "Resumos em linguagem simples" };
 
@@ -60,6 +65,9 @@ export default async function SummariesAdmin() {
   ]);
   const draftItems = await withSource(drafts);
   const publishedItems = await withSource(published);
+  const ready = draftItems.filter(
+    ({ row, src }) => row.problems.length === 0 && src && src.hash === row.sourceHash,
+  ).length;
 
   return (
     <div className="space-y-10">
@@ -85,6 +93,23 @@ export default async function SummariesAdmin() {
           Aguardando revisão ({draftItems.length})
         </h2>
         {draftItems.length === 0 && <p className="text-muted-foreground">Nenhum rascunho.</p>}
+        {canPublish && ready > 0 && (
+          <form
+            action={publishReadySummaries}
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted p-4 text-sm"
+          >
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="confirm" required className="size-4" />
+              Li os rascunhos abaixo e estão corretos
+            </label>
+            <Button type="submit" size="sm">
+              Publicar os {ready} prontos
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Só vão os que passam no verificador e com o texto oficial atual.
+            </span>
+          </form>
+        )}
         <ul className="space-y-4">
           {draftItems.map(({ row: s, src }) => {
             const title = src?.title ?? `${SUMMARY_KINDS[s.kind as SummaryKind] ?? s.kind}`;

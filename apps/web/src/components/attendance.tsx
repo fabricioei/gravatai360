@@ -40,7 +40,7 @@ function Rows({ rows }: { rows: AttendanceRow[] }) {
       {rows.map((r) => (
         <li
           key={r.session.id}
-          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3"
+          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4 sm:px-7"
         >
           <span>
             <span className="font-medium">{formatDay(r.session.date)}</span>
@@ -59,7 +59,7 @@ function Rows({ rows }: { rows: AttendanceRow[] }) {
   );
 }
 
-/** Comparecimento no perfil: totais, período coberto e a lista por sessão, cada uma com a fonte. */
+/** Comparecimento no perfil: taxa em destaque, barra por situação, período coberto e a lista por sessão. */
 export function AttendanceSection({
   summary,
   rows,
@@ -67,51 +67,100 @@ export function AttendanceSection({
   summary: AttendanceSummary;
   rows: AttendanceRow[];
 }) {
+  const parts = [
+    { key: "present", label: "Presenças", n: summary.present, cls: "bg-success" },
+    {
+      key: "justified",
+      label: "Ausências justificadas",
+      n: summary.justified,
+      cls: "bg-[#d4a106] dark:bg-warning",
+    },
+    {
+      key: "unjustified",
+      label: "Ausências sem justificativa registrada",
+      n: summary.unjustified,
+      cls: "bg-danger",
+    },
+  ];
   return (
-    <section
-      aria-labelledby="comparecimento-title"
-      id="comparecimento"
-      className="scroll-mt-20 space-y-4"
-    >
-      <h2 id="comparecimento-title" className="section-title">
-        Comparecimento às sessões
-      </h2>
+    <section aria-labelledby="comparecimento-title" id="comparecimento" className="scroll-mt-24">
+      <div data-reveal>
+        <p className="pill">Presença</p>
+        <h2 id="comparecimento-title" className="display-2 mt-4">
+          Comparecimento às sessões
+        </h2>
+        <p className="mt-3 max-w-xl text-pretty text-lg text-muted-foreground">
+          Presença nas sessões da Câmara, a partir das listas oficiais.
+        </p>
+      </div>
       {summary.sessions === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="mt-6 text-muted-foreground">
           Ainda não há lista de presença importada para este representante.
         </p>
       ) : (
         <>
-          <dl className="stat-row">
+          <div className="panel mt-8 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
             <div>
-              <dt className="text-sm text-muted-foreground">Comparecimento</dt>
-              <dd className="stat-value">{attendanceRate(summary)}</dd>
+              <p className="text-sm text-muted-foreground">Comparecimento</p>
+              <p className="mt-1 text-[4rem] font-semibold leading-none tabular-nums tracking-[-0.06em] sm:text-[5.5rem]">
+                {attendanceRate(summary)}
+              </p>
+              <p className="mt-3 text-[0.9375rem] text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {summary.present} de {summary.sessions}
+                </span>{" "}
+                sessões com presença
+              </p>
             </div>
             <div>
-              <dt className="text-sm text-muted-foreground">Presenças</dt>
-              <dd className="stat-value">
-                {summary.present} de {summary.sessions}
-              </dd>
+              <div
+                className="flex h-3 gap-[3px] overflow-hidden rounded-full bg-foreground/[0.06]"
+                role="img"
+                aria-label={parts.map((p) => `${p.label}: ${p.n}`).join(", ")}
+              >
+                {parts
+                  .filter((p) => p.n > 0)
+                  .map((p) => (
+                    <span
+                      key={p.key}
+                      data-grow
+                      className={`h-full ${p.cls}`}
+                      style={{ width: `${(p.n / summary.sessions) * 100}%` }}
+                    />
+                  ))}
+              </div>
+              <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+                {parts.map((p) => (
+                  <div key={p.key} className="rounded-2xl bg-surface p-4 shadow-soft">
+                    <dt className="flex items-start gap-1.5 text-[0.8125rem] leading-snug text-muted-foreground">
+                      <span
+                        className={`mt-1.5 size-2 shrink-0 rounded-full ${p.cls}`}
+                        aria-hidden="true"
+                      />
+                      {p.label}
+                    </dt>
+                    <dd className="mt-1.5 text-3xl font-semibold tabular-nums tracking-[-0.04em]">
+                      {p.n}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Ausências justificadas</dt>
-              <dd className="stat-value">{summary.justified}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">
-                Ausências sem justificativa registrada
-              </dt>
-              <dd className="stat-value">{summary.unjustified}</dd>
-            </div>
-          </dl>
-          <AttendancePeriod summary={summary} />
-          <Rows rows={rows.slice(0, VISIBLE)} />
+          </div>
+          <div className="mt-4">
+            <AttendancePeriod summary={summary} />
+          </div>
+          <div className="mt-6">
+            <Rows rows={rows.slice(0, VISIBLE)} />
+          </div>
           {rows.length > VISIBLE && (
-            <details>
+            <details className="mt-3">
               <summary className="cursor-pointer text-sm font-medium text-accent-strong">
                 Ver as outras {rows.length - VISIBLE} sessões
               </summary>
-              <Rows rows={rows.slice(VISIBLE)} />
+              <div className="mt-3">
+                <Rows rows={rows.slice(VISIBLE)} />
+              </div>
             </details>
           )}
         </>

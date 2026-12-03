@@ -194,3 +194,54 @@ export async function unpublishSummary(fd: FormData) {
   });
   refresh(kindSchema.parse(s.kind), s.entityId);
 }
+
+/**
+ * Publica de uma vez os rascunhos que a pessoa já leu e que passam no verificador (sem problemas e com o
+ * texto oficial atual). Os que têm problema ou cujo texto oficial mudou ficam esperando revisão individual.
+ */
+export async function publishReadySummaries(fd: FormData) {
+  const viewer = await authorizeAction("content.edit", "content.publish");
+  if (fd.get("confirm") !== "on")
+    throw new Error("Marque que você leu os rascunhos antes de publicar em lote.");
+  const m = await getMunicipality();
+  if (!m) throw new Error("Município não cadastrado.");
+  const drafts = await prisma.plainSummary.findMany({
+    where: { municipalityId: m.id, status: "AWAITING_REVIEW" },
+    orderBy: { generatedAt: "asc" },
+    take: 30,
+  });
+  const published: string[] = [];
+  for (const s of drafts) {
+    const kind = kindSchema.safeParse(s.kind);
+    if (!kind.success) continue;
+    const problems = (kind.data === "billImpact" ? verifyImpact : verifySummary)(
+      s.text,
+      s.sourceText,
+    );
+    if (problems.length) continue;
+    const src = await summarySource(prisma, kind.data, s.entityId, { hideDemo: HIDE_DEMO });
+    if (!src || src.hash !== s.sourceHash) continue;
+    const now = new Date();
+    await prisma.plainSummary.update({
+      where: { id: s.id },
+      data: {
+        problems,
+        status: "PUBLISHED",
+        reviewedById: viewer.user.id,
+        reviewedAt: now,
+        publishedAt: now,
+      },
+    });
+    published.push(s.id);
+    refresh(kind.data, s.entityId);
+  }
+  await recordAudit({
+    actorId: viewer.user.id,
+    action: "summary.publish_batch",
+    entityType: "plain_summary",
+    entityId: null,
+    after: { count: published.length, ids: published },
+    ip: await clientIp(),
+  });
+  refresh();
+}
