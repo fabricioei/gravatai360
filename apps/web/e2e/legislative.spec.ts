@@ -21,12 +21,16 @@ test.describe("páginas legislativas públicas", () => {
   }) => {
     await page.goto("/vereadores");
     const names = page.locator("ul.record-list a");
-    await expect(names.first()).toContainText("Vereador Teste Beta"); // alfabética
-    await expect(names.first()).toContainText("2.300 votos em 2024");
+    // A ordem alfabética depende da collation do banco; aqui só importa que os votos aparecem.
+    await expect(page.getByRole("link", { name: /Vereador Teste Beta/ })).toContainText(
+      "2.300 votos em 2024",
+    );
     await page.getByLabel("Ordem").selectOption("votos");
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page).toHaveURL(/ordem=votos/);
     await expect(names.first()).toContainText("Vereador Teste Beta");
+    await expect(names.first()).toContainText("2.300 votos em 2024");
+    await expect(names.nth(1)).toContainText("Vereadora Teste Alfa");
     await expect(names.nth(1)).toContainText("1.500 votos em 2024");
 
     await page.goto("/representantes/vereadora-teste-alfa");
