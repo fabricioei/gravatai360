@@ -30,6 +30,7 @@ const ENTITIES = [
   "representatives",
   "terms",
   "contacts",
+  "elections",
   "projects",
   "authors",
   "documents",
@@ -239,6 +240,48 @@ export async function runLegislativeImport(
               const { verifiedAt: _v, ...rest } = cf;
               if (changed(existing, rest)) touched = true;
             } else count("contacts", "unchanged");
+          }
+          for (const e of r.elections) {
+            const ef = {
+              turn: e.turn,
+              candidateNumber: e.candidateNumber ?? null,
+              partyAcronym: e.party?.toUpperCase() ?? null,
+              result: e.result,
+              votes: e.votes ?? null,
+              tseCandidateId: e.tseCandidateId ?? null,
+              declaredAssetsTotal: e.declaredAssetsTotal ?? null,
+              declaredAssetsCount: e.declaredAssetsCount ?? null,
+              sourceUrl: e.sourceUrl,
+              votesSourceUrl: e.votesSourceUrl ?? null,
+              assetsSourceUrl: e.assetsSourceUrl ?? null,
+            };
+            const key = {
+              representativeId_year_office: {
+                representativeId: rep.id,
+                year: e.year,
+                office: e.office,
+              },
+            };
+            const existing = await tx.representativeElection.findUnique({ where: key });
+            if (!existing) {
+              await tx.representativeElection.create({
+                data: { representativeId: rep.id, year: e.year, office: e.office, ...ef },
+              });
+              count("elections", "created");
+              touched ||= rep.status === "PUBLISHED";
+            } else if (
+              changed(
+                {
+                  ...existing,
+                  declaredAssetsTotal: existing.declaredAssetsTotal?.toFixed(2) ?? null,
+                },
+                ef,
+              )
+            ) {
+              await tx.representativeElection.update({ where: key, data: ef });
+              count("elections", "updated");
+              touched = true;
+            } else count("elections", "unchanged");
           }
           if (touched) await sendBack("representative", rep, r.ballotName);
         }

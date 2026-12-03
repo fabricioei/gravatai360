@@ -29,6 +29,22 @@ function fixture(overrides: Partial<LegislativeImportInput> = {}): LegislativeIm
         contacts: [
           { channel: "EMAIL", value: "um@example.org", sourceUrl: SRC, verifiedAt: "2026-12-01" },
         ],
+        elections: [
+          {
+            year: 2024,
+            office: "COUNCILOR",
+            candidateNumber: "99123",
+            party: "TST",
+            result: "Eleito por quociente partidário",
+            votes: 1234,
+            tseCandidateId: "210000000001",
+            declaredAssetsTotal: "150000.50",
+            declaredAssetsCount: 3,
+            sourceUrl: SRC,
+            votesSourceUrl: SRC,
+            assetsSourceUrl: SRC,
+          },
+        ],
       },
       { fullName: "Pessoa Teste Dois", ballotName: "Teste Dois", slug: "teste-dois" },
     ],
@@ -179,6 +195,44 @@ describe("importação legislativa", () => {
       expect(c.created + c.updated).toBe(0);
     }
     expect(await prisma.legislativeVote.count({ where: { project: { municipalityId } } })).toBe(2);
+  });
+
+  it("guarda o resultado da eleição e manda para revisão se o TSE retificar", async () => {
+    const e = await prisma.representativeElection.findFirstOrThrow({
+      where: { representative: { slug: "teste-um", municipalityId } },
+    });
+    expect(e).toMatchObject({
+      year: 2024,
+      office: "COUNCILOR",
+      turn: 1,
+      candidateNumber: "99123",
+      partyAcronym: "TST",
+      votes: 1234,
+      declaredAssetsCount: 3,
+    });
+    expect(e.declaredAssetsTotal?.toFixed(2)).toBe("150000.50");
+
+    await prisma.representative.update({
+      where: { id: e.representativeId },
+      data: { status: "PUBLISHED" },
+    });
+    const f = fixture();
+    f.representatives![0]!.elections![0]!.votes = 1240;
+    const r = await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(f),
+      dryRun: false,
+      actorId: null,
+    });
+    expect(r.counts.elections).toEqual({ created: 0, updated: 1, unchanged: 0 });
+    expect(r.backToReview.map((b) => b.label)).toContain("Teste Um");
+    // Volta ao estado do arquivo-base para os testes seguintes.
+    await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(fixture()),
+      dryRun: false,
+      actorId: null,
+    });
   });
 
   it("alteração em registro publicado volta para revisão", async () => {

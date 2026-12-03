@@ -20,6 +20,7 @@ import {
   VoteBadge,
   projectTitle,
 } from "@/components/legislative";
+import { ElectionFacts } from "@/components/election";
 import { getViewer } from "@/lib/authz";
 import {
   getRepresentativeProfile,
@@ -141,6 +142,19 @@ export default async function RepresentativePage({
             </p>
           )}
         </section>
+
+        {rep.elections.map((e) => (
+          <section key={e.id} aria-labelledby={`eleicao-${e.year}`}>
+            <Card>
+              <CardHeader>
+                <CardTitle id={`eleicao-${e.year}`}>Eleição de {e.year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ElectionFacts election={e} />
+              </CardContent>
+            </Card>
+          </section>
+        ))}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>

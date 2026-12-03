@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Badge, Card, CardContent } from "@g360/ui";
 import { OFFICE_LABEL } from "@g360/shared";
+import { ElectionVotesLine } from "@/components/election";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
 import { listActiveByOffice } from "@/lib/legislative";
@@ -45,6 +46,11 @@ export default async function MayorPage() {
                       <p className="text-sm text-muted-foreground">
                         <TermLine term={r.term} />
                       </p>
+                      {r.election?.votes != null && (
+                        <p className="text-sm text-muted-foreground">
+                          <ElectionVotesLine election={r.election} />
+                        </p>
+                      )}
                       <Link
                         href={`/representantes/${r.slug}`}
                         className="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:underline"
