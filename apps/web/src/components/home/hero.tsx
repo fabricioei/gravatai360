@@ -127,7 +127,6 @@ function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
     <article data-reveal className="glass p-5 sm:p-6">
       <h3 className="text-xs font-medium text-muted-foreground">
         A Prefeitura arrecadou em {revenue.exercicio}
-        <span className="sr-only">, até o {revenue.periodo}º bimestre</span>
       </h3>
       <p className="mt-1.5 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums">
         <data value={revenue.arrecadado ?? 0} title={formatBRL(revenue.arrecadado ?? 0)}>
@@ -249,7 +248,7 @@ export function HomeHero({
         <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
           <div className="min-w-0 space-y-4 lg:col-span-6 lg:space-y-6">
             {vote && <VoteCard vote={vote} />}
-            <div data-reveal className="glass p-5 sm:p-6">
+            <div className="glass p-5 sm:p-6">
               <p className="mb-3 text-xs font-medium text-muted-foreground">
                 Pergunte sobre Gravataí
               </p>

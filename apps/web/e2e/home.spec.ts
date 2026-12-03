@@ -27,8 +27,9 @@ test.describe("página inicial", () => {
     }
     // A manchete de dados é a receita do relatório oficial (fixture), com período e fonte.
     await expect(
-      page.getByRole("heading", { name: "A Prefeitura arrecadou em 2026, até o 2º bimestre" }),
+      page.getByRole("heading", { name: "A Prefeitura arrecadou em 2026" }),
     ).toBeVisible();
+    await expect(page.getByText(/até o 2º bimestre · SICONFI/)).toBeVisible();
     await expect(page.getByRole("link", { name: "De onde vem o dinheiro" })).toHaveAttribute(
       "href",
       "/transparencia/receitas",
