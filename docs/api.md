@@ -2,11 +2,12 @@
 
 ## Web (`apps/web`)
 
-| Método   | Rota                                                   | Descrição                                                                                                                                 | Autenticação  |
-| -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| GET      | `/api/health`                                          | `{status, db, latencyMs}`; 503 se o banco estiver indisponível                                                                            | pública       |
-| GET/POST | `/api/auth/*`                                          | Better Auth: `sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `two-factor/enable`, `two-factor/verify-totp`, `sign-in/social` | conforme rota |
-| GET      | `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` | SEO e PWA                                                                                                                                 | pública       |
+| Método   | Rota                                                   | Descrição                                                                                                                                 | Autenticação                 |
+| -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| GET      | `/api/health`                                          | `{status, db, latencyMs}`; 503 se o banco estiver indisponível                                                                            | pública                      |
+| GET/POST | `/api/auth/*`                                          | Better Auth: `sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `two-factor/enable`, `two-factor/verify-totp`, `sign-in/social` | conforme rota                |
+| GET      | `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` | SEO e PWA                                                                                                                                 | pública                      |
+| GET/POST | `/api/openbot/envios`                                  | OpenBot envia notas e sugestões (`g360.openbot/v1`) para a fila de revisão; GET confere token e fila. Ver docs/OPENBOT-ATUALIZACOES.md    | Bearer `OPENBOT_INBOX_TOKEN` |
 
 Server actions (formulários, com validação Zod e verificação de origem):
 

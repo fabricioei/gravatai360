@@ -1653,3 +1653,37 @@ model PlainSummary {
   @@index([status])
   @@map("plain_summaries")
 }
+
+/// Caixa de entrada dos agentes externos (OpenBot). O agente pesquisa a cidade e envia notas e sugestões de
+/// atualização pela API autenticada; nada aparece no site sem revisão humana. Itens que não passam no
+/// verificador (sem fonte, número fora dos trechos da fonte, cópia do texto) são recusados na entrada e não
+/// chegam aqui. Os trechos da fonte servem só para a conferência e nunca são publicados.
+model AgentSubmission {
+  id             String    @id @default(cuid())
+  municipalityId String
+  agent          String // slug do agente que enviou (ex.: camara, prefeitura, licitacoes)
+  externalId     String // id estável dado pelo agente: reenviar o mesmo id atualiza enquanto está pendente
+  type           String // note | suggestion
+  topic          String // camara | prefeitura | leis | licitacoes | obras | cidade
+  title          String
+  summary        String // texto próprio do agente, nunca cópia da fonte
+  sourceUrl      String
+  sourceName     String
+  sourceKind     String // official | press
+  occurredAt     DateTime  @db.Timestamptz(6)
+  excerpts       String[] // trechos curtos da fonte, só para conferência (não publicados)
+  reference      Json? // sugestão: { tipo, numero, ano } do registro que deveria mudar
+  suggestion     String? // sugestão: o que deveria mudar no portal
+  status         String    @default("pending") // pending | published | resolved | rejected | withdrawn
+  reviewNote     String?
+  reviewedById   String?
+  reviewedAt     DateTime? @db.Timestamptz(6)
+  newsArticleId  String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@unique([agent, externalId])
+  @@index([status, createdAt])
+  @@index([sourceUrl])
+  @@map("agent_submissions")
+}
