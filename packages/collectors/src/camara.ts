@@ -1,0 +1,231 @@
+import { slugify, type LegislativeImportInput } from "@g360/shared";
+
+/**
+ * Sessões da Câmara Municipal de Gravataí (https://www.cmgravatai.rs.gov.br/sessoes).
+ *
+ * O site usa verificação anti-robô (Cloudflare Turnstile) e o robots.txt proíbe `/documento` e
+ * `/documentos`. Por isso NÃO há coleta automática: as páginas de sessão (permitidas) são lidas
+ * com uma pessoa no navegador, e este módulo só converte o que foi lido para o formato de
+ * importação manual (g360.legislativo/v1). Nada aqui faz requisição à Câmara.
+ *
+ * Cada sessão publica: presença, matérias apresentadas, matérias votadas (com autor, ementa e
+ * resultado) e, quando houve registro, o voto de cada vereador ("como votou cada vereador").
+ */
+export const CAMARA_BASE_URL = "https://www.cmgravatai.rs.gov.br";
+
+/** Uma matéria como aparece na página da sessão. */
+export interface CamaraRawItem {
+  /** Ex.: "Projeto De Lei 88/2026" ou "Emenda Modificativa 1/2026 do Projeto De Lei 88/2026". */
+  title: string;
+  /** Resultado como publicado ("Aprovado"); vazio quando não consta. */
+  res?: string;
+  authors: string[];
+  /** Ementa. */
+  em?: string;
+  /** Caminho da página da matéria ("/documento/...-369037"). Só é usado como link. */
+  doc?: string;
+  /** Votos nominais: [nome, voto como publicado]. */
+  votes?: [string, string][];
+}
+
+export interface CamaraRawSession {
+  /** Caminho da sessão ("/sessao/reuniao-ordinaria-de-24-11-2026-4071"). */
+  url: string;
+  /** Data da sessão (AAAA-MM-DD). */
+  date: string;
+  /** Tipo como publicado ("Ordinária"). */
+  kind: string;
+  /** Presenças: [nome, situação como publicada]. */
+  pres: [string, string][];
+  /** Matérias para apresentação. */
+  ap: CamaraRawItem[];
+  /** Matérias para discussão e votação. */
+  vt: CamaraRawItem[];
+}
+
+type Project = NonNullable<LegislativeImportInput["projects"]>[number];
+type Session = NonNullable<LegislativeImportInput["sessions"]>[number];
+type Vote = NonNullable<LegislativeImportInput["votes"]>[number];
+
+const clean = (s: string | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+
+/** "Projeto De Lei Do Executivo" → "Projeto de Lei do Executivo". */
+function sentenceCase(kind: string): string {
+  return kind.replace(/ (De|Do|Da|Dos|Das|A|E|Ao|À) (?=\S)/g, (m) => m.toLowerCase());
+}
+
+/**
+ * Separa tipo, número e ano do título. Emenda ou mensagem "do Projeto X" recebe o projeto no tipo,
+ * porque a numeração dela recomeça a cada projeto.
+ */
+export function parseCamaraTitle(
+  title: string,
+): { kind: string; number: number; year: number } | null {
+  const m = clean(title).match(/^(.+?) (\d+)\/(\d{4})(?: d[oa] (.+))?$/);
+  if (!m) return null;
+  const kind = sentenceCase(m[4] ? `${m[1]} (${m[4]})` : m[1]!);
+  const number = Number(m[2]);
+  if (kind.length > 60 || number < 1) return null;
+  return { kind, number, year: Number(m[3]) };
+}
+
+const STAGES: [RegExp, Project["stage"]][] = [
+  [/^aprovad/i, "APPROVED"],
+  [/^(rejeitad|reprovad)/i, "REJECTED"],
+  [/^retirad/i, "WITHDRAWN"],
+  [/^arquivad/i, "ARCHIVED"],
+];
+const STAGE_RANK: Record<string, number> = { FILED: 0 };
+
+function stageOf(res: string): Project["stage"] {
+  return STAGES.find(([re]) => re.test(res))?.[1] ?? "FILED";
+}
+
+/** Voto como publicado → opção do portal. `null` = rótulo desconhecido (não é presumido). */
+export function parseCamaraVote(label: string, absent: boolean): Vote["choice"] | null {
+  const l = clean(label).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if (l === "favoravel") return "YES";
+  if (l === "contrario") return "NO";
+  if (l === "abstencao") return "ABSTENTION";
+  if (l === "impedido") return "IMPEDED";
+  if (l === "ausente") return "ABSENT";
+  // "não votou" não diz o motivo: ausente se a presença da sessão diz isso; senão, indisponível.
+  if (l === "nao votou") return absent ? "ABSENT" : "UNAVAILABLE";
+  return null;
+}
+
+export interface CamaraConversion {
+  data: LegislativeImportInput;
+  /** O que ficou de fora e por quê. */
+  warnings: string[];
+}
+
+/** Converte sessões lidas no site da Câmara para o formato de importação. */
+export function camaraSessionsToImport(
+  raw: CamaraRawSession[],
+  retrievedAt: string,
+): CamaraConversion {
+  const warnings: string[] = [];
+  // Só quem aparece como vereador (presença ou voto) vira referência a representante;
+  // "Poder Executivo", "Mesa Diretora" e outras origens ficam só como nome do autor.
+  const people = new Set<string>();
+  for (const s of raw) {
+    for (const [name] of s.pres) people.add(slugify(clean(name)));
+    for (const it of s.vt) for (const [name] of it.votes ?? []) people.add(slugify(clean(name)));
+  }
+  people.delete("");
+
+  const projects = new Map<string, Project>();
+  const sessions: Session[] = [];
+  const votes: Vote[] = [];
+  const voteKeys = new Set<string>();
+
+  const project = (it: CamaraRawItem, where: string): string | null => {
+    const id = it.doc?.match(/-(\d+)$/)?.[1];
+    const t = parseCamaraTitle(it.title);
+    const summary = clean(it.em);
+    if (!id || !t || !summary) {
+      warnings.push(
+        `${where}: matéria "${clean(it.title)}" sem número, link ou ementa; não entrou.`,
+      );
+      return null;
+    }
+    const externalId = `cmg-doc-${id}`;
+    const stage = stageOf(clean(it.res));
+    const prev = projects.get(externalId);
+    if (prev) {
+      if ((STAGE_RANK[stage] ?? 1) > (STAGE_RANK[prev.stage] ?? 1)) prev.stage = stage;
+      return externalId;
+    }
+    projects.set(externalId, {
+      externalId,
+      ...t,
+      summary,
+      stage,
+      sourceUrl: `${CAMARA_BASE_URL}${it.doc}`,
+      authors: [...new Set(it.authors.map(clean).filter(Boolean))].map((name) => {
+        const slug = slugify(name);
+        return people.has(slug) ? { name, representative: slug } : { name };
+      }),
+    });
+    return externalId;
+  };
+
+  for (const s of [...raw].sort((a, b) => a.date.localeCompare(b.date))) {
+    const sid = s.url.match(/-(\d+)$/)?.[1];
+    if (!sid || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
+      warnings.push(`Sessão ${s.url}: sem identificador ou data; não entrou.`);
+      continue;
+    }
+    const where = `Sessão de ${s.date}`;
+    const externalId = `cmg-sessao-${sid}`;
+    const sourceUrl = `${CAMARA_BASE_URL}${s.url}`;
+    const absent = new Set<string>();
+    const attendance: NonNullable<Session["attendance"]> = [];
+    for (const [nameRaw, statusRaw] of s.pres) {
+      const slug = slugify(clean(nameRaw));
+      const status = clean(statusRaw);
+      if (!slug || !status) {
+        warnings.push(`${where}: presença de "${clean(nameRaw)}" sem situação; não entrou.`);
+        continue;
+      }
+      const present = /^presente/i.test(status);
+      if (!present) absent.add(slug);
+      attendance.push({
+        representative: slug,
+        present,
+        ...(present ? {} : { justification: status }),
+      });
+    }
+    sessions.push({ externalId, kind: clean(s.kind), date: s.date, sourceUrl, attendance });
+
+    for (const it of s.ap) project(it, where);
+    for (const it of s.vt) {
+      const pid = project(it, where);
+      if (!pid) continue;
+      for (const [nameRaw, label] of it.votes ?? []) {
+        const slug = slugify(clean(nameRaw));
+        const choice = parseCamaraVote(label, absent.has(slug));
+        if (!slug || !choice) {
+          warnings.push(
+            `${where}: voto "${clean(label)}" de "${clean(nameRaw)}" em ${clean(it.title)} não reconhecido; não entrou.`,
+          );
+          continue;
+        }
+        const key = `${pid}|${slug}|${s.date}`;
+        if (voteKeys.has(key)) {
+          warnings.push(
+            `${where}: segundo registro de voto de "${clean(nameRaw)}" em ${clean(it.title)} no mesmo dia; ficou só o primeiro.`,
+          );
+          continue;
+        }
+        voteKeys.add(key);
+        votes.push({
+          project: pid,
+          session: externalId,
+          representative: slug,
+          choice,
+          ...(clean(it.res) ? { result: clean(it.res) } : {}),
+          votedAt: s.date,
+          sourceUrl,
+        });
+      }
+    }
+  }
+
+  return {
+    data: {
+      format: "g360.legislativo/v1",
+      source: {
+        description:
+          "Sessões da Câmara Municipal de Gravataí: presença, matérias, resultado e voto nominal, lidos nas páginas públicas de cada sessão.",
+        url: `${CAMARA_BASE_URL}/sessoes`,
+        retrievedAt,
+      },
+      projects: [...projects.values()],
+      sessions,
+      votes,
+    },
+    warnings,
+  };
+}

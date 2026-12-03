@@ -1,6 +1,7 @@
 import {
   contentHash,
   representativeSlug,
+  slugify,
   type ImportIssue,
   type LegislativeImport,
 } from "@g360/shared";
@@ -288,12 +289,23 @@ export async function runLegislativeImport(
           if (touched) await sendBack("representative", rep, r.ballotName);
         }
 
+        // Referência a representante: pelo slug ou, se não houver, pelo nome parlamentar ou completo
+        // escrito como slug (a Câmara nem sempre usa o mesmo nome do TSE). Nome que serve a duas
+        // pessoas não resolve: fica como referência não encontrada.
         const repIds = new Map<string, string>();
-        for (const r of await tx.representative.findMany({
+        const repAliases = new Map<string, string | null>();
+        const reps = await tx.representative.findMany({
           where: { municipalityId },
-          select: { id: true, slug: true },
-        }))
-          repIds.set(r.slug, r.id);
+          select: { id: true, slug: true, ballotName: true, fullName: true },
+        });
+        for (const r of reps) repIds.set(r.slug, r.id);
+        for (const r of reps)
+          for (const alias of new Set([slugify(r.ballotName), slugify(r.fullName)])) {
+            if (!alias || repIds.has(alias)) continue;
+            const other = repAliases.get(alias);
+            repAliases.set(alias, other === undefined || other === r.id ? r.id : null);
+          }
+        for (const [alias, id] of repAliases) if (id) repIds.set(alias, id);
 
         // ---------------------------------------------------------------- projetos
         const projectIds = new Map<string, string>();
