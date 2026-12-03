@@ -32,6 +32,13 @@ const LEGEND: [string, string][] = [
   ["Reaberta", STATUS_RING.REOPENED!],
 ];
 
+/** Fundo liso usado quando o estilo do mapa não carrega. */
+const FALLBACK_STYLE = {
+  version: 8 as const,
+  sources: {},
+  layers: [{ id: "fundo", type: "background" as const, paint: { "background-color": "#e9edf1" } }],
+};
+
 /** Textos dos controles do mapa em português (leitores de tela e dicas). */
 export const MAP_LOCALE: Record<string, string> = {
   "AttributionControl.ToggleAttribution": "Mostrar ou esconder os créditos do mapa",
@@ -118,7 +125,14 @@ export function ReportMap({
           }),
           "top-right",
         );
-        map.on("error", () => undefined);
+        // Se o estilo do mapa de fundo não carregar (rede ou serviço fora do ar), os pontos aparecem
+        // sobre um fundo liso, em vez de o mapa ficar vazio.
+        let fellBack = false;
+        map.on("error", () => {
+          if (fellBack || !map || map.isStyleLoaded()) return;
+          fellBack = true;
+          map.setStyle(FALLBACK_STYLE);
+        });
         const res = await fetch(`/api/meu-bairro/mapa${query ? `?${query}` : ""}`);
         const data = (await res.json()) as GeoJSON.FeatureCollection;
         if (cancelled) return;
@@ -185,18 +199,19 @@ export function ReportMap({
               "circle-stroke-color": "#ffffff",
             },
           });
-          map.addLayer({
-            id: "cluster-count",
-            type: "symbol",
-            source: "reports",
-            filter: ["has", "point_count"],
-            layout: {
-              "text-field": ["get", "point_count_abbreviated"],
-              "text-size": 13,
-              "text-font": ["Noto Sans Regular"],
-            },
-            paint: { "text-color": "#ffffff" },
-          });
+          if (!fellBack)
+            map.addLayer({
+              id: "cluster-count",
+              type: "symbol",
+              source: "reports",
+              filter: ["has", "point_count"],
+              layout: {
+                "text-field": ["get", "point_count_abbreviated"],
+                "text-size": 13,
+                "text-font": ["Noto Sans Regular"],
+              },
+              paint: { "text-color": "#ffffff" },
+            });
           map.addLayer({
             id: "points",
             type: "circle",
@@ -272,8 +287,17 @@ export function ReportMap({
           else data.features.forEach((f) => add((f.geometry as GeoJSON.Point).coordinates));
           if (!b.isEmpty()) map.fitBounds(b, { padding: 48, maxZoom: 15, duration: 0 });
         };
-        if (map.isStyleLoaded()) ready();
-        else map.once("load", ready);
+        let done = false;
+        const once = () => {
+          if (done) return;
+          done = true;
+          ready();
+        };
+        if (map.isStyleLoaded()) once();
+        else {
+          map.once("load", once);
+          map.on("style.load", once);
+        }
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -292,7 +316,7 @@ export function ReportMap({
     if (!m?.getLayer("heat")) return;
     m.setLayoutProperty("heat", "visibility", next ? "visible" : "none");
     for (const id of ["clusters", "cluster-count", "points"])
-      m.setLayoutProperty(id, "visibility", next ? "none" : "visible");
+      if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", next ? "none" : "visible");
   }
 
   if (failed)
