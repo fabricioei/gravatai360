@@ -69,6 +69,7 @@ describe("integridade e versionamento de documentos", () => {
     ]);
     const count = await prisma.sourceDocument.count({ where: { sourceId, externalId: "DOC-2" } });
     expect(count).toBe(1);
-    expect(results.some((r) => r.status === "fulfilled")).toBe(true);
+    // As duas terminam sem erro: a perdedora da corrida repete e encontra o documento.
+    expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
   });
 });

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "@g360/database";
-import { runCollection } from "../src/processors/collect";
+import { RUN_LOCK_STALE_MS, runCollection, startRun } from "../src/processors/collect";
 
 // Fonte, município e tarefa isolados. A API do PNCP é simulada com respostas no formato do manual.
 const IBGE = "9999903";
@@ -128,5 +128,74 @@ describe("execução de coleta", () => {
     expect(last.logs[0]?.level).toBe("error");
     const src = await prisma.publicSource.findUniqueOrThrow({ where: { id: sourceId } });
     expect(src.health).toBe("DEGRADED");
+  });
+
+  it("não abre segunda execução enquanto a primeira está em andamento", async () => {
+    stubPncp(10);
+    const running = await prisma.collectionRun.create({
+      data: { jobId, status: "RUNNING", attempt: 1, startedAt: new Date() },
+    });
+    try {
+      const r = await runCollection(jobId, { ignoreDisabled: true });
+      expect(r.skipped).toBe(true);
+      expect(r.issues[0]).toMatch(/em andamento/);
+      expect(await prisma.collectionRun.count({ where: { jobId, status: "RUNNING" } })).toBe(1);
+    } finally {
+      await prisma.collectionRun.update({
+        where: { id: running.id },
+        data: { status: "FAILED", finishedAt: new Date() },
+      });
+    }
+  });
+
+  it("execução manual durante a agendada é recusada, sem erro de chave única", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let started!: () => void;
+    const inFlight = new Promise<void>((r) => (started = r));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        started();
+        await gate;
+        return new Response(JSON.stringify(page(20)), { status: 200 });
+      }),
+    );
+    const first = runCollection(jobId, { ignoreDisabled: true });
+    await inFlight;
+    const second = await runCollection(jobId, { ignoreDisabled: true });
+    expect(second.skipped).toBe(true);
+    release();
+    const a = await first;
+    expect(a.skipped).toBeUndefined();
+    expect(a.seen).toBe(1);
+  });
+
+  it("aberturas simultâneas: a trava deixa passar só uma", async () => {
+    const runs = await Promise.all([1, 2, 3, 4].map(() => startRun(jobId, 1)));
+    const opened = runs.filter((r) => r !== null);
+    expect(opened).toHaveLength(1);
+    await prisma.collectionRun.update({
+      where: { id: opened[0]!.id },
+      data: { status: "FAILED", finishedAt: new Date() },
+    });
+  });
+
+  it("execução abandonada (worker caiu) não trava a tarefa para sempre", async () => {
+    stubPncp(30);
+    const stale = await prisma.collectionRun.create({
+      data: {
+        jobId,
+        status: "RUNNING",
+        attempt: 1,
+        startedAt: new Date(Date.now() - RUN_LOCK_STALE_MS - 60_000),
+      },
+    });
+    const r = await runCollection(jobId, { ignoreDisabled: true });
+    expect(r.skipped).toBeUndefined();
+    await prisma.collectionRun.update({
+      where: { id: stale.id },
+      data: { status: "FAILED", finishedAt: new Date() },
+    });
   });
 });

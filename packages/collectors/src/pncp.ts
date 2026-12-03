@@ -196,10 +196,30 @@ export function dateWindows(start: Date, end: Date, days: number): [Date, Date][
   return out;
 }
 
+/**
+ * Limites de `tamanhoPagina` por endpoint, conforme a especificação OpenAPI oficial
+ * (https://pncp.gov.br/api/consulta/v3/api-docs): mínimo 10 em ambos; máximo 50 em
+ * /v1/contratacoes/publicacao e 500 em /v1/contratos. Fora disso a API responde HTTP 400.
+ */
+export const PNCP_PAGE_LIMITS = {
+  "/v1/contratacoes/publicacao": { min: 10, max: 50 },
+  "/v1/contratos": { min: 10, max: 500 },
+} as const;
+
+export type PncpPath = keyof typeof PNCP_PAGE_LIMITS;
+
+/** Ajusta o tamanho de página ao intervalo aceito pelo endpoint (padrão: o máximo). */
+export function pncpPageSize(path: PncpPath, wanted?: number): number {
+  const { min, max } = PNCP_PAGE_LIMITS[path];
+  const n = Math.trunc(Number(wanted));
+  if (!Number.isFinite(n) || n <= 0) return max;
+  return Math.min(max, Math.max(min, n));
+}
+
 /** Busca todas as páginas de um endpoint do PNCP. HTTP 204 = sem registros. */
 export async function fetchPncpAll<T>(
   ctx: Pick<CollectorContext, "fetch">,
-  path: string,
+  path: PncpPath,
   params: Record<string, string | number>,
   opts: { pageSize?: number; maxPages?: number } = {},
 ): Promise<{ items: T[]; urls: string[] }> {
@@ -208,7 +228,7 @@ export async function fetchPncpAll<T>(
   const maxPages = opts.maxPages ?? 200;
   for (let pagina = 1; pagina <= maxPages; pagina++) {
     const qs = new URLSearchParams(
-      Object.entries({ ...params, pagina, tamanhoPagina: opts.pageSize ?? 500 }).map(
+      Object.entries({ ...params, pagina, tamanhoPagina: pncpPageSize(path, opts.pageSize) }).map(
         ([k, v]): [string, string] => [k, String(v)],
       ),
     );
@@ -263,7 +283,18 @@ export interface PncpConfig {
   modalidades?: number[];
   /** Contratos: CNPJs dos órgãos do município (descobertos a partir das contratações). */
   cnpjs?: string[];
+  /**
+   * Contratos: CNPJs fixos conferidos em fonte oficial, somados aos descobertos.
+   * Garante a coleta mesmo antes de existir alguma contratação gravada.
+   */
+  cnpjsBase?: string[];
+  /** Tamanho de página desejado; é ajustado ao limite de cada endpoint. */
   pageSize?: number;
+}
+
+function readCnpjs(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return v.map((c) => String(c).replace(/\D/g, "")).filter((c) => c.length === 14);
 }
 
 export function readPncpConfig(raw: Record<string, unknown> | undefined): PncpConfig {
@@ -277,10 +308,9 @@ export function readPncpConfig(raw: Record<string, unknown> | undefined): PncpCo
     modalidades: Array.isArray(raw?.modalidades)
       ? (raw.modalidades as unknown[]).map(Number).filter((n) => PNCP_MODALIDADES[n])
       : undefined,
-    cnpjs: Array.isArray(raw?.cnpjs)
-      ? (raw.cnpjs as unknown[]).map((c) => String(c).replace(/\D/g, "")).filter(Boolean)
-      : undefined,
-    pageSize: Math.min(500, Number(raw?.pageSize ?? 500) || 500),
+    cnpjs: readCnpjs(raw?.cnpjs),
+    cnpjsBase: readCnpjs(raw?.cnpjsBase),
+    pageSize: raw?.pageSize === undefined ? undefined : Number(raw.pageSize) || undefined,
   };
 }
 
@@ -381,16 +411,17 @@ export const pncpContratosCollector: Collector<PncpContrato> = {
   minRequestIntervalMs: 1_000,
   async run(ctx) {
     const cfg = readPncpConfig(ctx.config);
-    if (!cfg.cnpjs?.length) {
+    const cnpjs = [...new Set([...(cfg.cnpjsBase ?? []), ...(cfg.cnpjs ?? [])])];
+    if (!cnpjs.length) {
       throw new Error(
-        "Nenhum CNPJ de órgão do município conhecido. Rode antes a coleta de contratações (pncp.contratacoes).",
+        "Nenhum CNPJ de órgão do município conhecido. Informe cnpjsBase na configuração da tarefa ou rode antes a coleta de contratações (pncp.contratacoes).",
       );
     }
     const now = ctx.now?.() ?? new Date();
     const { start, end } = collectionRange(cfg, ctx.cursor, now);
     const seen = new Map<string, CollectedRecord<PncpContrato>>();
     for (const [a, b] of dateWindows(start, end, cfg.windowDays ?? 30)) {
-      for (const cnpj of cfg.cnpjs) {
+      for (const cnpj of cnpjs) {
         const { items, urls } = await fetchPncpAll<PncpContrato>(
           ctx,
           "/v1/contratos",

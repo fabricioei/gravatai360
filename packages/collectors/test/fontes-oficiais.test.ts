@@ -9,6 +9,7 @@ import {
   pncpContratacoesCollector,
   pncpContratosCollector,
   readPncpConfig,
+  pncpPageSize,
   siconfiComparisonCollector,
   siconfiDcaCollector,
   siconfiRgfCollector,
@@ -89,6 +90,14 @@ describe("utilitários do PNCP", () => {
     expect(r.end.toISOString().slice(0, 10)).toBe("2026-04-02");
   });
 
+  it("respeita o limite de tamanhoPagina de cada endpoint (especificação oficial)", () => {
+    expect(pncpPageSize("/v1/contratacoes/publicacao")).toBe(50);
+    expect(pncpPageSize("/v1/contratacoes/publicacao", 500)).toBe(50);
+    expect(pncpPageSize("/v1/contratacoes/publicacao", 3)).toBe(10);
+    expect(pncpPageSize("/v1/contratos")).toBe(500);
+    expect(pncpPageSize("/v1/contratos", 100)).toBe(100);
+  });
+
   it("recusa configuração sem código IBGE", () => {
     expect(() => readPncpConfig({})).toThrow(/ibgeCode/);
   });
@@ -124,6 +133,8 @@ describe("coletor pncp.contratacoes", () => {
       "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao",
     );
     expect(first.searchParams.get("dataInicial")).toBe("20260301");
+    // A especificação oficial limita este endpoint a 50 por página (500 dava HTTP 400).
+    expect(first.searchParams.get("tamanhoPagina")).toBe("50");
     expect(first.searchParams.get("dataFinal")).toBe("20260320");
     expect(first.searchParams.get("codigoMunicipioIbge")).toBe(IBGE);
     expect(calls).toHaveLength(3); // modalidade 6 (2 páginas) + modalidade 8 (204)
@@ -146,6 +157,24 @@ describe("coletor pncp.contratos", () => {
     await expect(
       pncpContratosCollector.run({ fetch: async () => json({}), config: { ibgeCode: IBGE } }),
     ).rejects.toThrow(/Nenhum CNPJ/);
+  });
+
+  it("usa CNPJs fixos (cnpjsBase) somados aos descobertos, sem repetir", async () => {
+    const { fetch, calls } = mockFetch(() => new Response(null, { status: 204 }));
+    await pncpContratosCollector.run({
+      fetch,
+      config: {
+        ibgeCode: IBGE,
+        startDate: "2026-03-01",
+        cnpjsBase: ["00.000.000/0001-91"],
+        cnpjs: ["00000000000191", "00000000000272"],
+      },
+      now: () => new Date("2026-03-05T12:00:00Z"),
+    });
+    expect(calls.map((c) => c.searchParams.get("cnpjOrgao"))).toEqual([
+      "00000000000191",
+      "00000000000272",
+    ]);
   });
 
   it("consulta por CNPJ do órgão e mascara CPF do fornecedor", async () => {
@@ -175,6 +204,7 @@ describe("coletor pncp.contratos", () => {
     });
     expect(calls[0]!.pathname).toBe("/api/consulta/v1/contratos");
     expect(calls[0]!.searchParams.get("cnpjOrgao")).toBe("00000000000191");
+    expect(calls[0]!.searchParams.get("tamanhoPagina")).toBe("500");
     expect(r.records[0]!.externalId).toBe("contrato:C-1");
     expect(r.records[0]!.data.niFornecedor).toBe("***.456.789-**");
     expect(JSON.stringify(r.records)).not.toContain("12345678901");

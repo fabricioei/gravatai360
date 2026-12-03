@@ -30,8 +30,17 @@ $C pnpm coletar siconfi.dca > simulacao-dca.json
 - Se aparecer "Falhou", a mensagem diz o motivo (HTTP, formato inesperado, rede). **Envie o arquivo ou a
   mensagem.**
 
-`pncp.contratos` depende dos CNPJs dos órgãos descobertos nas licitações. Por isso, a simulação dele só funciona
-depois do passo 3.
+`pncp.contratos` consulta os CNPJs dos órgãos descobertos nas licitações gravadas, somados aos CNPJs fixos de
+`cnpjsBase` na configuração da tarefa. O seed já inclui o CNPJ do MUNICIPIO DE GRAVATAI (87.890.992/0001-58),
+conferido no cadastro de órgãos do PNCP (`/api/pncp/v1/orgaos/87890992000158`, validado). A Câmara e as
+autarquias entram pela descoberta depois do passo 3; para fixar outro órgão, acrescente o CNPJ conferido em
+`cnpjsBase` no painel.
+
+Limites oficiais da API de Consultas do PNCP (especificação em `https://pncp.gov.br/api/consulta/v3/api-docs`):
+`tamanhoPagina` vai de 10 a 50 em `/v1/contratacoes/publicacao` e de 10 a 500 em `/v1/contratos`. O coletor
+ajusta sozinho qualquer `pageSize` da configuração a esse intervalo. Antes desta correção as contratações eram
+pedidas com 500 por página, o que fazia a API responder HTTP 400, e os contratos falhavam em cascata por não
+haver CNPJ descoberto.
 
 ## 3. Gravar a primeira carga
 
@@ -65,6 +74,25 @@ docker compose -f docker-compose.prod.yml --env-file .env.production exec -T pos
    - SICONFI: diário, exercício atual e anterior.
 3. A tela mostra última execução, registros novos e atualizados, e o erro, se houver.
 4. Falhas repetidas vão para a fila de análise (dead-letter), e a fonte fica "Degradada" em /status.
+5. Cada tarefa roda uma vez por vez. Se uma execução manual (`pnpm coletar ... --gravar`) começar enquanto a
+   agendada está em andamento (ou o contrário), a segunda é ignorada com o aviso "Já há uma execução desta
+   tarefa em andamento". Uma execução que ficou presa como "em andamento" por mais de 6 horas (worker caiu) não
+   bloqueia mais a tarefa.
+
+### Tarefas do SICONFI
+
+O seed cria todas as tarefas **desligadas**, de propósito: nada coleta em produção sem alguém ligar no painel. Para
+as páginas de orçamento, impostos e indicadores ficarem completas, ligue as quatro em **/admin/agentes**:
+
+| Tarefa                | Alimenta                                                            | Intervalo |
+| --------------------- | ------------------------------------------------------------------- | --------- |
+| `siconfi.rreo`        | /transparencia (receitas, despesas, execução orçamentária)          | diário    |
+| `siconfi.rgf`         | /transparencia/servidores e /transparencia/dividas (limites da LRF) | diário    |
+| `siconfi.comparativo` | /comparar-cidades                                                   | semanal   |
+| `siconfi.dca`         | /impostos/iss, IPTU e ITBI, /indicadores                            | semanal   |
+
+Rodar o seed de novo não liga nem desliga tarefa existente, e não sobrescreve configuração ajustada no painel:
+ele só acrescenta chaves novas do modelo (por exemplo `cnpjsBase`).
 
 ## O que ainda não está nas páginas públicas
 
