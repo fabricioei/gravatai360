@@ -289,6 +289,72 @@ test("editor importa arquivo (simulação, aplicação) e publica projeto com au
   await expect(page.getByText("O arquivo tem problemas")).toBeVisible();
 });
 
+test("editor publica em lote as matérias aguardando revisão, com confirmação e auditoria", async ({
+  page,
+  context,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 640,
+    "fluxo administrativo validado em telas ≥ 640px",
+  );
+  await signUpAdminWithMfa(page, context);
+  const id = `e2e-lote-${Date.now()}`;
+  const base = Number(String(Date.now()).slice(-6));
+  const file = {
+    format: "g360.legislativo/v1",
+    source: {
+      description: `Lote E2E ${id}`,
+      url: "https://example.org/e2e",
+      retrievedAt: "2026-12-01",
+    },
+    projects: [0, 1].map((i) => ({
+      externalId: `${id}-${i}`,
+      kind: "PR",
+      number: base + i + 1000000,
+      year: 2026,
+      summary: `Matéria em lote ${id} número ${i}`,
+      stage: "FILED",
+      sourceUrl: "https://example.org/e2e",
+      authors: [{ name: "Mesa Diretora" }],
+    })),
+  };
+  await page.goto("/admin/importacao");
+  await page.getByLabel(/Arquivo JSON/).setInputFiles({
+    name: "lote.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await page.getByRole("button", { name: "1. Simular" }).click();
+  await expect(page.getByText("Resultado da simulação")).toBeVisible();
+  await page.getByRole("button", { name: "2. Aplicar importação" }).click();
+  await expect(page.getByText("Gravado e auditado")).toBeVisible();
+
+  // A busca restringe o lote às duas matérias deste teste
+  await page.goto(`/admin/projetos?q=${encodeURIComponent(id)}`);
+  await page.getByText("Publicar em lote: 2 matérias aguardando revisão").click();
+  const publish = page.getByRole("button", { name: "Publicar 2 matérias" });
+  await publish.click(); // sem a caixa marcada o navegador não envia
+  await expect(page).not.toHaveURL(/lote=/);
+  await page.getByLabel(/Conferi as fontes/).check();
+  await publish.click();
+  await expect(page).toHaveURL(/lote=2/);
+  await expect(page.getByRole("status")).toContainText("2 itens publicados");
+
+  const rows = await sql<{ id: string; status: string }>(
+    `SELECT id, status FROM legislative_projects WHERE "externalId" LIKE $1`,
+    [`${id}-%`],
+  );
+  expect(rows.map((r) => r.status)).toEqual(["PUBLISHED", "PUBLISHED"]);
+  for (const r of rows) {
+    expect((await page.request.get(`/projetos-de-lei/${r.id}`)).status()).toBe(200);
+    const audit = await sql(
+      `SELECT 1 FROM audit_logs WHERE action = 'project.status.published' AND "entityId" = $1 AND after->>'batch' = 'true'`,
+      [r.id],
+    );
+    expect(audit).toHaveLength(1);
+  }
+});
+
 test("editor grava apresentação com fonte da Wikipédia: volta para revisão e o perfil diz que não é oficial", async ({
   page,
   context,

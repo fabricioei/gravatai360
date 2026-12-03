@@ -1,18 +1,24 @@
 import Link from "next/link";
 import { prisma } from "@g360/database";
 import { hasPermission, type EditorialStatus } from "@g360/shared";
-import { STATUS_FILTERS, StatusActions, StatusBadge } from "@/components/admin-status";
+import {
+  BulkPublish,
+  BulkResult,
+  STATUS_FILTERS,
+  StatusActions,
+  StatusBadge,
+} from "@/components/admin-status";
 import { SourceLink, StageBadge, projectTitle } from "@/components/legislative";
 import { requirePermission } from "@/lib/authz";
 import { getMunicipality } from "@/lib/data";
-import { setProjectStatus } from "../legislativo-actions";
+import { publishAllProjects, setProjectStatus } from "../legislativo-actions";
 
 export const metadata = { title: "Projetos" };
 
 export default async function AdminProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; lote?: string }>;
 }) {
   const viewer = await requirePermission("content.edit", "/admin/projetos");
   const sp = await searchParams;
@@ -35,6 +41,17 @@ export default async function AdminProjectsPage({
       })
     : [];
   const canPublish = hasPermission(viewer.roles, "content.publish");
+  const pending =
+    m && canPublish
+      ? await prisma.legislativeProject.count({
+          where: {
+            municipalityId: m.id,
+            status: "AWAITING_REVIEW",
+            ...(q ? { summary: { contains: q, mode: "insensitive" } } : {}),
+          },
+        })
+      : 0;
+  const batch = /^\d{1,6}$/.test(sp.lote ?? "") ? Number(sp.lote) : null;
 
   return (
     <div className="space-y-4">
@@ -71,6 +88,16 @@ export default async function AdminProjectsPage({
           />
         </form>
       </div>
+      {batch !== null && <BulkResult published={batch} />}
+      {canPublish && (
+        <BulkPublish
+          count={pending}
+          noun={pending === 1 ? "matéria" : "matérias"}
+          action={publishAllProjects}
+          note={q ? `Só entram as matérias que casam com a busca "${q}".` : undefined}
+          extra={q ? { q } : undefined}
+        />
+      )}
       {projects.length === 0 ? (
         <p className="text-muted-foreground">
           Nenhum projeto {filter || q ? "com esses filtros" : "importado"}.

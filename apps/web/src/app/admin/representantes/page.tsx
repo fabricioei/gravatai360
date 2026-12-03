@@ -1,20 +1,26 @@
 import Link from "next/link";
 import { prisma } from "@g360/database";
 import { OFFICE_LABEL, hasPermission, type EditorialStatus } from "@g360/shared";
-import { STATUS_FILTERS, StatusActions, StatusBadge } from "@/components/admin-status";
+import {
+  BulkPublish,
+  BulkResult,
+  STATUS_FILTERS,
+  StatusActions,
+  StatusBadge,
+} from "@/components/admin-status";
 import { requirePermission } from "@/lib/authz";
 import { getMunicipality } from "@/lib/data";
-import { setRepresentativeStatus } from "../legislativo-actions";
+import { publishAllRepresentatives, setRepresentativeStatus } from "../legislativo-actions";
 
 export const metadata = { title: "Representantes" };
 
 export default async function AdminRepresentativesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; lote?: string; sem?: string }>;
 }) {
   const viewer = await requirePermission("content.edit", "/admin/representantes");
-  const { status } = await searchParams;
+  const { status, lote, sem } = await searchParams;
   const filter = STATUS_FILTERS.some((f) => f.value === status) ? status : "";
   const m = await getMunicipality();
   const reps = m
@@ -31,6 +37,14 @@ export default async function AdminRepresentativesPage({
   const canPublish =
     hasPermission(viewer.roles, "representatives.manage") &&
     hasPermission(viewer.roles, "content.publish");
+  const pending =
+    m && canPublish
+      ? await prisma.representative.count({
+          where: { municipalityId: m.id, status: "AWAITING_REVIEW", terms: { some: {} } },
+        })
+      : 0;
+  const num = (v?: string) => (/^\d{1,6}$/.test(v ?? "") ? Number(v) : null);
+  const batch = num(lote);
 
   return (
     <div className="space-y-4">
@@ -52,6 +66,15 @@ export default async function AdminRepresentativesPage({
           </Link>
         ))}
       </nav>
+      {batch !== null && <BulkResult published={batch} skipped={num(sem) ?? 0} />}
+      {canPublish && (
+        <BulkPublish
+          count={pending}
+          noun={pending === 1 ? "representante" : "representantes"}
+          action={publishAllRepresentatives}
+          note="Quem não tem mandato com fonte fica de fora, como na publicação individual."
+        />
+      )}
       {reps.length === 0 ? (
         <p className="text-muted-foreground">
           Nenhum representante {filter ? "nesta situação" : "cadastrado"}. Os dados entram pela

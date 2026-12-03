@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma, runLegislativeImport, type LegislativeImportResult } from "@g360/database";
 import { parseLegislativeImport, type ImportIssue } from "@g360/shared";
-import { recordAudit } from "@/lib/audit";
+import { hashIp, recordAudit } from "@/lib/audit";
 import { authorizeAction, clientIp } from "@/lib/admin-auth";
 import { getMunicipality } from "@/lib/data";
 import { parseUploadedJson } from "@/lib/json-upload";
@@ -74,6 +75,103 @@ export async function setProjectStatus(fd: FormData) {
   revalidatePath("/admin/projetos");
   revalidatePath("/projetos-de-lei");
   revalidatePath(`/projetos-de-lei/${id}`);
+}
+
+const bulkSchema = z.object({
+  confirm: z.literal("on", { message: "Marque a confirmação para publicar em lote." }),
+  q: z.string().trim().max(100).optional(),
+});
+
+/** Em produção, dado de demonstração nunca entra em publicação em lote. */
+const notDemoInProduction = () =>
+  process.env.NODE_ENV === "production" ? { origin: { not: "DEMO" as const } } : {};
+
+/**
+ * Publica de uma vez todas as matérias aguardando revisão (opcionalmente só as que casam com a
+ * busca). Exige a caixa de confirmação e grava um registro de auditoria por matéria.
+ */
+export async function publishAllProjects(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const { q } = bulkSchema.parse(Object.fromEntries(fd));
+  const m = await getMunicipality();
+  if (!m) throw new Error("Município não configurado (rode o seed).");
+  const ipHash = hashIp(await clientIp());
+  const count = await prisma.$transaction(async (tx) => {
+    const items = await tx.legislativeProject.findMany({
+      where: {
+        municipalityId: m.id,
+        status: "AWAITING_REVIEW",
+        ...notDemoInProduction(),
+        ...(q ? { summary: { contains: q, mode: "insensitive" as const } } : {}),
+      },
+      select: { id: true },
+    });
+    if (items.length === 0) return 0;
+    const ids = items.map((i) => i.id);
+    await tx.legislativeProject.updateMany({
+      where: { id: { in: ids }, status: "AWAITING_REVIEW" },
+      data: { status: "PUBLISHED", publishedAt: new Date() },
+    });
+    await tx.auditLog.createMany({
+      data: ids.map((id) => ({
+        actorId: viewer.user.id,
+        action: "project.status.published",
+        entityType: "legislative_project",
+        entityId: id,
+        before: { status: "AWAITING_REVIEW" },
+        after: { status: "PUBLISHED", batch: true, batchSize: ids.length },
+        ipHash,
+      })),
+    });
+    return ids.length;
+  });
+  revalidatePath("/admin/projetos");
+  revalidatePath("/projetos-de-lei");
+  revalidatePath("/projetos-de-lei/[id]", "page");
+  revalidatePath("/representantes/[slug]", "page");
+  redirect(`/admin/projetos?lote=${count}`);
+}
+
+/**
+ * Publica de uma vez os representantes aguardando revisão que têm ao menos um mandato com fonte.
+ * Quem não tem mandato fica de fora (mesma regra da publicação individual) e é contado à parte.
+ */
+export async function publishAllRepresentatives(fd: FormData) {
+  const viewer = await authorizeAction("representatives.manage", "content.publish");
+  bulkSchema.parse(Object.fromEntries(fd));
+  const m = await getMunicipality();
+  if (!m) throw new Error("Município não configurado (rode o seed).");
+  const ipHash = hashIp(await clientIp());
+  const result = await prisma.$transaction(async (tx) => {
+    const pending = await tx.representative.findMany({
+      where: { municipalityId: m.id, status: "AWAITING_REVIEW", ...notDemoInProduction() },
+      select: { id: true, _count: { select: { terms: true } } },
+    });
+    const ids = pending.filter((r) => r._count.terms > 0).map((r) => r.id);
+    if (ids.length > 0) {
+      await tx.representative.updateMany({
+        where: { id: { in: ids }, status: "AWAITING_REVIEW" },
+        data: { status: "PUBLISHED", verifiedAt: new Date() },
+      });
+      await tx.auditLog.createMany({
+        data: ids.map((id) => ({
+          actorId: viewer.user.id,
+          action: "representative.status.published",
+          entityType: "representative",
+          entityId: id,
+          before: { status: "AWAITING_REVIEW" },
+          after: { status: "PUBLISHED", batch: true, batchSize: ids.length },
+          ipHash,
+        })),
+      });
+    }
+    return { published: ids.length, skipped: pending.length - ids.length };
+  });
+  revalidatePath("/admin/representantes");
+  revalidatePath("/representantes/[slug]", "page");
+  revalidatePath("/vereadores");
+  revalidatePath("/prefeito");
+  redirect(`/admin/representantes?lote=${result.published}&sem=${result.skipped}`);
 }
 
 /** Publica, volta para revisão ou arquiva uma lei ou um decreto importado. */
