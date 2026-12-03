@@ -70,6 +70,20 @@ test.describe("página inicial", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    // Os ícones do cabeçalho cabem dentro da margem da página. Em 320px eles invadiam a margem
+    // e, com fontes um pouco mais largas, empurravam a página para o lado.
+    // Espera a sessão carregar: o botão da conta só aparece depois disso.
+    await expect(page.locator("header").getByRole("link", { name: "Entrar" })).toBeVisible();
+    const intrusion = await page.evaluate(() => {
+      const row = document.querySelector("header .container-page")!;
+      const limit =
+        row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+      const right = Math.max(
+        ...[...row.querySelectorAll("a, button")].map((e) => e.getBoundingClientRect().right),
+      );
+      return right - limit;
+    });
+    expect(intrusion).toBeLessThanOrEqual(0.5);
   });
 
   test("busca funciona sem JavaScript e responde com honestidade", async ({ page }) => {

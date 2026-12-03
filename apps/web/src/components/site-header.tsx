@@ -54,7 +54,7 @@ export function SiteHeader() {
             variant="ghost"
             size="icon"
             aria-label="Notificações"
-            className="text-muted-foreground hover:text-foreground"
+            className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
           >
             <Link href="/notificacoes">
               <Bell />
