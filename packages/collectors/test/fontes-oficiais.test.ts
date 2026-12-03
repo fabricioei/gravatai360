@@ -9,6 +9,7 @@ import {
   pncpContratacoesCollector,
   pncpContratosCollector,
   readPncpConfig,
+  siconfiComparisonCollector,
   siconfiRgfCollector,
   siconfiRreoCollector,
   SiconfiFormatError,
@@ -309,5 +310,62 @@ describe("SICONFI RGF", () => {
         now: () => new Date("2026-03-01T12:00:00Z"),
       }),
     ).rejects.toBeInstanceOf(SiconfiFormatError);
+  });
+});
+
+describe("SICONFI comparativo", () => {
+  it("busca o fechamento do ano anterior de cada cidade e tenta o RGF semestral", async () => {
+    const row = (ibge: string, anexo: string) => ({
+      exercicio: 2025,
+      periodo: 6,
+      cod_ibge: Number(ibge),
+      populacao: 1000,
+      anexo,
+      rotulo: "Padrão",
+      coluna: "Até o Bimestre (c)",
+      cod_conta: "ReceitasExcetoIntraOrcamentarias",
+      conta: "RECEITAS (EXCETO INTRA-ORÇAMENTÁRIAS) (I)",
+      valor: 10,
+    });
+    const { fetch, calls } = mockFetch((url) => {
+      const ente = url.searchParams.get("id_ente")!;
+      const anexo = url.searchParams.get("no_anexo")!;
+      // A cidade pequena só entrega o RGF semestral.
+      if (
+        url.pathname.endsWith("/rgf") &&
+        ente === "4314803" &&
+        url.searchParams.get("in_periodicidade") === "Q"
+      )
+        return json({ items: [], hasMore: false });
+      return json({ items: [row(ente, anexo)], hasMore: false });
+    });
+    const r = await siconfiComparisonCollector.run({
+      fetch,
+      config: {
+        entes: [
+          { ibge: "4309209", nome: "Gravataí" },
+          { ibge: "4314803", nome: "Portão" },
+        ],
+      },
+      now: () => new Date("2026-12-03T12:00:00Z"),
+    });
+    expect(calls.every((c) => c.searchParams.get("an_exercicio") === "2025")).toBe(true);
+    expect(r.records.map((x) => x.externalId)).toEqual([
+      "cmp:4309209:2025:RREO-Anexo 01",
+      "cmp:4309209:2025:RREO-Anexo 02",
+      "cmp:4309209:2025:RGF-Anexo 02",
+      "cmp:4314803:2025:RREO-Anexo 01",
+      "cmp:4314803:2025:RREO-Anexo 02",
+      "cmp:4314803:2025:RGF-Anexo 02",
+    ]);
+    expect(r.records[5]!.data).toMatchObject({ nome: "Portão", periodicidade: "S", periodo: 2 });
+    expect(r.records[2]!.data).toMatchObject({ periodicidade: "Q", periodo: 3 });
+  });
+
+  it("recusa ente inválido na configuração", async () => {
+    const { fetch } = mockFetch(() => json({ items: [], hasMore: false }));
+    await expect(
+      siconfiComparisonCollector.run({ fetch, config: { entes: [{ ibge: "123", nome: "X" }] } }),
+    ).rejects.toThrow(/ente inválido/);
   });
 });

@@ -152,3 +152,56 @@ export async function lastRgfOfEachYear(anexo: string) {
   const docs = await Promise.all(picks.map((p) => getRgf(p.exercicio, p.periodo, anexo)));
   return docs.filter((d): d is RgfDoc => d !== null);
 }
+
+/* Comparar cidades: documentos "cmp:<ibge>:<exercício>:<anexo>" do coletor siconfi.comparativo. */
+export interface ComparisonCity {
+  ibge: string;
+  nome: string;
+  exercicio: number;
+  docs: Partial<Record<"rreo01" | "rreo02" | "rgf02", { rows: RreoRowInput[]; url: string }>>;
+  collectedAt: Date;
+}
+
+const CMP_KEY: Record<string, "rreo01" | "rreo02" | "rgf02"> = {
+  "RREO-Anexo 01": "rreo01",
+  "RREO-Anexo 02": "rreo02",
+  "RGF-Anexo 02": "rgf02",
+};
+
+/** Cidades do exercício mais recente coletado (ou do pedido). */
+export async function getComparison(wantedYear?: number) {
+  const m = await getMunicipality();
+  if (!m) return { years: [], cities: [] as ComparisonCity[] };
+  const docs = await prisma.sourceDocument.findMany({
+    where: {
+      municipalityId: m.id,
+      source: { slug: "siconfi" },
+      externalId: { startsWith: "cmp:" },
+      status: { not: "ARCHIVED" },
+    },
+    select: { externalId: true, rawData: true, url: true, collectedAt: true },
+  });
+  const parsed = docs
+    .map((d) => ({ d, k: /^cmp:(\d{7}):(\d{4}):(.+)$/.exec(d.externalId) }))
+    .filter((x): x is { d: (typeof docs)[number]; k: RegExpExecArray } => x.k !== null);
+  const years = [...new Set(parsed.map((x) => Number(x.k[2])))].sort((a, b) => b - a);
+  const year = wantedYear && years.includes(wantedYear) ? wantedYear : years[0];
+  const byCity = new Map<string, ComparisonCity>();
+  for (const { d, k } of parsed) {
+    if (Number(k[2]) !== year) continue;
+    const slot = CMP_KEY[k[3]!];
+    if (!slot) continue;
+    const raw = d.rawData as { nome?: string; rows?: RreoRowInput[] } | null;
+    const city = byCity.get(k[1]!) ?? {
+      ibge: k[1]!,
+      nome: raw?.nome ?? k[1]!,
+      exercicio: Number(k[2]),
+      docs: {},
+      collectedAt: d.collectedAt,
+    };
+    city.docs[slot] = { rows: Array.isArray(raw?.rows) ? raw.rows : [], url: d.url };
+    if (d.collectedAt > city.collectedAt) city.collectedAt = d.collectedAt;
+    byCity.set(k[1]!, city);
+  }
+  return { years, cities: [...byCity.values()] };
+}

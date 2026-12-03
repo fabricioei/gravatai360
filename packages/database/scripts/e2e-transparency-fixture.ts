@@ -327,6 +327,135 @@ for (const [exercicio, periodo, anexo, rows] of [
   });
 }
 
+// Comparar cidades: fechamentos fictícios no formato real (Portão sem RGF, para testar o traço).
+const cmpRow = (
+  ibge: string,
+  pop: number,
+  anexo: string,
+  rotulo: string,
+  coluna: string,
+  cod: string,
+  conta: string,
+  valor: number,
+) => ({
+  exercicio: 2025,
+  periodo: 6,
+  cod_ibge: Number(ibge),
+  populacao: pop,
+  anexo,
+  rotulo,
+  coluna,
+  cod_conta: cod,
+  conta,
+  valor,
+});
+const cmpCity = (
+  ibge: string,
+  nome: string,
+  pop: number,
+  receita: number,
+  saude: number,
+  divida: number | null,
+) => {
+  const docs: [string, ReturnType<typeof cmpRow>[]][] = [
+    [
+      "RREO-Anexo 01",
+      [
+        cmpRow(
+          ibge,
+          pop,
+          "RREO-Anexo 01",
+          "Padrão",
+          "PREVISÃO ATUALIZADA (a)",
+          "ReceitasExcetoIntraOrcamentarias",
+          "RECEITAS (EXCETO INTRA-ORÇAMENTÁRIAS) (I)",
+          receita,
+        ),
+        cmpRow(
+          ibge,
+          pop,
+          "RREO-Anexo 01",
+          "Padrão",
+          "Até o Bimestre (c)",
+          "ReceitasExcetoIntraOrcamentarias",
+          "RECEITAS (EXCETO INTRA-ORÇAMENTÁRIAS) (I)",
+          receita,
+        ),
+        cmpRow(
+          ibge,
+          pop,
+          "RREO-Anexo 01",
+          "Padrão",
+          "Até o Bimestre (c)",
+          "Impostos",
+          "Impostos",
+          receita / 4,
+        ),
+      ],
+    ],
+    [
+      "RREO-Anexo 02",
+      [
+        cmpRow(
+          ibge,
+          pop,
+          "RREO-Anexo 02",
+          "Total das Despesas Exceto Intra-Orçamentárias",
+          "DOTAÇÃO ATUALIZADA (a)",
+          "RREO2TotalDespesas",
+          "Saúde",
+          saude,
+        ),
+        cmpRow(
+          ibge,
+          pop,
+          "RREO-Anexo 02",
+          "Total das Despesas Exceto Intra-Orçamentárias",
+          "DOTAÇÃO ATUALIZADA (a)",
+          "RREO2TotalDespesas",
+          "Educação",
+          saude / 2,
+        ),
+      ],
+    ],
+  ];
+  if (divida !== null) {
+    docs.push([
+      "RGF-Anexo 02",
+      [
+        cmpRow(
+          ibge,
+          pop,
+          "RGF-Anexo 02",
+          "Padrão",
+          "Até o 3º Quadrimestre",
+          "PercentualDaDCLSobreARCL",
+          "% da DCL sobre a RCL AJUSTADA (III/VI)",
+          divida,
+        ),
+      ],
+    ]);
+  }
+  return docs.map(([anexo, rows]) => ({ ibge, nome, anexo, rows }));
+};
+for (const d of [
+  ...cmpCity("4309209", "Gravataí", 1000, 5_000_000, 1_000_000, 60),
+  ...cmpCity("4304606", "Canoas", 2000, 12_000_000, 2_400_000, 20),
+  ...cmpCity("4314803", "Portão", 500, 2_000_000, 300_000, null),
+]) {
+  await prisma.sourceDocument.create({
+    data: {
+      sourceId: siconfi.id,
+      municipalityId: m.id,
+      externalId: `cmp:${d.ibge}:2025:${d.anexo}`,
+      title: `${d.nome}: ${d.anexo} 2025 (fictício)`,
+      url: `https://example.org/e2e/cmp/${d.ibge}/${encodeURIComponent(d.anexo)}`,
+      contentHash: `e2e-cmp-${d.ibge}-${d.anexo}`,
+      rawData: { ente: d.ibge, nome: d.nome, exercicio: 2025, anexo: d.anexo, rows: d.rows },
+    },
+  });
+}
+
 // Regra de IPTU fictícia publicada, para o simulador.
 const iptu = parseIptuRule(
   JSON.parse(readFileSync(new URL("./iptu-ficticio.json", import.meta.url), "utf8")),

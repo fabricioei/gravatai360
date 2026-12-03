@@ -62,7 +62,7 @@ temporal e formato; registrar exemplos reais; implementar o coletor em `packages
 respostas gravadas; definir intervalo respeitando a fonte. Sem API ou arquivo estruturado, implementar
 **importação manual auditável** (upload pelo painel, hash, versão e revisão humana).
 
-Pendência conhecida: o código IBGE `4309209` usado no seed para Gravataí deve ser confirmado na API de localidades.
+Código IBGE de Gravataí `4309209` conferido em 03/12/2026 na API de localidades do IBGE.
 
 ## Fase 2 — ferramentas para a validação
 
@@ -121,6 +121,14 @@ conteúdo em texto. Base e paginação foram confirmadas no código do pacote R 
     quando aparecem.
 - Páginas: `/transparencia/receitas` (Anexo 01) e `/transparencia/despesas` (Anexo 02). Funções reconhecidas
   pela lista oficial da Portaria MOG nº 42/1999; nada é somado nem recalculado.
+
+### SICONFI (`siconfi.comparativo`)
+
+Fechamento do último ano encerrado (RREO 6º bimestre, Anexos 01 e 02; RGF Anexo 02 do 3º quadrimestre, ou do 2º
+semestre se a cidade for semestral) de Gravataí (4309209), Cachoeirinha (4303103), Canoas (4304606), Portão
+(4314803), Novo Hamburgo (4313409), São Leopoldo (4318705) e Viamão (4323002). Códigos conferidos em 03/12/2026 na
+API de localidades do IBGE (`/api/v1/localidades/municipios/{id}`). A população usada no "por habitante" é o campo
+`populacao` das linhas do SICONFI. Página: `/comparar-cidades`.
 
 ### SICONFI (`siconfi.rgf`)
 

@@ -92,6 +92,7 @@ test("páginas de transparência sem violações de acessibilidade nem rolagem h
     "/transparencia/despesas",
     "/transparencia/dividas",
     "/transparencia/servidores",
+    "/comparar-cidades",
   ]) {
     await page.goto(path);
     const results = await new AxeBuilder({ page })
@@ -244,4 +245,27 @@ test("servidores: despesa com pessoal de 12 meses, sem dados individuais", async
   await expect(page.locator("#limites + ul")).toContainText("RECEITA CORRENTE LIQUIDA - RCL (IV)");
   await expect(page.locator("#limites + ul")).toContainText("R$ 1.400,00");
   await expect(page.getByText("não dados de cada servidor")).toBeVisible();
+});
+
+test("comparar cidades: por habitante, ordenação e traço quando falta relatório", async ({
+  page,
+}) => {
+  await page.goto("/comparar-cidades");
+  await expect(
+    page.getByRole("heading", { name: "Ano de 2025, ordenado por receita por habitante" }),
+  ).toBeVisible();
+  const rows = page.getByRole("table").locator("tbody tr");
+  // Receita/hab.: Canoas 6.000, Gravataí 5.000, Portão 4.000.
+  await expect(rows.nth(0)).toContainText("Canoas");
+  await expect(rows.nth(0)).toContainText("R$ 6.000,00");
+  await expect(rows.nth(1)).toContainText("Gravataí");
+  await expect(rows.nth(1)).toContainText("R$ 1.000,00"); // saúde/hab.
+  await expect(rows.nth(2)).toContainText("Portão");
+  await expect(rows.nth(2)).toContainText("—");
+  await page.getByRole("link", { name: "Dívida líquida / receita" }).click();
+  await expect(page).toHaveURL(/ordem=divida/);
+  await expect(rows.nth(0)).toContainText("Gravataí");
+  await expect(rows.nth(0)).toContainText("60%");
+  await expect(page.getByText("coluna “DOTAÇÃO ATUALIZADA (a)” do RREO")).toBeVisible();
+  await expect(page.getByRole("link", { name: /RGF Anexo 02/ })).toHaveCount(2);
 });

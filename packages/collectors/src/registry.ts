@@ -1,6 +1,6 @@
 import type { Collector } from "./types";
 import { pncpContratacoesCollector, pncpContratosCollector } from "./pncp";
-import { siconfiRgfCollector, siconfiRreoCollector } from "./siconfi";
+import { siconfiComparisonCollector, siconfiRgfCollector, siconfiRreoCollector } from "./siconfi";
 import { licitaconContratosCollector, licitaconLicitacoesCollector } from "./licitacon";
 
 /**
@@ -13,6 +13,7 @@ export const COLLECTORS: Collector[] = [
   pncpContratosCollector as Collector,
   siconfiRreoCollector as Collector,
   siconfiRgfCollector as Collector,
+  siconfiComparisonCollector as Collector,
   licitaconLicitacoesCollector as Collector,
   licitaconContratosCollector as Collector,
 ];

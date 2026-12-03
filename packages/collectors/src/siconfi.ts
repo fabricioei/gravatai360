@@ -218,3 +218,112 @@ export const siconfiRgfCollector: Collector<SiconfiRgfDocument> = {
     return { records, nextCursor: null };
   },
 };
+
+/*
+ * Comparativo entre cidades: para cada município configurado, o fechamento do último exercício encerrado
+ * (RREO do 6º bimestre, Anexos 01 e 02, e RGF do último período, Anexo 02). Mesmos endpoints e validações acima;
+ * códigos IBGE conferidos na API de localidades do IBGE em 03/12/2026.
+ */
+export const COMPARISON_CITIES = [
+  { ibge: "4309209", nome: "Gravataí" },
+  { ibge: "4303103", nome: "Cachoeirinha" },
+  { ibge: "4304606", nome: "Canoas" },
+  { ibge: "4314803", nome: "Portão" },
+  { ibge: "4313409", nome: "Novo Hamburgo" },
+  { ibge: "4318705", nome: "São Leopoldo" },
+  { ibge: "4323002", nome: "Viamão" },
+];
+
+export interface SiconfiComparisonDocument {
+  ente: string;
+  nome: string;
+  exercicio: number;
+  periodo: number;
+  demonstrativo: "RREO" | "RGF";
+  periodicidade?: "Q" | "S";
+  anexo: string;
+  rows: SiconfiRreoRow[];
+}
+
+export const siconfiComparisonCollector: Collector<SiconfiComparisonDocument> = {
+  key: "siconfi.comparativo",
+  sourceSlug: "siconfi",
+  agent: "financeiro",
+  description:
+    "Fechamento anual (RREO e RGF) de Gravataí e das cidades vizinhas no SICONFI, para a página Comparar cidades.",
+  minRequestIntervalMs: 2_000,
+  async run(ctx) {
+    const cities = Array.isArray(ctx.config?.entes)
+      ? (ctx.config.entes as { ibge?: unknown; nome?: unknown }[]).map((e) => ({
+          ibge: String(e.ibge ?? ""),
+          nome: String(e.nome ?? ""),
+        }))
+      : COMPARISON_CITIES;
+    for (const c of cities) {
+      if (!/^\d{7}$/.test(c.ibge) || !c.nome) throw new Error("Configuração com ente inválido.");
+    }
+    const now = ctx.now?.() ?? new Date();
+    const exercicio = Number(ctx.config?.exercicio ?? now.getUTCFullYear() - 1);
+    const records = [];
+    for (const c of cities) {
+      for (const anexo of RREO_DEFAULT_ANEXOS) {
+        const { items, firstUrl } = await fetchOrdsAll<unknown>(ctx, `${SICONFI_BASE_URL}/rreo`, {
+          an_exercicio: exercicio,
+          nr_periodo: 6,
+          co_tipo_demonstrativo: "RREO",
+          no_anexo: anexo,
+          id_ente: c.ibge,
+        });
+        if (items.length === 0) continue;
+        records.push({
+          externalId: `cmp:${c.ibge}:${exercicio}:${anexo}`,
+          url: firstUrl,
+          title: `${c.nome}: RREO ${exercicio}, 6º bimestre — ${anexo}`,
+          data: {
+            ente: c.ibge,
+            nome: c.nome,
+            exercicio,
+            periodo: 6,
+            demonstrativo: "RREO" as const,
+            anexo,
+            rows: validateRreoRows(items, c.ibge),
+          },
+        });
+      }
+      // RGF: quadrimestral; municípios pequenos podem ter optado pelo semestral.
+      for (const [periodicidade, periodo] of [
+        ["Q", 3],
+        ["S", 2],
+      ] as const) {
+        const { items, firstUrl } = await fetchOrdsAll<unknown>(ctx, `${SICONFI_BASE_URL}/rgf`, {
+          an_exercicio: exercicio,
+          in_periodicidade: periodicidade,
+          nr_periodo: periodo,
+          co_tipo_demonstrativo: "RGF",
+          no_anexo: "RGF-Anexo 02",
+          co_esfera: "M",
+          co_poder: "E",
+          id_ente: c.ibge,
+        });
+        if (items.length === 0) continue;
+        records.push({
+          externalId: `cmp:${c.ibge}:${exercicio}:RGF-Anexo 02`,
+          url: firstUrl,
+          title: `${c.nome}: RGF ${exercicio} — RGF-Anexo 02`,
+          data: {
+            ente: c.ibge,
+            nome: c.nome,
+            exercicio,
+            periodo,
+            demonstrativo: "RGF" as const,
+            periodicidade,
+            anexo: "RGF-Anexo 02",
+            rows: validateRreoRows(items, c.ibge),
+          },
+        });
+        break;
+      }
+    }
+    return { records, nextCursor: null };
+  },
+};

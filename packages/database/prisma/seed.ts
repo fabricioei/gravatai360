@@ -125,13 +125,21 @@ const JOBS = [
     intervalSeconds: 24 * 3600,
     config: { collector: "siconfi.rgf", ibgeCode: "4309209", periodicidade: "Q" },
   },
+  {
+    source: "siconfi",
+    name: "siconfi.comparativo",
+    agent: "financeiro",
+    // Fechamentos anuais mudam pouco (retificações); uma vez por semana basta.
+    intervalSeconds: 7 * 24 * 3600,
+    config: { collector: "siconfi.comparativo", ibgeCode: "4309209" },
+  },
 ] as const;
 
 async function main() {
   const municipality = await prisma.municipality.upsert({
     where: { slug: "gravatai" },
     update: {},
-    // Código IBGE a confirmar contra a API de localidades do IBGE na Fase 3 (ver DATA_SOURCES.md).
+    // Código IBGE conferido na API de localidades do IBGE em 03/12/2026.
     create: { ibgeCode: "4309209", name: "Gravataí", slug: "gravatai", state: "RS" },
   });
 
