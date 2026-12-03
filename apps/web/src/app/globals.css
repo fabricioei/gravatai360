@@ -30,6 +30,9 @@
   --danger: #b42318;
   --increase: #9a3412; /* aumento de tributo/custo */
   --decrease: #0f766e; /* redução */
+  /* Movimento: curvas com mais presença que as padrão do CSS (entrada/saída e deslocamento em tela). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 .dark {
@@ -133,4 +136,87 @@
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--accent-strong);
+}
+
+/* Rótulo técnico (período, fonte, numeração de seção): monoespaçado, pequeno, sem caixa alta. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  font-feature-settings: "zero" 0;
+}
+
+/* Títulos de vitrine: escala fluida e entrelinha fechada. */
+@utility display {
+  font-size: clamp(2.5rem, 1.35rem + 5.1vw, 5.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+@utility display-2 {
+  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+/* Números grandes: algarismos tabulares para não "dançarem" entre linhas. */
+@utility figure {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-weight: 500;
+}
+
+/*
+ * Movimento. Regras: só transform e opacity; uma entrada por bloco; atrasos curtos e não uniformes;
+ * nada bloqueia o clique. Com "reduzir movimento" nada se desloca (o conteúdo já nasce visível).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada da área principal: vista uma vez por visita. */
+  .enter {
+    animation: g360-rise 700ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .enter-fade {
+    animation: g360-fade 700ms ease both;
+    animation-delay: var(--d, 0ms);
+  }
+  /* Revelação ao rolar, sem JavaScript: só onde o navegador liga animação à rolagem. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: g360-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 38%;
+    }
+    .grow-x {
+      transform-origin: left center;
+      animation: g360-grow-x linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 70%;
+    }
+  }
+}
+@keyframes g360-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 12px));
+  }
+}
+@keyframes g360-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes g360-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Resposta ao toque/clique em qualquer elemento pressionável marcado. */
+.press {
+  transition: transform 160ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
 }
