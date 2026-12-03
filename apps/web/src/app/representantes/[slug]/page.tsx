@@ -276,7 +276,7 @@ export default async function RepresentativePage({
                 : "Nenhum voto com esses filtros."}
             </p>
           ) : (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            <ul className="row-list">
               {votes.rows.map((v) => (
                 <li key={v.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">

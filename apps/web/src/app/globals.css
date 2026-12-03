@@ -300,3 +300,17 @@
     }
   }
 }
+
+/* Lista simples em linhas (resultados, itens de resumo): fios horizontais, sem caixa nem recuo lateral. */
+@utility row-list {
+  border-block: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+  & > li + li {
+    border-top: 1px solid var(--border);
+  }
+  & > li,
+  & > li > a,
+  & > li > details > summary,
+  & > li > details > div {
+    padding-inline: 0;
+  }
+}

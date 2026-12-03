@@ -51,7 +51,7 @@ export default async function DespesasPage({
                   )}
                 </p>
               </div>
-              <ul className="divide-y divide-border rounded-xl border border-border">
+              <ul className="row-list">
                 {data.functions.map((f) => {
                   const v = f.values[data.mainColumn] ?? null;
                   const width = v && max > 0 ? Math.max(1, (v / max) * 100) : 0;

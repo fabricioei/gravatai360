@@ -19,7 +19,7 @@ export default async function SourcesPage() {
         description="Fontes oficiais registradas, com a situação de cada integração. Fontes ainda não validadas não alimentam nenhuma página."
       />
       <div className="container-page py-8">
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="record-list grid md:grid-cols-2 md:gap-x-10">
           {sources.map((s) => (
             <li key={s.id}>
               <Card className="h-full">

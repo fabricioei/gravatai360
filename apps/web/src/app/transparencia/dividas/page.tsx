@@ -157,7 +157,7 @@ export default async function DividasPage({
                 <h2 id="evolucao" className="section-title">
                   Evolução por ano
                 </h2>
-                <ul className="divide-y divide-border rounded-xl border border-border">
+                <ul className="row-list">
                   {history.map(({ d, s: h }) => (
                     <li
                       key={d.exercicio}

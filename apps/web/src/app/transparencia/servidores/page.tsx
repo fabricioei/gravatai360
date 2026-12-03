@@ -75,7 +75,7 @@ export default async function ServidoresPage({
                 <h2 id="limites" className="section-title">
                   Receita e limites
                 </h2>
-                <ul className="divide-y divide-border rounded-xl border border-border">
+                <ul className="row-list">
                   {s.limits.map(({ line, columns }, i) => (
                     <li
                       key={`${line.codConta}${line.conta}${i}`}
