@@ -13,18 +13,18 @@ export default async function AuditPage() {
   });
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Trilha de auditoria</h1>
+      <h1 className="page-title">Trilha de auditoria</h1>
       <p className="text-sm text-muted-foreground">
         Registros somente de inserção: o banco impede alteração ou exclusão.
       </p>
       <div
-        className="overflow-x-auto rounded-xl border border-border bg-surface"
+        className="data-frame"
         role="region"
         aria-label="Tabela com rolagem horizontal"
         tabIndex={0}
       >
         <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+          <thead className="data-head">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">
                 Quando

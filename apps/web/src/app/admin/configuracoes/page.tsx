@@ -65,7 +65,7 @@ export default async function AdminSettingsPage() {
   await requirePermission("settings.manage", "/admin/configuracoes");
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
+      <h1 className="page-title">Configurações</h1>
       <p className="text-sm text-muted-foreground">
         Como este servidor está configurado. Senhas e chaves nunca aparecem, só se estão
         preenchidas. Para mudar, edite o <code className="font-mono text-xs">.env.production</code>{" "}
@@ -76,7 +76,7 @@ export default async function AdminSettingsPage() {
           <h2 id={`cfg-${g.title}`} className="text-lg font-semibold">
             {g.title}
           </h2>
-          <dl className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+          <dl className="row-list text-sm">
             {g.items.map((i) => (
               <div key={i.label} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <dt>{i.label}</dt>

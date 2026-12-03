@@ -35,11 +35,9 @@ const ITEMS: AdminNavItem[] = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requirePermission("admin.access", "/admin");
   return (
-    <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-6 py-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 py-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:py-12">
       <aside aria-label="Menu do painel" className="lg:sticky lg:top-20 lg:self-start">
-        <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Painel · {viewer.user.name}
-        </p>
+        <p className="label-mono mb-3 px-3 text-muted-foreground">Painel · {viewer.user.name}</p>
         <AdminNav items={ITEMS} />
       </aside>
       <div className="min-w-0">{children}</div>

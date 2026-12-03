@@ -64,7 +64,7 @@ export default async function SummariesAdmin() {
   return (
     <div className="space-y-10">
       <section className="space-y-3" aria-labelledby="resumos">
-        <h1 id="resumos" className="text-2xl font-semibold tracking-tight">
+        <h1 id="resumos" className="page-title">
           Resumos em linguagem simples
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -81,7 +81,7 @@ export default async function SummariesAdmin() {
       </section>
 
       <section className="space-y-4" aria-labelledby="revisao">
-        <h2 id="revisao" className="text-xl font-semibold">
+        <h2 id="revisao" className="section-title">
           Aguardando revisão ({draftItems.length})
         </h2>
         {draftItems.length === 0 && <p className="text-muted-foreground">Nenhum rascunho.</p>}
@@ -167,13 +167,13 @@ export default async function SummariesAdmin() {
 
       {ai && (
         <section className="space-y-4" aria-labelledby="gerar">
-          <h2 id="gerar" className="text-xl font-semibold">
+          <h2 id="gerar" className="section-title">
             Gerar rascunhos
           </h2>
           <p className="text-sm text-muted-foreground">
             Cada clique pede até 5 rascunhos, dos registros públicos mais recentes ainda sem resumo.
           </p>
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+          <ul className="row-list">
             {(Object.keys(SUMMARY_KINDS) as SummaryKind[]).map((k, i) => {
               const n = candidates[i]!.length;
               return (
@@ -196,13 +196,13 @@ export default async function SummariesAdmin() {
       )}
 
       <section className="space-y-4" aria-labelledby="publicados">
-        <h2 id="publicados" className="text-xl font-semibold">
+        <h2 id="publicados" className="section-title">
           Publicados recentes
         </h2>
         {publishedItems.length === 0 && (
           <p className="text-muted-foreground">Nenhum resumo publicado.</p>
         )}
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="row-list">
           {publishedItems.map(({ row: s, src }) => (
             <li key={s.id} className="space-y-2 p-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

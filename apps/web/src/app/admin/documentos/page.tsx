@@ -74,7 +74,7 @@ export default async function AdminDocumentsPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Documentos</h1>
+      <h1 className="page-title">Documentos</h1>
       <p className="text-sm text-muted-foreground">
         Cada dado do portal nasce de um documento bruto coletado na fonte oficial. Quando a origem
         muda, o documento ganha uma nova versão e a anterior fica guardada.
@@ -111,7 +111,7 @@ export default async function AdminDocumentsPage({
       {docs.length === 0 ? (
         <p className="text-muted-foreground">Nenhum documento coletado com esses filtros.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="row-list">
           {docs.map((d) => (
             <li key={d.id} className="space-y-1 p-4">
               <div className="flex flex-wrap items-center gap-2">

@@ -314,3 +314,11 @@
     padding-inline: 0;
   }
 }
+
+/* Título de página das áreas de trabalho (painel): mesma família dos títulos públicos, em escala menor. */
+@utility page-title {
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.125rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}

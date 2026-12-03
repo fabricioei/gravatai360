@@ -13,7 +13,7 @@ export default async function CorrectionsAdmin() {
   });
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Pedidos de correção</h1>
+      <h1 className="page-title">Pedidos de correção</h1>
       {items.length === 0 && <p className="text-muted-foreground">Nenhum pedido recebido.</p>}
       <ul className="space-y-3">
         {items.map((c) => (

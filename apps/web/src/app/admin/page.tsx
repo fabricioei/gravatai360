@@ -1,5 +1,4 @@
 import { prisma } from "@g360/database";
-import { Card, CardContent } from "@g360/ui";
 
 export const metadata = { title: "Visão geral" };
 
@@ -32,19 +31,15 @@ export default async function AdminHome() {
   ];
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Visão geral</h1>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <h1 className="page-title">Visão geral</h1>
+      <dl className="grid grid-cols-2 gap-x-8 border-t border-foreground/15 xl:grid-cols-4">
         {stats.map((s) => (
-          <li key={s.label}>
-            <Card>
-              <CardContent className="p-5">
-                <p className="text-sm text-muted-foreground">{s.label}</p>
-                <p className="mt-1 text-3xl font-semibold tabular-nums">{s.value}</p>
-              </CardContent>
-            </Card>
-          </li>
+          <div key={s.label} className="border-b border-border py-5">
+            <dt className="text-sm text-muted-foreground">{s.label}</dt>
+            <dd className="stat-value">{s.value}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </div>
   );
 }

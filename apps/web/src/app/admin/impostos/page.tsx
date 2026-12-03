@@ -24,7 +24,7 @@ export default async function AdminTaxPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Regras de impostos (IPTU)</h1>
+        <h1 className="page-title">Regras de impostos (IPTU)</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           O simulador só usa uma regra publicada. Cada regra traz a planta de valores, as alíquotas
           e a base legal com link. Confira cada número na lei antes de publicar. Publicar uma versão
@@ -37,7 +37,7 @@ export default async function AdminTaxPage() {
       {rules.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma regra cadastrada.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="row-list">
           {rules.map((r) => {
             const p = r.parameters as unknown as IptuRule;
             const label = `${r.fiscalYear} v${r.version}`;

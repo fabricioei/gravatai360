@@ -9,8 +9,8 @@ export function GraviChat({ defaultQuestion = "" }: { defaultQuestion?: string }
   const [state, action, pending] = useActionState<GraviState, FormData>(askGraviAction, {});
   const o = state.outcome;
   return (
-    <div className="space-y-6">
-      <form action={action} className="space-y-2">
+    <div className="space-y-10">
+      <form action={action} className="space-y-3">
         <Label htmlFor="pergunta">Sua pergunta</Label>
         <textarea
           id="pergunta"
@@ -20,7 +20,7 @@ export function GraviChat({ defaultQuestion = "" }: { defaultQuestion?: string }
           maxLength={500}
           defaultValue={state.question ?? defaultQuestion}
           aria-describedby="pergunta-dica"
-          className="w-full rounded-xl border border-border bg-surface p-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full resize-y rounded-xl border border-border bg-surface p-4 text-lg leading-snug tracking-[-0.01em] transition-[border-color] duration-200 placeholder:text-muted-foreground focus-visible:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl"
         />
         <p id="pergunta-dica" className="text-sm text-muted-foreground">
           Ex.: “Quais contratos de merenda escolar estão vigentes?” Não escreva dados pessoais.
@@ -42,28 +42,30 @@ export function GraviChat({ defaultQuestion = "" }: { defaultQuestion?: string }
 
       <div aria-live="polite">
         {o && "message" in o && (
-          <p role="status" className="rounded-xl border border-border bg-surface p-4">
+          <p role="status" className="enter border-y border-foreground/15 py-6">
             {o.message}
           </p>
         )}
         {o && !("message" in o) && (
           <section
             aria-labelledby="resposta"
-            className="space-y-4 rounded-xl border border-border bg-surface p-5"
+            className="enter space-y-5 border-t border-foreground/15 pt-5"
           >
-            <h2 id="resposta" className="text-lg font-semibold">
+            <h2 id="resposta" className="label-mono text-muted-foreground">
               Resposta
             </h2>
             {o.status === "answered" || o.status === "insufficient" ? (
               <>
-                <p className="whitespace-pre-line">{o.answer}</p>
+                <p className="max-w-[65ch] whitespace-pre-line text-lg leading-relaxed">
+                  {o.answer}
+                </p>
                 {o.period && (
-                  <p className="text-sm text-muted-foreground">Período dos dados: {o.period}</p>
+                  <p className="label-mono text-muted-foreground">Período dos dados: {o.period}</p>
                 )}
                 {o.sources.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold">Fontes</h3>
-                    <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
+                    <h3 className="label-mono text-muted-foreground">Fontes</h3>
+                    <ol className="mt-3 list-decimal divide-y divide-border border-y border-border pl-0 text-sm [&>li]:ml-6 [&>li]:py-2.5 marker:font-mono marker:text-muted-foreground">
                       {o.sources.map((s) => (
                         <li key={s}>
                           {s.startsWith("/") ? (
@@ -86,7 +88,7 @@ export function GraviChat({ defaultQuestion = "" }: { defaultQuestion?: string }
                   </div>
                 )}
                 {o.status === "answered" ? (
-                  <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <p className="flex max-w-[65ch] items-start gap-2 text-sm text-muted-foreground">
                     <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     Conferido automaticamente: cada fonte e cada valor citado vieram dos dados do
                     site. Mesmo assim, confira na fonte antes de usar.

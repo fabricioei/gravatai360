@@ -39,7 +39,7 @@ export default async function AdminProjectsPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Projetos</h1>
+        <h1 className="page-title">Projetos</h1>
         <Link href="/admin/importacao" className="text-sm font-medium text-accent-strong underline">
           Importar arquivo
         </Link>
@@ -76,7 +76,7 @@ export default async function AdminProjectsPage({
           Nenhum projeto {filter || q ? "com esses filtros" : "importado"}.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="row-list">
           {projects.map((p) => (
             <li key={p.id} className="space-y-2 p-4">
               <div className="flex flex-wrap items-center gap-2">

@@ -35,7 +35,7 @@ export default async function AdminRepresentativesPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Representantes</h1>
+        <h1 className="page-title">Representantes</h1>
         <Link href="/admin/importacao" className="text-sm font-medium text-accent-strong underline">
           Importar arquivo
         </Link>
@@ -58,7 +58,7 @@ export default async function AdminRepresentativesPage({
           importação manual, a partir das páginas oficiais da Câmara e da Prefeitura.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="row-list">
           {reps.map((r) => {
             const t = r.terms[0];
             return (

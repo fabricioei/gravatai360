@@ -34,7 +34,7 @@ export default async function UsersPage({
   const grantable = canManage ? ROLES.filter((r) => canGrantRole(viewer.roles, r)) : [];
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Usuários e papéis</h1>
+      <h1 className="page-title">Usuários e papéis</h1>
       <form method="get" className="flex max-w-md gap-2" role="search">
         <label htmlFor="q" className="sr-only">
           Buscar usuário
@@ -51,13 +51,13 @@ export default async function UsersPage({
         </Button>
       </form>
       <div
-        className="overflow-x-auto rounded-xl border border-border bg-surface"
+        className="data-frame"
         role="region"
         aria-label="Tabela com rolagem horizontal"
         tabIndex={0}
       >
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+          <thead className="data-head">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">
                 Usuário

@@ -27,12 +27,12 @@ export default async function GraviPage({
         title="Gravi"
         description="Pergunte sobre contratos, licitações, projetos de lei e representantes. O Gravi responde só com dados publicados aqui e mostra as fontes."
       />
-      <div className="container-page grid gap-10 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div>
+      <div className="container-page grid gap-x-10 gap-y-12 py-8 sm:py-12 lg:grid-cols-12">
+        <div className="lg:col-span-8">
           {!enabled ? (
-            <div role="status" className="space-y-2 rounded-xl border border-border bg-surface p-5">
-              <p className="font-medium">O Gravi ainda está desligado.</p>
-              <p className="text-sm text-muted-foreground">
+            <div role="status" className="max-w-2xl space-y-2 border-y border-foreground/15 py-8">
+              <p className="section-title">O Gravi ainda está desligado.</p>
+              <p className="text-muted-foreground">
                 Ele será ligado quando a equipe configurar o serviço de IA. Enquanto isso, a{" "}
                 <Link
                   href={q ? `/busca?q=${encodeURIComponent(q)}` : "/busca"}
@@ -55,11 +55,11 @@ export default async function GraviPage({
             <GraviChat defaultQuestion={q} />
           )}
         </div>
-        <aside aria-labelledby="regras" className="space-y-2 text-sm">
-          <h2 id="regras" className="font-semibold">
+        <aside aria-labelledby="regras" className="text-sm lg:col-span-4">
+          <h2 id="regras" className="label-mono text-muted-foreground">
             Como o Gravi funciona
           </h2>
-          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+          <ul className="mt-4 divide-y divide-border border-y border-border text-muted-foreground [&>li]:py-2.5">
             {GRAVI_RULES.map((r) => (
               <li key={r}>{r}</li>
             ))}
