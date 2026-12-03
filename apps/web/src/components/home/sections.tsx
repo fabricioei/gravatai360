@@ -8,10 +8,9 @@ import { formatPercent } from "@/components/rreo";
 import { SHORTCUTS } from "@/lib/site";
 import { UPDATE_CATEGORY, type UpdateItem } from "@/lib/updates";
 
-/** Seção editorial: número e rótulo numa coluna estreita, título grande e conteúdo ao lado. */
+/** Seção da inicial: selo, título grande e descrição à esquerda, ação em pílula à direita e o conteúdo abaixo. */
 export function HomeSection({
   id,
-  index,
   label,
   title,
   description,
@@ -19,7 +18,8 @@ export function HomeSection({
   children,
 }: {
   id: string;
-  index: string;
+  /** Mantido por compatibilidade; a numeração não aparece mais. */
+  index?: string;
   label: string;
   title: string;
   description?: ReactNode;
@@ -28,35 +28,32 @@ export function HomeSection({
 }) {
   return (
     <section className="container-page mt-24 sm:mt-36" aria-labelledby={id}>
-      <div className="grid gap-x-10 gap-y-8 border-t border-foreground/15 pt-5 lg:grid-cols-12">
-        <div className="reveal lg:col-span-4">
-          <p className="label-mono flex gap-3 text-muted-foreground">
-            <span aria-hidden="true">{index}</span>
-            <span>{label}</span>
-          </p>
-          <h2 id={id} className="display-2 mt-5 sm:mt-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div data-reveal className="max-w-2xl">
+          <p className="pill">{label}</p>
+          <h2 id={id} className="display-2 mt-5">
             {title}
           </h2>
           {description && (
-            <p className="mt-4 max-w-sm text-pretty leading-relaxed text-muted-foreground">
+            <p className="mt-4 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
               {description}
             </p>
           )}
-          {action && (
-            <Link
-              href={action.href}
-              className="group mt-6 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium underline decoration-foreground/25 underline-offset-[6px] transition-colors hover:decoration-accent-strong"
-            >
-              {action.label}
-              <ArrowRight
-                className="size-4 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
-          )}
         </div>
-        <div className="lg:col-span-8">{children}</div>
+        {action && (
+          <Link
+            href={action.href}
+            className="press group inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-[0.9375rem] font-medium transition-colors hover:border-foreground/25"
+          >
+            {action.label}
+            <ArrowRight
+              className="size-4 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
+              aria-hidden="true"
+            />
+          </Link>
+        )}
       </div>
+      <div className="mt-8 sm:mt-12">{children}</div>
     </section>
   );
 }
@@ -64,9 +61,9 @@ export function HomeSection({
 /** Índice do portal: linhas numeradas em vez de uma grade de cartões. */
 export function HomeIndex() {
   return (
-    <section className="container-page mt-16 sm:mt-24" aria-labelledby="atalhos">
-      <h2 id="atalhos" className="sr-only">
-        Atalhos principais
+    <section className="container-page mt-16 sm:mt-20" aria-labelledby="atalhos">
+      <h2 id="atalhos" className="section-title mb-6">
+        Mais atalhos
       </h2>
       <IndexList
         items={SHORTCUTS.map((s) => ({ href: s.href, title: s.label, text: s.description }))}
@@ -91,9 +88,9 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
   const max = Math.max(...groups.map((g) => Math.max(g.previsto ?? 0, g.arrecadado ?? 0)), 1);
   if (groups.length === 0) return null;
   return (
-    <ul className="reveal divide-y divide-border border-b border-border">
+    <ul data-stagger className="panel divide-y divide-border px-6 py-2 sm:px-10 sm:py-4">
       {groups.map((g) => (
-        <li key={`${g.codConta}|${g.conta}`} className="py-5 first:pt-0">
+        <li key={`${g.codConta}|${g.conta}`} className="py-6">
           <div className="flex items-baseline justify-between gap-4">
             <p className="text-pretty text-[0.9375rem] font-medium sm:text-base">
               {sentence(g.conta)}
@@ -105,13 +102,14 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
             </p>
           </div>
           {/* Trilha = previsto para o ano; barra = arrecadado até o bimestre. */}
-          <div className="relative mt-3 h-1.5" aria-hidden="true">
+          <div className="relative mt-3 h-2" aria-hidden="true">
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-foreground/10"
+              className="absolute inset-y-0 left-0 rounded-full bg-foreground/[0.08]"
               style={{ width: `${((g.previsto ?? 0) / max) * 100}%` }}
             />
             <div
-              className="grow-x absolute inset-y-0 left-0 rounded-full bg-accent-strong"
+              data-grow
+              className="absolute inset-y-0 left-0 rounded-full bg-accent-strong"
               style={{ width: `${((g.arrecadado ?? 0) / max) * 100}%` }}
             />
           </div>
@@ -133,12 +131,12 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
 /** Linha do tempo enxuta: data em coluna fixa, título e categoria. */
 export function UpdatesTimeline({ items }: { items: UpdateItem[] }) {
   return (
-    <ol className="reveal border-b border-border">
+    <ol data-stagger className="overflow-hidden rounded-3xl border border-border bg-surface">
       {items.map((it) => (
         <li key={it.key} className="border-t border-border first:border-t-0">
           <Link
             href={it.href}
-            className="group grid gap-x-6 gap-y-1 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[8.5rem_1fr_auto] sm:items-baseline"
+            className="group grid gap-x-6 gap-y-1 px-5 py-5 transition-colors hover:bg-muted sm:px-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[8.5rem_1fr_auto] sm:items-baseline"
           >
             <time
               dateTime={it.date.toISOString()}

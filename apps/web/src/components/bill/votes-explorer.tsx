@@ -225,7 +225,7 @@ export function VotesExplorer({ rounds }: { rounds: ExplorerRound[] }) {
           {list.map((v) => (
             <li
               key={v.slug}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-foreground/20 sm:p-4"
+              className="flex items-center gap-3 rounded-3xl border border-border bg-surface p-3 transition-colors hover:border-foreground/20 sm:p-4"
             >
               <Avatar name={v.name} photoUrl={v.photoUrl} />
               <div className="min-w-0 flex-1">
@@ -250,7 +250,7 @@ export function VotesExplorer({ rounds }: { rounds: ExplorerRound[] }) {
           ))}
         </ul>
       ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul className="divide-y divide-border rounded-3xl border border-border bg-surface">
           {list.map((v) => (
             <li key={v.slug} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">

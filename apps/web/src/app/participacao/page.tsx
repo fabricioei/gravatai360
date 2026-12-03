@@ -312,7 +312,7 @@ export default async function ParticipationPage({
               />
             </Link>
           </div>
-          <ol className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          <ol className="mt-6 divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface">
             {topIdeas.map((i, n) => (
               <li key={i.id} className="reveal">
                 <Link

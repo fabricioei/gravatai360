@@ -4,9 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe("página inicial", () => {
   test("mostra hero, busca, atalhos, indicadores honestos e feed", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Gravataí mais transparente, participativa e próxima de você.",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("A cidade, do seu lado.");
     await expect(
       page.getByRole("searchbox", { name: "O que você quer saber sobre Gravataí?" }),
     ).toBeVisible();
@@ -29,9 +27,10 @@ test.describe("página inicial", () => {
     }
     // A manchete de dados é a receita do relatório oficial (fixture), com período e fonte.
     await expect(
-      page.getByRole("heading", { name: "Receita da Prefeitura · até o 2º bimestre de 2026" }),
+      page.getByRole("heading", { name: "A Prefeitura arrecadou em 2026" }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ver por categoria" })).toHaveAttribute(
+    await expect(page.getByText(/até o 2º bimestre · SICONFI/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "De onde vem o dinheiro" })).toHaveAttribute(
       "href",
       "/transparencia/receitas",
     );
@@ -62,6 +61,8 @@ test.describe("página inicial", () => {
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toHaveCSS("opacity", "1");
     await expect(page.getByRole("searchbox")).toBeEditable();
+    // O GSAP assumiu o movimento e os números do placar terminam no valor publicado.
+    await expect(page.locator("html")).toHaveClass(/motion-ready/);
   });
 
   test("sem rolagem horizontal", async ({ page }) => {

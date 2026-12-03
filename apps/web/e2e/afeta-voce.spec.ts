@@ -23,7 +23,7 @@ async function openProject(page: import("@playwright/test").Page, externalId: st
 
 test("requerimento explica que não muda regras e liga ao projeto citado", async ({ page }) => {
   const box = await openProject(page, "e2e-req-11-2026");
-  await expect(page.getByText(/^Requerimento · Câmara de Vereadores$/)).toBeVisible();
+  await expect(page.getByText(/^Câmara › Requerimento$/)).toBeVisible();
   await expect(box).toContainText("Não cria lei nem muda regras");
   await expect(box).toContainText("está no projeto citado abaixo");
   await expect(box).toContainText("Não há votação de lei");

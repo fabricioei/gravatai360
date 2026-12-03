@@ -18,7 +18,7 @@ export function IndexList({ items, className = "" }: { items: IndexItem[]; class
         <li key={s.href}>
           <Link
             href={s.href}
-            className="group flex h-full min-h-16 items-baseline gap-4 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
+            className="group flex h-full min-h-16 items-baseline gap-4 rounded-3xl border border-border bg-surface p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
           >
             <span className="label-mono w-6 shrink-0 text-muted-foreground" aria-hidden="true">
               {String(i + 1).padStart(2, "0")}

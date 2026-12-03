@@ -1,5 +1,5 @@
 import { feedFilterSchema, revenueLines } from "@g360/shared";
-import { HomeHero, type HeroRevenue } from "@/components/home/hero";
+import { HomeDoors, HomeHero, type HeroReport, type HeroRevenue } from "@/components/home/hero";
 import { HomeIndex, HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
 import { IndicatorCard } from "@/components/indicator-card";
 import { FeedList } from "@/components/feed";
@@ -9,6 +9,8 @@ import { getFeed, getHomeIndicators } from "@/lib/data";
 import { HOME_INDICATORS } from "@/lib/site";
 import { listUpdates } from "@/lib/updates";
 import { listOpinions } from "@/lib/comments";
+import { getLatestVote } from "@/lib/legislative";
+import { listReports } from "@/lib/reports";
 import { VoicesPreview } from "@/components/home/voices";
 
 // Só a página inicial declara canonical "/" (filtros da linha do tempo não viram páginas separadas).
@@ -32,12 +34,23 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   const filtering = Object.values(filter).some(Boolean);
 
-  const [indicators, feed, rreo, voices] = await Promise.all([
+  const [indicators, feed, rreo, voices, vote, reports] = await Promise.all([
     getHomeIndicators(HOME_INDICATORS.map((i) => i.key)).catch(() => []),
     getFeed({ ...filter, take: 20 }).catch(() => []),
     pickRreo(RREO_ANEXO_RECEITAS).catch(() => ({ periods: [], doc: null })),
     listOpinions({ take: 3 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
+    getLatestVote().catch(() => null),
+    listReports({ order: "apoios", page: 1 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
   ]);
+  const top = reports.rows[0];
+  const report: HeroReport | null = top
+    ? {
+        id: top.id,
+        category: top.category,
+        locationHint: top.locationHint,
+        supports: top._count.supports,
+      }
+    : null;
   const byKey = new Map(indicators.map((i) => [i.key, i]));
   const ready = HOME_INDICATORS.filter((i) => byKey.has(i.key));
   const pending = HOME_INDICATORS.length - ready.length;
@@ -66,7 +79,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <HomeHero revenue={hero} />
+      <HomeHero revenue={hero} vote={vote} report={report} />
+      <HomeDoors />
       <HomeIndex />
 
       <HomeSection
@@ -86,7 +100,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
           </p>
         )}
         {ready.length > 0 && (
-          <ul className="mt-10 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+          <ul className="mt-6 grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2">
             {ready.map((ind) => {
               const row = byKey.get(ind.key)!;
               return (

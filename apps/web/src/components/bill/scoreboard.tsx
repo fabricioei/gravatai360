@@ -59,13 +59,72 @@ function Bar({ choices, label }: { choices: VoteChoice[]; label: string }) {
   );
 }
 
+/** Mesmas cores do placar, para o traço do medidor (SVG). */
+const VOTE_STROKE: Record<VoteChoice, string> = {
+  YES: "stroke-success",
+  NO: "stroke-danger",
+  ABSTENTION: "stroke-[#d4a106] dark:stroke-warning",
+  ABSENT: "stroke-foreground/55",
+  IMPEDED: "stroke-foreground/30",
+  UNAVAILABLE: "stroke-muted-foreground/40",
+};
+
+/** Medidor em semicírculo: cada trecho é uma opção de voto, na ordem do placar. */
+function Gauge({ choices, label }: { choices: VoteChoice[]; label: string }) {
+  const t = tallyVotes(choices);
+  const R = 150;
+  const cx = 180;
+  const cy = 170;
+  const gap = t.total > 1 ? 0.035 : 0;
+  const keys = VOTE_ORDER.filter((k) => t.counts[k]);
+  const before = (i: number) => keys.slice(0, i).reduce((acc, k) => acc + t.counts[k], 0);
+  const p = (a: number) =>
+    `${(cx + R * Math.cos(a)).toFixed(1)} ${(cy - R * Math.sin(a)).toFixed(1)}`;
+  const parts = keys.map((k, i) => {
+    const start = Math.PI - (Math.PI * before(i)) / t.total;
+    const sweep = (Math.PI * t.counts[k]) / t.total;
+    const a0 = start - (i === 0 ? 0 : gap / 2);
+    const a1 = start - sweep + (i === keys.length - 1 ? 0 : gap / 2);
+    return { k, d: `M${p(a0)} A${R} ${R} 0 0 1 ${p(a1)}`, i };
+  });
+  return (
+    <svg
+      viewBox="0 0 360 190"
+      className="mx-auto w-full max-w-[22rem]"
+      role="img"
+      aria-label={`${label}: ${VOTE_ORDER.filter((k) => t.counts[k])
+        .map((k) => `${VOTE_CHOICE[k]} ${t.counts[k]}`)
+        .join(", ")}`}
+    >
+      <path
+        d={`M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy}`}
+        fill="none"
+        className="stroke-foreground/[0.06]"
+        strokeWidth="28"
+        strokeLinecap="round"
+      />
+      {parts.map(({ k, d, i }) => (
+        <path
+          key={k}
+          d={d}
+          fill="none"
+          className={VOTE_STROKE[k]}
+          strokeWidth="28"
+          strokeLinecap={parts.length === 1 ? "round" : "butt"}
+          data-draw={i * 0.12}
+        />
+      ))}
+    </svg>
+  );
+}
+
 /** Placar oficial: a votação mais recente em destaque; as anteriores, recolhidas abaixo. */
 export function VoteScoreboard({ rounds }: { rounds: VoteRound[] }) {
   if (rounds.length === 0)
     return (
       <section
         aria-labelledby="placar"
-        className="rounded-2xl border border-border bg-surface p-5 sm:p-6"
+        className="rounded-3xl border border-border bg-surface p-5 sm:p-6"
       >
         <h2 id="placar" className="label-mono text-muted-foreground">
           Placar oficial
@@ -84,54 +143,81 @@ export function VoteScoreboard({ rounds }: { rounds: VoteRound[] }) {
     latest!.sessionLabel,
   ].filter(Boolean);
 
+  const headline = latest!.result
+    ? /aprovad/i.test(latest!.result) || /rejeitad/i.test(latest!.result)
+      ? `${latest!.result} por ${t.counts.YES} ${t.counts.YES === 1 ? "voto" : "votos"} a ${t.counts.NO}.`
+      : `${latest!.result}.`
+    : `${t.counts.YES} a favor, ${t.counts.NO} contra.`;
+
   return (
     <section
       id="placar-oficial"
       aria-labelledby="placar"
-      className="scroll-mt-20 space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+      className="relative isolate scroll-mt-20 overflow-hidden rounded-[1.75rem] bg-muted p-5 sm:rounded-[2rem] sm:p-10"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="placar" className="label-mono text-muted-foreground">
-            Placar oficial
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{when.join(" · ")}</p>
-        </div>
-        {latest!.result && (
-          <p
-            className={`rounded-full border px-3 py-1 text-sm font-semibold ${resultTone(latest!.result)}`}
-          >
-            Resultado: {latest!.result}
+      <div className="mesh -z-10 opacity-50" aria-hidden="true" />
+      <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+        <div data-reveal>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="placar" className="pill">
+              Placar oficial
+            </h2>
+            {latest!.result && (
+              <p
+                className={`rounded-full border px-3 py-1 text-[0.8125rem] font-semibold ${resultTone(latest!.result)}`}
+              >
+                Resultado: {latest!.result}
+              </p>
+            )}
+          </div>
+          <p className="mt-5 text-balance text-[2rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[2.75rem]">
+            {headline}
           </p>
-        )}
+          <p className="mt-3 text-[0.9375rem] text-muted-foreground">{when.join(" · ")}</p>
+          <dl
+            data-stagger
+            className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2.5"
+          >
+            {shown.map((k) => (
+              <div key={k} className="min-w-0 rounded-2xl bg-surface/85 p-4 shadow-soft">
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-[0.8125rem]">
+                  <span
+                    className={`size-2 shrink-0 rounded-full ${VOTE_COLOR[k]}`}
+                    aria-hidden="true"
+                  />
+                  {PLURAL[k]}
+                </dt>
+                <dd className="mt-1 flex items-baseline gap-1.5">
+                  <span
+                    className="text-[2rem] font-semibold tabular-nums leading-none tracking-[-0.04em]"
+                    data-count={t.counts[k]}
+                  >
+                    {t.counts[k]}
+                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{t.pct[k]}%</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="text-center">
+          <Gauge choices={latest!.choices} label="Distribuição dos votos" />
+          <p
+            className="-mt-16 text-[4.5rem] font-semibold leading-none tabular-nums tracking-[-0.06em] sm:-mt-20 sm:text-[5.5rem]"
+            aria-hidden="true"
+            data-count={t.counts.YES}
+          >
+            {t.counts.YES}
+          </p>
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">
+            de {t.total} {t.total === 1 ? "voto registrado" : "votos registrados"} a favor
+          </p>
+        </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 min-[420px]:grid-cols-4 sm:grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))]">
-        {shown.map((k) => (
-          <div key={k} className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-              <span
-                className={`size-2.5 shrink-0 rounded-full ${VOTE_COLOR[k]}`}
-                aria-hidden="true"
-              />
-              {PLURAL[k]}
-            </dt>
-            <dd className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
-                {t.counts[k]}
-              </span>
-              <span className="text-sm tabular-nums text-muted-foreground">{t.pct[k]}%</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <Bar choices={latest!.choices} label="Distribuição dos votos" />
-
-      <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-8 flex flex-col gap-2 border-t border-foreground/10 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>
-          {t.total} {t.total === 1 ? "voto registrado" : "votos registrados"}. Percentuais sobre o
-          total de registros.
+          Percentuais sobre o total de registros.
           {t.counts.ABSENT > 0 && t.counts.UNAVAILABLE > 0
             ? " Ausente é falta registrada pela Câmara; sem informação é voto não publicado."
             : t.counts.UNAVAILABLE > 0
@@ -142,7 +228,7 @@ export function VoteScoreboard({ rounds }: { rounds: VoteRound[] }) {
       </div>
 
       {older.length > 0 && (
-        <details className="group border-t border-border pt-4">
+        <details className="group mt-5 border-t border-foreground/10 pt-4">
           <summary className="cursor-pointer text-sm font-medium">
             {older.length === 1 ? "Votação anterior" : `${older.length} votações anteriores`}
           </summary>
