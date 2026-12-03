@@ -171,10 +171,11 @@ export function camaraSessionsToImport(
       }
       const present = /^presente/i.test(status);
       if (!present) absent.add(slug);
+      // "Ausente" sozinho não é justificativa; "Ausência justificada" e afins ficam como publicados.
       attendance.push({
         representative: slug,
         present,
-        ...(present ? {} : { justification: status }),
+        ...(present || /^ausente$/i.test(status) ? {} : { justification: status }),
       });
     }
     sessions.push({ externalId, kind: clean(s.kind), date: s.date, sourceUrl, attendance });

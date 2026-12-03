@@ -16,6 +16,7 @@ const session: CamaraRawSession = {
     ["Airton Leal Vasconcelos", "Presente"],
     ["Marcia Becker", "Presente"],
     ["Paulinho da Farmácia", "Ausência justificada"],
+    ["Fábio Ávila", "Ausente"],
   ],
   ap: [
     {
@@ -95,6 +96,7 @@ describe("sessões da Câmara → importação", () => {
             present: false,
             justification: "Ausência justificada",
           },
+          { representative: "fabio-avila", present: false },
         ],
       },
     ]);
