@@ -292,6 +292,45 @@ describe("importação legislativa", () => {
     );
   });
 
+  it("aceita o representante pelo nome completo ou parlamentar escrito como slug", async () => {
+    const r = await runLegislativeImport(prisma, {
+      municipalityId,
+      data: parse(
+        fixture({
+          representatives: [],
+          projects: [],
+          sessions: [
+            {
+              externalId: "s-alias",
+              kind: "Ordinária",
+              date: "2026-05-05",
+              sourceUrl: SRC,
+              attendance: [{ representative: "pessoa-teste-dois", present: true }],
+            },
+          ],
+          votes: [
+            {
+              project: "pl-1-2026",
+              session: "s-alias",
+              representative: "pessoa-teste-dois",
+              choice: "YES",
+              votedAt: "2026-05-05",
+              sourceUrl: SRC,
+            },
+          ],
+        }),
+      ),
+      dryRun: false,
+      actorId: null,
+    });
+    expect(r.issues).toEqual([]);
+    const vote = await prisma.legislativeVote.findFirstOrThrow({
+      where: { session: { externalId: "s-alias", municipalityId } },
+      include: { representative: true },
+    });
+    expect(vote.representative.slug).toBe("teste-dois");
+  });
+
   it("leis e decretos: ligam ao projeto, entram em revisão e voltam à revisão se mudarem", async () => {
     const lawsFile = () =>
       fixture({

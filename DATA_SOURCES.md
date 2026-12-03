@@ -22,6 +22,20 @@ A sondagem com navegador no VPS (02/12/2026) mostrou que os dados de transparên
 `processo=`. Decisão: **não coletar do Atende.Net**. O site mostra o portal do órgão só como link, ao lado da fonte
 oficial do dado.
 
+## Câmara Municipal — site próprio (`cmgravatai.rs.gov.br`): leitura assistida, sem coletor
+
+Conferido em 03/12/2026 pelo navegador do mantenedor:
+
+- As páginas de sessão (`/sessoes`, `/sessao/...`) publicam presença, matérias apresentadas, matérias votadas
+  (autor, ementa, resultado) e, quando há registro, **o voto de cada vereador** ("como votou cada vereador").
+  Requerimentos da pauta costumam ser votados em bloco, com um registro só.
+- O site usa verificação anti-robô (Cloudflare Turnstile): acesso automatizado recebe "Verificação de
+  segurança". **Não há coletor e a verificação não é contornada.**
+- O robots.txt proíbe `/documento` e `/documentos` (páginas e listas de matérias). O portal só guarda o link.
+- Decisão: as sessões são lidas com uma pessoa no navegador, em volume e ritmo humanos, e convertidas com
+  `pnpm -s camara:sessoes` para o formato de importação manual (docs/IMPORTACAO.md). Para atualização contínua
+  o caminho é pedir à Câmara acesso autorizado ou os dados em arquivo.
+
 ## LicitaCon / TCE-RS (`tcers.licitacon.licitacoes`)
 
 - Catálogo: https://dados.tce.rs.gov.br (CKAN). Cada órgão tem o conjunto "Licitações <ÓRGÃO>" com um ZIP em

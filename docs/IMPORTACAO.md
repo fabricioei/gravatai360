@@ -169,6 +169,25 @@ só pode estar ligado a uma lei.
 As referências a representantes, projetos e sessões podem apontar para itens do mesmo arquivo ou já
 existentes no banco.
 
+As referências a representantes aceitam o `slug` ou o nome parlamentar ou completo escrito como slug
+(`"tio-airton"`, `"airton-leal-vasconcelos"`), desde que o nome sirva a uma só pessoa.
+
+## Arquivo das sessões da Câmara (projetos, presença e votos)
+
+O site da Câmara não é coletado automaticamente (ver DATA_SOURCES.md). As sessões lidas no navegador são
+convertidas com:
+
+```bash
+pnpm -s camara:sessoes sessoes-lidas.json --lido-em 2026-12-03 > camara-sessoes.json
+```
+
+O arquivo gerado traz sessões com presença, matérias com autor e resultado, e o voto de cada vereador, sempre
+com o endereço da sessão como fonte. Na simulação, "Representante não encontrado" indica um vereador (em geral
+suplente) que ainda não está cadastrado: inclua-o em `representatives` (nome completo, nome parlamentar e
+mandato com fonte) e simule de novo. Enquanto houver referência não encontrada, nada é gravado. Voto
+publicado como "não votou" entra como "Ausente" quando a presença da sessão registra a ausência, e como
+"Informação indisponível" nos demais casos.
+
 ## Arquivo do TSE (eleitos)
 
 O comando `pnpm tse:candidatos` converte o CSV de candidatos do Portal de Dados Abertos do TSE para este
