@@ -66,9 +66,11 @@ export function OfficialDataNote({ source, collectedAt }: { source: string; coll
 /** Estado vazio de dados coletados automaticamente (ainda não houve coleta). */
 export function AwaitingCollection({ what, source }: { what: string; source: string }) {
   return (
-    <Card>
-      <CardContent className="max-w-2xl space-y-3 p-6 sm:p-8">
-        <h2 className="section-title">Ainda não há {what} coletados</h2>
+    <Card className="border-0 bg-muted">
+      <CardContent className="max-w-2xl space-y-3 p-6 sm:p-10">
+        <h2 className="text-2xl font-semibold tracking-[-0.035em] sm:text-3xl">
+          Ainda não há {what} coletados
+        </h2>
         <p className="text-muted-foreground">
           Estes dados vêm do {source}, por coleta automática. A coleta é ligada depois de um teste
           com a fonte real. Até lá, preferimos deixar a página vazia a mostrar dados sem
@@ -98,11 +100,25 @@ export function Pager({
   if (pages <= 1) return null;
   return (
     <nav aria-label={`Páginas de ${noun}`} className="flex items-center gap-3 text-sm">
-      {page > 1 && <Link href={href(page - 1)}>← Anteriores</Link>}
+      {page > 1 && (
+        <Link
+          href={href(page - 1)}
+          className="inline-flex h-10 items-center rounded-full border border-border bg-surface px-4 font-medium transition-colors hover:bg-muted"
+        >
+          ← Anteriores
+        </Link>
+      )}
       <span className="text-muted-foreground">
         Página {page} de {pages}
       </span>
-      {page < pages && <Link href={href(page + 1)}>Próximos →</Link>}
+      {page < pages && (
+        <Link
+          href={href(page + 1)}
+          className="inline-flex h-10 items-center rounded-full border border-border bg-surface px-4 font-medium transition-colors hover:bg-muted"
+        >
+          Próximos →
+        </Link>
+      )}
     </nav>
   );
 }

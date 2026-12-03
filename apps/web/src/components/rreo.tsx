@@ -27,7 +27,7 @@ export function RreoPeriodForm({
 }) {
   const label = unit[0]!.toUpperCase() + unit.slice(1);
   return (
-    <form method="get" className="flex flex-wrap items-center gap-2">
+    <form method="get" className="panel inline-flex flex-wrap items-center gap-2 p-3 pl-5">
       <label htmlFor="periodo" className="text-sm">
         {label}
       </label>
@@ -35,7 +35,7 @@ export function RreoPeriodForm({
         id="periodo"
         name="periodo"
         defaultValue={`${current.exercicio}-${current.periodo}`}
-        className="h-11 rounded-lg border border-border bg-surface px-3 text-sm"
+        className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
       >
         {periods.map((p) => (
           <option key={`${p.exercicio}-${p.periodo}`} value={`${p.exercicio}-${p.periodo}`}>
@@ -45,7 +45,7 @@ export function RreoPeriodForm({
       </select>
       <button
         type="submit"
-        className="h-11 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+        className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
       >
         Ver
       </button>

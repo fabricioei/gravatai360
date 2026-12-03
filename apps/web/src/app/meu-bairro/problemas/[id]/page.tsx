@@ -79,7 +79,7 @@ export default async function ReportPage({
           </p>
         )}
         {r.status === "DUPLICATE" && r.duplicateOf && (
-          <p className="rounded-xl border border-border p-3 text-sm">
+          <p className="rounded-2xl border border-border bg-surface p-4 text-sm">
             Este problema já tinha sido registrado.{" "}
             <Link href={`/meu-bairro/problemas/${r.duplicateOf.id}`} className="underline">
               Veja e apoie o registro original

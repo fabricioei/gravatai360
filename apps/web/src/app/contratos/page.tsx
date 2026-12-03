@@ -43,7 +43,8 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
     const s = u.toString();
     return s ? `/contratos?${s}` : "/contratos";
   };
-  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+  const select =
+    "h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm";
 
   return (
     <>
@@ -52,12 +53,16 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
         title="Contratos"
         description="Quem foi contratado, para quê, por quanto e até quando, conforme publicado no PNCP e no LicitaCon do TCE-RS. Cada contrato leva à licitação de origem e ao fornecedor."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         {!data || (data.total === 0 && !hasFilters) ? (
           <AwaitingCollection what="contratos" source="PNCP e LicitaCon (TCE-RS)" />
         ) : (
           <>
-            <form method="get" className="flex flex-wrap items-center gap-2" role="search">
+            <form
+              method="get"
+              className="panel flex flex-wrap items-center gap-2 p-3"
+              role="search"
+            >
               <label htmlFor="q" className="sr-only">
                 Buscar contrato
               </label>
@@ -66,7 +71,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
                 name="q"
                 defaultValue={q}
                 placeholder="Objeto, número, órgão ou fornecedor"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-sm"
+                className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-sm"
               />
               <label htmlFor="ano" className="sr-only">
                 Ano de assinatura
@@ -91,7 +96,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
               </label>
               <button
                 type="submit"
-                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
               >
                 Filtrar
               </button>

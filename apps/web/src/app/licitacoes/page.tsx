@@ -57,7 +57,8 @@ export default async function ProcurementsPage({
     const s = u.toString();
     return s ? `/licitacoes?${s}` : "/licitacoes";
   };
-  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+  const select =
+    "h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm";
 
   return (
     <>
@@ -66,13 +67,13 @@ export default async function ProcurementsPage({
         title="Licitações"
         description="Compras e contratações da Prefeitura e de outros órgãos sediados em Gravataí, como publicadas no PNCP e no LicitaCon (TCE-RS): o que foi comprado, por qual modalidade, valores estimado e homologado e o link para o processo."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         <PriceAlertBanner count={priceAlerts} />
         {!data || (data.total === 0 && !hasFilters) ? (
           <AwaitingCollection what="licitações" source="PNCP e LicitaCon (TCE-RS)" />
         ) : (
           <>
-            <form method="get" className="flex flex-wrap gap-2" role="search">
+            <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
               <label htmlFor="q" className="sr-only">
                 Buscar licitação
               </label>
@@ -81,7 +82,7 @@ export default async function ProcurementsPage({
                 name="q"
                 defaultValue={q}
                 placeholder="Objeto, processo ou órgão"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-sm"
+                className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-sm"
               />
               <label htmlFor="modalidade" className="sr-only">
                 Modalidade
@@ -112,7 +113,7 @@ export default async function ProcurementsPage({
               {since && <input type="hidden" name="desde" value={since} />}
               <button
                 type="submit"
-                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
               >
                 Filtrar
               </button>

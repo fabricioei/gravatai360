@@ -21,6 +21,7 @@ import {
   bioSourceLabel,
   projectTitle,
 } from "@/components/legislative";
+import { SectionHead } from "@/components/section-head";
 import { AttendanceSection } from "@/components/attendance";
 import { ElectionFacts } from "@/components/election";
 import { VOTE_COLOR } from "@/components/bill/scoreboard";
@@ -511,30 +512,6 @@ const VOTE_PLURAL: Record<VoteChoice, string> = {
 };
 
 /** Título de seção do perfil: selo, título grande e uma linha de apoio. */
-function SectionHead({
-  id,
-  label,
-  title,
-  description,
-}: {
-  id: string;
-  label: string;
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div data-reveal>
-      <p className="pill">{label}</p>
-      <h2 id={id} className="display-2 mt-4">
-        {title}
-      </h2>
-      {description && (
-        <p className="mt-3 max-w-xl text-pretty text-lg text-muted-foreground">{description}</p>
-      )}
-    </div>
-  );
-}
-
 /** Anel de presença: o traço cobre a fração de sessões com presença registrada. */
 function PresenceRing({ rate }: { rate: number | null }) {
   const r = 34;

@@ -46,7 +46,7 @@ export default async function DividasPage({
         title="Dívida municipal"
         description="Quanto a Prefeitura deve, descontado o dinheiro em caixa, e quanto isso representa da receita. Os números são os do Relatório de Gestão Fiscal (RGF) entregue ao Tesouro Nacional, sem cálculos nossos."
       />
-      <div className="container-page space-y-8 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {!doc || !s ? (
           <AwaitingCollection what="relatórios de dívida" source="SICONFI, do Tesouro Nacional" />
         ) : (

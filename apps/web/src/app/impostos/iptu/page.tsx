@@ -23,7 +23,7 @@ export default async function IptuPage() {
         title="IPTU"
         description="Como o IPTU de Gravataí é calculado: valor venal do imóvel, alíquotas por uso e descontos, com a lei de origem."
       />
-      <div className="container-page space-y-8 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {!published ? (
           <p className="text-muted-foreground">
             As regras do IPTU ainda não foram publicadas aqui. Elas entram depois de conferidas na

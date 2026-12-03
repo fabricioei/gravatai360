@@ -30,7 +30,7 @@ export default async function DespesasPage({
         title="Gastos públicos"
         description="Em que áreas a Prefeitura gasta, segundo o relatório bimestral (RREO, Anexo 02) entregue ao Tesouro Nacional. As áreas seguem a classificação por função de governo usada em todo o país."
       />
-      <div className="container-page space-y-8 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {!doc || !data || data.functions.length === 0 ? (
           <AwaitingCollection what="relatórios de despesa" source="SICONFI, do Tesouro Nacional" />
         ) : (

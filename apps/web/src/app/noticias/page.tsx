@@ -54,7 +54,7 @@ export default async function UpdatesPage({
         </nav>
 
         {items.length === 0 ? (
-          <div className="space-y-2 rounded-xl border border-border bg-surface p-6">
+          <div className="space-y-2 rounded-[1.75rem] bg-muted p-6 sm:p-8">
             <h2 className="text-lg font-semibold">Nenhuma atualização publicada ainda</h2>
             <p className="text-muted-foreground">
               Esta central mostra apenas atos oficiais já coletados e conferidos (leis, decretos,

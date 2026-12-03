@@ -139,7 +139,9 @@ export function AwaitingData({ what, source }: { what: string; source: string })
       <CardContent className="max-w-2xl space-y-3 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <FileSearch className="size-5 text-muted-foreground" aria-hidden="true" />
-          <h2 className="section-title">Ainda não há {what} publicados</h2>
+          <h2 className="text-2xl font-semibold tracking-[-0.035em]">
+            Ainda não há {what} publicados
+          </h2>
         </div>
         <p className="text-muted-foreground">
           Só exibimos informações conferidas na fonte oficial ({source}) e revisadas pela equipe.

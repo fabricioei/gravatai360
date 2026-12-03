@@ -37,7 +37,7 @@ export default async function ReceitasPage({
         title="Receitas"
         description="Quanto a Prefeitura previu arrecadar no ano e quanto já arrecadou, por categoria. Os números são os do relatório bimestral (RREO) entregue ao Tesouro Nacional, sem somas nem reclassificações nossas."
       />
-      <div className="container-page space-y-8 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {!doc || !data || data.lines.length === 0 ? (
           <AwaitingCollection what="relatórios de receita" source="SICONFI, do Tesouro Nacional" />
         ) : (

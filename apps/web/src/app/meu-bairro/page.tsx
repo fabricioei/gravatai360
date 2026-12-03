@@ -43,7 +43,8 @@ export default async function NeighborhoodPage({
     const s = u.toString();
     return s ? `/meu-bairro?${s}` : "/meu-bairro";
   };
-  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+  const select =
+    "h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm";
   return (
     <>
       <PageHeader
@@ -58,13 +59,13 @@ export default async function NeighborhoodPage({
           Registrar um problema
         </Link>
       </PageHeader>
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         <p className="text-sm text-muted-foreground">
           Registrar aqui não abre protocolo na Prefeitura. A equipe do Gravataí360 encaminha aos
           canais oficiais e mostra o andamento. Em emergência, ligue para a Defesa Civil (199) ou os
           Bombeiros (193).
         </p>
-        <form method="get" className="flex flex-wrap gap-2">
+        <form method="get" className="panel flex flex-wrap gap-2 p-3">
           <label htmlFor="tipo" className="sr-only">
             Tipo de problema
           </label>
@@ -85,7 +86,7 @@ export default async function NeighborhoodPage({
           </select>
           <button
             type="submit"
-            className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+            className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
           >
             Filtrar
           </button>

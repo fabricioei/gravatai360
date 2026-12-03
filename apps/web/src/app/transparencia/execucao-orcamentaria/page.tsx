@@ -37,12 +37,12 @@ export default async function RreoPage({
         title="Execução orçamentária"
         description="O Relatório Resumido da Execução Orçamentária (RREO) que a Prefeitura entrega a cada dois meses ao Tesouro Nacional. Mostramos as linhas exatamente como publicadas, sem somar nem reclassificar."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         {!doc || !table || !current ? (
           <AwaitingCollection what="relatórios" source="SICONFI, do Tesouro Nacional" />
         ) : (
           <>
-            <form method="get" className="flex flex-wrap items-center gap-2">
+            <form method="get" className="panel inline-flex flex-wrap items-center gap-2 p-3 pl-5">
               <label htmlFor="anexo" className="text-sm">
                 Anexo
               </label>
@@ -50,7 +50,7 @@ export default async function RreoPage({
                 id="anexo"
                 name="anexo"
                 defaultValue={anexoCode}
-                className="h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+                className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
               >
                 <option value="01">01: balanço orçamentário</option>
                 <option value="02">02: despesas por função</option>
@@ -62,7 +62,7 @@ export default async function RreoPage({
                 id="periodo"
                 name="periodo"
                 defaultValue={`${current.exercicio}-${current.periodo}`}
-                className="h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+                className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
               >
                 {periods.map((p) => (
                   <option key={`${p.exercicio}-${p.periodo}`} value={`${p.exercicio}-${p.periodo}`}>
@@ -72,7 +72,7 @@ export default async function RreoPage({
               </select>
               <button
                 type="submit"
-                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
               >
                 Ver
               </button>
