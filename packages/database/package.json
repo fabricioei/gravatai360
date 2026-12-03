@@ -8,7 +8,9 @@
     "./client": "./src/client.ts",
     "./pncp-projection": "./src/pncp-projection.ts",
     "./licitacon-projection": "./src/licitacon-projection.ts",
-    "./search": "./src/search.ts"
+    "./search": "./src/search.ts",
+    "./semantic": "./src/semantic.ts",
+    "./plain-summary": "./src/plain-summary.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

@@ -36,20 +36,12 @@ export function normalizeQuery(q: string) {
 }
 
 /**
- * @param hideDemo em produção, dados DEMO nunca aparecem.
+ * Consultas por tipo, já com as regras de visibilidade. $2 = município.
+ * Cada bloco devolve (kind, id, title, snippet, url, date, doc). Usadas também pela busca por significado.
  */
-export async function siteSearch(
-  prisma: PrismaClient,
-  municipalityId: string,
-  rawQuery: string,
-  opts: { limit?: number; kinds?: SearchKind[]; hideDemo?: boolean } = {},
-): Promise<SearchHit[]> {
-  const q = normalizeQuery(rawQuery);
-  if (q.length < 2) return [];
-  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
-  const demo = opts.hideDemo ? `AND t.origin <> 'DEMO'` : "";
-  // $1 = consulta, $2 = município. Cada bloco devolve (kind, id, title, snippet, url, date, doc).
-  const blocks: Record<SearchKind, string> = {
+export function searchBlocks(hideDemo = false): Record<SearchKind, string> {
+  const demo = hideDemo ? `AND t.origin <> 'DEMO'` : "";
+  return {
     representative: `SELECT 'representative' AS kind, t.id, t."ballotName" AS title, t."fullName" AS snippet,
         '/representantes/' || t.slug AS url, NULL::timestamptz AS date,
         t."ballotName" || ' ' || t."fullName" AS doc
@@ -90,12 +82,34 @@ export async function siteSearch(
     document: `SELECT 'document', c.id, d.title, c.text, d.url, d."publishedAt", d.title || ' ' || c.text
       FROM document_chunks c JOIN source_documents d ON d.id = c."documentId"
       WHERE (d."municipalityId" = $2 OR d."municipalityId" IS NULL) AND d.status IN ${VISIBLE}
-        AND c.version = d."currentVersion" ${opts.hideDemo ? `AND d.origin <> 'DEMO'` : ""}`,
+        AND c.version = d."currentVersion" ${hideDemo ? `AND d.origin <> 'DEMO'` : ""}`,
   };
-  const kinds = (opts.kinds?.length ? opts.kinds : (Object.keys(blocks) as SearchKind[])).filter(
-    (k) => k in blocks,
-  );
-  const union = kinds.map((k) => blocks[k]).join("\nUNION ALL\n");
+}
+
+/** União dos blocos com nomes de coluna fixos (o primeiro bloco nem sempre nomeia as colunas). */
+export function unionBlocks(kinds: SearchKind[], hideDemo = false) {
+  const blocks = searchBlocks(hideDemo);
+  return kinds
+    .filter((k) => k in blocks)
+    .map((k) => `SELECT * FROM (${blocks[k]}) AS b_${k}(kind, id, title, snippet, url, date, doc)`)
+    .join("\nUNION ALL\n");
+}
+
+/**
+ * @param hideDemo em produção, dados DEMO nunca aparecem.
+ */
+export async function siteSearch(
+  prisma: PrismaClient,
+  municipalityId: string,
+  rawQuery: string,
+  opts: { limit?: number; kinds?: SearchKind[]; hideDemo?: boolean } = {},
+): Promise<SearchHit[]> {
+  const q = normalizeQuery(rawQuery);
+  if (q.length < 2) return [];
+  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
+  const kinds = opts.kinds?.length ? opts.kinds : (Object.keys(SEARCH_KINDS) as SearchKind[]);
+  const union = unionBlocks(kinds, opts.hideDemo);
+  if (!union) return [];
   const sql = `
     WITH q AS (
       SELECT websearch_to_tsquery('portuguese', unaccent($1::text)) AS tsq,

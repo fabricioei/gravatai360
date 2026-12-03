@@ -5,6 +5,7 @@ import { logger } from "./logger";
 import { AGENT_QUEUES, DLQ, createConnection, createQueues } from "./queues";
 import { processCollect, type CollectJobData } from "./processors/collect";
 import { runInfraCheck } from "./processors/infra";
+import { runSemanticIndex, semanticIndexConfig } from "./processors/semantic";
 import { syncSchedulers } from "./scheduler";
 import { startHealthServer, type HealthState } from "./health";
 
@@ -24,6 +25,7 @@ async function main() {
         async (job: Job) => {
           if (job.name === "collect") return processCollect(job as Job<CollectJobData>);
           if (job.name === "infra-check") return runInfraCheck(connection, queues);
+          if (job.name === "semantic-index") return runSemanticIndex();
           throw new Error(`Tipo de tarefa desconhecido: ${job.name}`);
         },
         {
@@ -64,6 +66,19 @@ async function main() {
     .get("infraestrutura")!
     .upsertJobScheduler("infra-check", { every: config.infraHeartbeatMs }, { name: "infra-check" });
   state.lastInfra = await runInfraCheck(connection, queues);
+
+  // Índice da busca por significado: de hora em hora, só com OPENAI_API_KEY.
+  if (semanticIndexConfig()) {
+    await queues
+      .get("editorial")!
+      .upsertJobScheduler(
+        "semantic-index",
+        { every: Number(process.env.SEMANTIC_INDEX_EVERY_MS) || 3_600_000 },
+        { name: "semantic-index" },
+      );
+  } else {
+    await queues.get("editorial")!.removeJobScheduler("semantic-index");
+  }
 
   const sync = async () => {
     try {

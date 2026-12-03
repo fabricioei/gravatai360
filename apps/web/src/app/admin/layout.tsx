@@ -19,6 +19,8 @@ const ITEMS: AdminNavItem[] = [
   { href: "/admin/representantes", label: "Representantes", ready: true },
   { href: "/admin/projetos", label: "Projetos", ready: true },
   { href: "/admin/importacao", label: "Importação manual", ready: true },
+  { href: "/admin/resumos", label: "Resumos simples", ready: true },
+  { href: "/admin/ia", label: "Uso da IA", ready: true },
   { href: "/admin/impostos", label: "Regras de impostos", ready: true },
   { href: "/admin/documentos", label: "Documentos", ready: false },
   { href: "/admin/moderacao", label: "Moderação", ready: true },

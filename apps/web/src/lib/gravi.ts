@@ -9,9 +9,10 @@ import {
   type GraviResult,
 } from "@g360/ai";
 import { prisma } from "@g360/database";
-import { siteSearch, type SearchKind } from "@g360/database/search";
+import type { SearchKind } from "@g360/database/search";
 import { MODALITY_LABEL } from "@g360/shared";
 import { getMunicipality } from "./data";
+import { searchSite } from "./search";
 
 /**
  * Quem escreve as respostas do Gravi:
@@ -54,10 +55,9 @@ const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 
 export function graviDeps(municipalityId: string, titles: Map<string, string>): GraviDeps {
   return {
     async search(query, kinds) {
-      const hits = await siteSearch(prisma, municipalityId, query, {
+      const hits = await searchSite(municipalityId, query, {
         limit: 12,
         kinds: kinds as SearchKind[] | undefined,
-        hideDemo: HIDE_DEMO,
       });
       return hits.map((h) => {
         titles.set(h.url, h.title);
@@ -172,6 +172,7 @@ export async function runGravi(userId: string, question: string): Promise<GraviO
               {
                 apiKey: process.env.OPENAI_API_KEY!,
                 model: process.env.OPENAI_MODEL || undefined,
+                baseURL: process.env.OPENAI_BASE_URL || undefined,
                 timeoutMs: 60_000,
               },
               question,

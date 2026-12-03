@@ -3,12 +3,12 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { Badge } from "@g360/ui";
 import { formatDate } from "@g360/shared";
-import { prisma } from "@g360/database";
-import { SEARCH_KINDS, siteSearch } from "@g360/database/search";
+import { SEARCH_KINDS } from "@g360/database/search";
 import { PageHeader } from "@/components/page-header";
 import { SmartSearch } from "@/components/smart-search";
 import { getMunicipality } from "@/lib/data";
 import { graviEnabled } from "@/lib/gravi";
+import { searchSite } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Busca" };
 export const dynamic = "force-dynamic";
@@ -21,12 +21,7 @@ export default async function SearchPage({
   const { q } = await searchParams;
   const query = (q ?? "").trim().slice(0, 200);
   const m = query.length >= 2 ? await getMunicipality().catch(() => null) : null;
-  const hits = m
-    ? await siteSearch(prisma, m.id, query, {
-        limit: 40,
-        hideDemo: process.env.NODE_ENV === "production",
-      }).catch(() => [])
-    : [];
+  const hits = m ? await searchSite(m.id, query, { limit: 40 }).catch(() => []) : [];
   return (
     <>
       <PageHeader eyebrow="Busca" title="O que você quer saber sobre Gravataí?">
