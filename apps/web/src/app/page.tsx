@@ -10,6 +10,10 @@ import { FeedFilters } from "@/components/feed-filters";
 import { getFeed, getHomeIndicators } from "@/lib/data";
 import { HOME_INDICATORS, SHORTCUTS } from "@/lib/site";
 
+// Só a página inicial declara canonical "/" (filtros da linha do tempo não viram páginas separadas).
+// No layout, isso fazia todas as páginas apontarem para a inicial.
+export const metadata = { alternates: { canonical: "/" } };
+
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

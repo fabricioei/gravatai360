@@ -7,7 +7,7 @@
 - [ ] DNS de `gravatai360.com.br` e `www` apontando para o VPS
 - [ ] `.env.production` preenchido com segredos fortes, `chmod 600`
 - [ ] `docker compose up` sem erros; `migrate` concluído; certificado HTTPS emitido
-- [ ] Rotação de logs do Docker configurada
+- [x] Rotação de logs do Docker configurada (no `docker-compose.prod.yml`)
 - [ ] Backups copiados para fora do VPS; restauração testada
 
 ## Aplicação
@@ -17,8 +17,9 @@
 - [ ] Todas as informações públicas exibidas têm fonte e data
 - [ ] Pelo menos uma integração legislativa e uma financeira validadas (critério do MVP)
 - [ ] SMTP configurado e verificação de e-mail obrigatória
-- [ ] CSP com nonce; teste de intrusão básico
+- [x] CSP com nonce (código, `apps/web/src/proxy.ts`)
+- [ ] Teste de intrusão básico
 - [ ] Privacidade, termos e diretrizes revisados juridicamente; contatos publicados em `/sobre`
 - [ ] Fotografia licenciada de Gravataí com crédito
-- [ ] Lighthouse mobile ≥ 90 em desempenho e acessibilidade
+- [ ] Lighthouse mobile ≥ 90 em desempenho e acessibilidade (local: 91–98 e 100; repetir no VPS)
 - [ ] Monitoramento externo de `/api/health` com alerta
