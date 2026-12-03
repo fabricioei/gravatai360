@@ -6,6 +6,7 @@ import { parseLegislativeImport, type ImportIssue } from "@g360/shared";
 import { recordAudit } from "@/lib/audit";
 import { authorizeAction, clientIp } from "@/lib/admin-auth";
 import { getMunicipality } from "@/lib/data";
+import { parseUploadedJson } from "@/lib/json-upload";
 
 const statusSchema = z.object({
   id: z.string().min(1).max(64),
@@ -173,7 +174,7 @@ export async function importLegislative(_prev: ImportState, fd: FormData): Promi
     };
   let raw: unknown;
   try {
-    raw = JSON.parse(payload);
+    raw = parseUploadedJson(payload);
   } catch {
     return { kind: "invalid", issues: [{ path: "", message: "O arquivo não é um JSON válido." }] };
   }

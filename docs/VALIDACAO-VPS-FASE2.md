@@ -21,7 +21,7 @@ docker compose -f docker-compose.prod.yml logs --tail 50 migrate   # deve termin
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production \
-  run --rm --no-deps -T worker pnpm probe > relatorio-fontes.md
+  run --rm --no-deps -T worker pnpm -s probe > relatorio-fontes.md
 ```
 
 Leva cerca de 15 minutos. O Atende.Net pede 10 segundos entre páginas (Crawl-delay do robots.txt) e a
@@ -84,7 +84,7 @@ cd -
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   run --rm --no-deps -T -v ~/tse:/dados:ro worker \
-  pnpm tse:candidatos /dados/consulta_cand_2024_RS.csv \
+  pnpm -s tse:candidatos /dados/consulta_cand_2024_RS.csv \
   --fonte "<ENDEREÇO DA PÁGINA DO CONJUNTO NO PORTAL DO TSE>" > eleitos-2024.json
 ```
 
@@ -107,7 +107,7 @@ um exige o endereço da página do conjunto de onde foi baixado, que vira o link
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   run --rm --no-deps -T -v ~/tse:/dados:ro worker \
-  pnpm tse:candidatos /dados/consulta_cand_2024_RS.csv \
+  pnpm -s tse:candidatos /dados/consulta_cand_2024_RS.csv \
   --fonte "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" \
   --votos /dados/votacao_candidato_munzona_2024_RS.csv --fonte-votos "<PÁGINA DO CONJUNTO RESULTADOS 2024>" \
   --bens /dados/bem_candidato_2024_RS.csv --fonte-bens "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" \
@@ -135,7 +135,7 @@ Rode **depois do passo 4** (a importação grava o número do candidato no TSE e
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production \
   run --rm --no-deps -T -v ~/tse:/dados:ro worker \
-  pnpm tse:fotos /dados/fotos --fonte "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" --simular
+  pnpm -s tse:fotos /dados/fotos --fonte "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" --simular
 ```
 
 3. Rode de novo sem `--simular` para gravar.

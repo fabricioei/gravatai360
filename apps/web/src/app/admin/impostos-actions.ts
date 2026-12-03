@@ -6,6 +6,7 @@ import { parseIptuRule } from "@g360/shared";
 import { recordAudit } from "@/lib/audit";
 import { authorizeAction, clientIp } from "@/lib/admin-auth";
 import { getMunicipality } from "@/lib/data";
+import { parseUploadedJson } from "@/lib/json-upload";
 
 export interface TaxRuleImportState {
   ok: boolean;
@@ -23,7 +24,7 @@ export async function importTaxRule(
   if (payload.length > 1_000_000) return { ok: false, message: "Arquivo maior que 1 MB." };
   let json: unknown;
   try {
-    json = JSON.parse(payload);
+    json = parseUploadedJson(payload);
   } catch {
     return { ok: false, message: "O conteúdo não é um JSON válido." };
   }

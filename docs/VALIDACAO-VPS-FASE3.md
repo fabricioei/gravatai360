@@ -18,10 +18,10 @@ docker compose -f docker-compose.prod.yml logs --tail 20 migrate   # termina com
 
 ```bash
 C="docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps -T worker"
-$C pnpm coletar pncp.contratacoes > simulacao-pncp.json
-$C pnpm coletar siconfi.rreo > simulacao-siconfi.json
-$C pnpm coletar siconfi.rgf > simulacao-rgf.json
-$C pnpm coletar siconfi.dca > simulacao-dca.json
+$C pnpm -s coletar pncp.contratacoes > simulacao-pncp.json
+$C pnpm -s coletar siconfi.rreo > simulacao-siconfi.json
+$C pnpm -s coletar siconfi.rgf > simulacao-rgf.json
+$C pnpm -s coletar siconfi.dca > simulacao-dca.json
 ```
 
 - O PNCP exige uma consulta por modalidade (13) e por janela de 30 dias, a partir de 01/01/2025, com 1 segundo
@@ -62,11 +62,11 @@ leve, mas aumenta o número de consultas) e `maxRunMinutes` (padrão 60).
 ## 3. Gravar a primeira carga
 
 ```bash
-$C pnpm coletar pncp.contratacoes --gravar
-$C pnpm coletar pncp.contratos --gravar
-$C pnpm coletar siconfi.rreo --gravar
-$C pnpm coletar siconfi.rgf --gravar
-$C pnpm coletar siconfi.dca --gravar
+$C pnpm -s coletar pncp.contratacoes --gravar
+$C pnpm -s coletar pncp.contratos --gravar
+$C pnpm -s coletar siconfi.rreo --gravar
+$C pnpm -s coletar siconfi.rgf --gravar
+$C pnpm -s coletar siconfi.dca --gravar
 ```
 
 O que acontece:
@@ -125,8 +125,8 @@ que roda o seed e cria a tarefa `tcers.licitacon.licitacoes` desligada):
 
 ```bash
 C="docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps -T worker"
-$C pnpm coletar tcers.licitacon.licitacoes > simulacao-licitacon.json     # só consulta, não grava
-$C pnpm coletar tcers.licitacon.licitacoes --gravar
+$C pnpm -s coletar tcers.licitacon.licitacoes > simulacao-licitacon.json     # só consulta, não grava
+$C pnpm -s coletar tcers.licitacon.licitacoes --gravar
 ```
 
 - A simulação mostra quantas licitações vieram e as 5 primeiras, com o órgão no título.
@@ -141,8 +141,8 @@ $C pnpm coletar tcers.licitacon.licitacoes --gravar
 Depois das licitações (para os contratos já saírem ligados a elas):
 
 ```bash
-$C pnpm coletar tcers.licitacon.contratos > simulacao-licitacon-contratos.json
-$C pnpm coletar tcers.licitacon.contratos --gravar
+$C pnpm -s coletar tcers.licitacon.contratos > simulacao-licitacon-contratos.json
+$C pnpm -s coletar tcers.licitacon.contratos --gravar
 ```
 
 Traz contratos, contratado (só nome e CNPJ; CPF mascarado) e aditivos. Endereço, telefone e e-mail das pessoas
