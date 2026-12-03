@@ -1,8 +1,10 @@
 // Servidores FALSOS para os testes E2E do Gravi (nenhuma chamada real, nenhum custo):
 //  - /gravi imita o webhook do OpenBot (formato g360.gravi/v1);
-//  - /v1/messages imita a API de mensagens da Anthropic.
+//  - /v1/messages imita a API de mensagens da Anthropic;
+//  - /v1/chat/completions e /v1/embeddings imitam a OpenAI (rascunho de resumo e busca por significado).
 // Roteiro fixo: 1) busca no site; 2) responde citando o primeiro resultado. Se a pergunta tiver
 // "inventar", responde com um valor que não veio dos dados, para provar que o verificador barra.
+import { createHash } from "node:crypto";
 import http from "node:http";
 
 const PORT = Number(process.env.MOCK_ANTHROPIC_PORT ?? 3199);
@@ -48,6 +50,50 @@ function openbot(req, res, r) {
   );
 }
 
+// Resumo falso montado só com linhas do texto oficial (o verificador aceita).
+function openaiChat(req, res, r) {
+  res.setHeader("content-type", "application/json");
+  if (req.headers.authorization !== "Bearer e2e-openai") {
+    res.statusCode = 401;
+    return res.end("{}");
+  }
+  const input = JSON.parse(r.messages.at(-1).content);
+  const line = (k) => new RegExp(`^${k}: (.+)$`, "m").exec(input.texto_oficial)?.[1];
+  const resumo = `${input.tipo} para ${(line("Objeto") ?? input.titulo).toLowerCase()}${
+    line("Valor") ? `, no valor de ${line("Valor")}` : ""
+  }.`;
+  res.end(
+    JSON.stringify({
+      model: "mock-openai",
+      choices: [{ message: { content: JSON.stringify({ resumo }) } }],
+      usage: { prompt_tokens: 120, completion_tokens: 30 },
+    }),
+  );
+}
+
+// Embedding falso: cada palavra liga uma posição do vetor de 1024 dimensões.
+function openaiEmbeddings(req, res, r) {
+  res.setHeader("content-type", "application/json");
+  const vec = (t) => {
+    const v = new Array(1024).fill(0);
+    const words =
+      t
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .match(/[a-z]{4,}/g) ?? [];
+    for (const w of words) v[createHash("md5").update(w).digest().readUInt16BE(0) % 1024] = 1;
+    const n = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1;
+    return v.map((x) => x / n);
+  };
+  res.end(
+    JSON.stringify({
+      data: r.input.map((t, index) => ({ index, embedding: vec(t) })),
+      usage: { total_tokens: r.input.length * 5 },
+    }),
+  );
+}
+
 http
   .createServer((req, res) => {
     if (req.method === "GET") return res.end("ok");
@@ -56,6 +102,8 @@ http
     req.on("end", () => {
       const r = JSON.parse(body);
       if (req.url === "/gravi") return openbot(req, res, r);
+      if (req.url === "/v1/chat/completions") return openaiChat(req, res, r);
+      if (req.url === "/v1/embeddings") return openaiEmbeddings(req, res, r);
       const question = textOf(r.messages[0].content);
       const results = r.messages
         .filter((m) => m.role === "user" && Array.isArray(m.content))

@@ -1,4 +1,4 @@
-# Status — 02/12/2026 (Fase 5: participação)
+# Status — 03/12/2026 (Fase 6: IA concluída no código)
 
 ## Fontes de licitações (02/12/2026)
 
@@ -9,6 +9,22 @@
   coleta real é no VPS (docs/VALIDACAO-VPS-FASE3.md).
 - Contratos do LicitaCon: coletor `tcers.licitacon.contratos` com as colunas reais conferidas no VPS
   (contrato, contratado e aditivos), sem duplicar o PNCP. A página do contrato mostra os aditivos.
+
+## Fase 6 — parte final (03/12/2026)
+
+- **Busca por significado**: embeddings da OpenAI (`text-embedding-3-small`, 1024 dimensões, pgvector com
+  HNSW) misturados à busca textual. Só dados oficiais públicos são indexados. Sem chave, ou se a API falhar,
+  fica só a busca textual. O Gravi usa a mesma busca. Worker indexa de hora em hora; comando `pnpm indexar`.
+- **Resumos em linguagem simples** com revisão humana em `/admin/resumos`: a IA rascunha a partir do texto
+  oficial, o verificador barra número que não está na fonte, uma pessoa publica. Aparecem nas páginas de
+  projeto de lei, licitação e contrato e saem do ar sozinhos se a fonte mudar.
+- **Painel de uso da IA** em `/admin/ia`: chamadas por situação, tokens e tempo médio (24 h, 7 e 30 dias),
+  cobertura do índice e fila de resumos. As perguntas das pessoas não aparecem.
+- Detalhes e comandos do VPS: [docs/IA-BUSCA-RESUMOS.md](docs/IA-BUSCA-RESUMOS.md).
+- **Testado:** unitários com API falsa (embeddings, rascunho, verificador), banco real de teste (indexação,
+  reindexação quando o texto muda, visibilidade, município, corte de distância, resumo que sai do ar quando
+  a fonte muda) e E2E do fluxo completo no painel com uma OpenAI falsa.
+- **Não testado:** API real da OpenAI e a calibragem de `SEMANTIC_MAX_DISTANCE` com os dados reais.
 
 ## Fase 6 — concluído no código
 
@@ -38,9 +54,7 @@
 ## Fase 6 — ainda não feito / depende de configuração
 
 - URL do webhook do OpenBot e token no `.env` do VPS.
-- Busca semântica com embeddings (pgvector) e resumos em linguagem simples com revisão humana:
-  não implementados nesta etapa.
-- Painel de uso da IA no admin: hoje a consulta é direto em `ai_queries`.
+- Busca semântica, resumos e painel de uso: feitos na parte final (acima).
 
 ## Fase 5 — concluído no código
 

@@ -69,6 +69,11 @@ export default defineConfig({
         OPENBOT_GRAVI_URL: "http://localhost:3199/gravi",
         OPENBOT_GRAVI_TOKEN: "e2e-token",
         GRAVI_USER_DAILY_LIMIT: "4",
+        // OpenAI falsa (mesmo servidor): rascunhos de resumo e busca por significado.
+        // O Gravi continua no OpenBot falso.
+        GRAVI_PROVIDER: "openbot",
+        OPENAI_API_KEY: "e2e-openai",
+        OPENAI_BASE_URL: "http://localhost:3199/v1",
       },
     },
   ],

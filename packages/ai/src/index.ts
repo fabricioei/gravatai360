@@ -25,3 +25,17 @@ export {
   OpenAIHttpError,
   type OpenAIConfig,
 } from "./openai";
+export {
+  openAIEmbedder,
+  OPENAI_EMBEDDING_MODEL,
+  EMBEDDING_DIMENSIONS,
+  type EmbeddingConfig,
+} from "./embeddings";
+export {
+  draftPlainSummaryOpenAI,
+  verifySummary,
+  PLAIN_SUMMARY_PROMPT,
+  SUMMARY_MAX_CHARS,
+  type SummaryDraft,
+  type SummaryInput,
+} from "./summary";

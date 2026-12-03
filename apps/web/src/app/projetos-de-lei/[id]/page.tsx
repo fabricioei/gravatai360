@@ -5,6 +5,7 @@ import { FileText } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@g360/ui";
 import { VOTE_CHOICE, formatDate, formatDay, type VoteChoice } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
+import { PlainSummary } from "@/components/plain-summary";
 import {
   FollowButton,
   SourceLink,
@@ -61,6 +62,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </div>
       </PageHeader>
 
+      <PlainSummary kind="bill" id={p.id} className="container-page max-w-3xl pt-8" />
       <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-labelledby="votacoes" className="space-y-4">
           <h2 id="votacoes" className="text-xl font-semibold">

@@ -12,9 +12,11 @@
     "test": "vitest run",
     "probe": "tsx src/cli/probe.ts",
     "tse:candidatos": "tsx src/cli/tse-candidatos.ts",
-    "coletar": "tsx src/cli/coletar.ts"
+    "coletar": "tsx src/cli/coletar.ts",
+    "indexar": "tsx src/cli/indexar.ts"
   },
   "dependencies": {
+    "@g360/ai": "workspace:*",
     "@g360/collectors": "workspace:*",
     "@g360/database": "workspace:*",
     "@g360/shared": "workspace:*",

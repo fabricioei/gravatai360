@@ -330,6 +330,7 @@ model User {
   questions        CitizenQuestion[]
   ideas            CitizenIdea[]
   ideaSupports     IdeaSupport[]
+  summariesReviewed PlainSummary[]
   reports          CitizenReport[]
   reportSupports   ReportSupport[]
   questionSupports QuestionSupport[]
@@ -1519,4 +1520,46 @@ model AiQuery {
   @@index([createdAt])
   @@index([userId, createdAt])
   @@map("ai_queries")
+}
+
+/// Índice da busca por significado (embeddings). Só dados oficiais públicos entram aqui; conteúdo de cidadãos
+/// (ideias, perguntas, problemas) nunca é enviado ao serviço de embeddings. A visibilidade é conferida de
+/// novo na consulta, então um registro despublicado some da busca mesmo antes de o índice ser limpo.
+model SearchEmbedding {
+  id             String   @id @default(cuid())
+  municipalityId String?
+  kind           String // bill | law | procurement | contract | document
+  entityId       String
+  model          String
+  contentHash    String // md5 do texto indexado: mudou o texto, indexa de novo
+  embedding      Unsupported("vector(1024)")
+  updatedAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([kind, entityId, model])
+  @@map("search_embeddings")
+}
+
+/// Resumo em linguagem simples. A IA só escreve um rascunho; nada aparece no site sem revisão humana.
+/// Se o texto oficial mudar (sourceHash diferente), o resumo deixa de aparecer até ser revisto.
+model PlainSummary {
+  id             String          @id @default(cuid())
+  municipalityId String
+  kind           String // bill | procurement | contract
+  entityId       String
+  text           String
+  sourceText     String // texto oficial usado para o rascunho e para a conferência dos números
+  sourceHash     String
+  model          String?
+  problems       String[]
+  status         EditorialStatus @default(AWAITING_REVIEW)
+  generatedAt    DateTime        @default(now()) @db.Timestamptz(6)
+  reviewedById   String?
+  reviewedAt     DateTime?       @db.Timestamptz(6)
+  publishedAt    DateTime?       @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+  reviewedBy     User?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([kind, entityId])
+  @@index([status])
+  @@map("plain_summaries")
 }
