@@ -21,6 +21,7 @@ const ITEMS: AdminNavItem[] = [
   { href: "/admin/leis", label: "Leis e decretos", ready: true },
   { href: "/admin/importacao", label: "Importação manual", ready: true },
   { href: "/admin/resumos", label: "Resumos simples", ready: true },
+  { href: "/admin/openbot", label: "OpenBot", ready: true },
   { href: "/admin/ia", label: "Uso da IA", ready: true },
   { href: "/admin/impostos", label: "Regras de impostos", ready: true },
   { href: "/admin/documentos", label: "Documentos", ready: true },

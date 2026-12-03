@@ -26,8 +26,9 @@ Cada agente é uma fila BullMQ no worker (`apps/worker`). As tarefas de coleta s
   (5 falhas → pausa de 5 min), limite por fila, intervalo mínimo de 60 s por tarefa.
 - **Registro:** cada execução gera `collection_runs` (duração, criados, atualizados, ignorados, erro) e
   `agent_logs`; a fonte recebe `lastCheckedAt`, `lastSuccessAt`, `lastChangeAt` e situação.
-- **Independência:** nenhum agente depende de computador pessoal ou de serviços como OpenBot; uma integração
-  futura pode enfileirar tarefas nas mesmas filas.
+- **Independência:** nenhum agente depende de computador pessoal ou de serviços como OpenBot. O OpenBot só
+  **soma**: envia notas e sugestões pela API `/api/openbot/envios`, que caem numa fila de revisão humana
+  (`/admin/openbot`, docs/OPENBOT-ATUALIZACOES.md). Se ele parar, o portal segue igual.
 
 ## Adicionar um coletor
 

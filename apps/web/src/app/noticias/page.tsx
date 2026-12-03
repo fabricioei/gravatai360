@@ -8,7 +8,7 @@ import { UPDATE_CATEGORY, listUpdates, type UpdateCategory } from "@/lib/updates
 export const metadata: Metadata = {
   title: "Central de atualizações",
   description:
-    "O que mudou em Gravataí: leis, decretos, projetos, votações, licitações, contratos e relatórios fiscais, sempre com a fonte oficial.",
+    "O que mudou em Gravataí: leis, decretos, projetos, votações, licitações, contratos, relatórios fiscais e notas do Acontece em Gravataí, sempre com a fonte.",
 };
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,7 @@ export default async function UpdatesPage({
       <PageHeader
         eyebrow="Notícias"
         title="Central de atualizações"
-        description="O que mudou recentemente na Prefeitura e na Câmara, a partir dos registros oficiais já conferidos no portal. Cada item leva à fonte."
+        description="O que mudou recentemente na Prefeitura, na Câmara e na cidade, a partir de registros oficiais e de notas revisadas pela equipe. Cada item leva à fonte."
       />
       <div className="container-page max-w-3xl space-y-6 py-8">
         <nav aria-label="Filtrar atualizações" className="flex flex-wrap gap-2 text-sm">
@@ -73,7 +73,7 @@ export default async function UpdatesPage({
               <h2 className="label-mono text-muted-foreground first-letter:uppercase">{month}</h2>
               <ol className="divide-y divide-border border-y border-foreground/15">
                 {list.map((it) => (
-                  <li key={it.key} className="space-y-1 py-5">
+                  <li key={it.key} id={it.anchor} className="scroll-mt-24 space-y-1 py-5">
                     <p className="text-xs text-muted-foreground">
                       <time dateTime={it.date.toISOString()}>
                         {it.dateMeaning === "coleta"
@@ -87,10 +87,18 @@ export default async function UpdatesPage({
                         {it.title}
                       </Link>
                     </h3>
-                    {it.summary && (
+                    {it.summary && it.category !== "cidade" && (
                       <p className="line-clamp-3 text-sm text-muted-foreground">{it.summary}</p>
                     )}
-                    <SourceLink href={it.sourceUrl} />
+                    {it.category === "cidade" && it.summary && (
+                      <p className="text-sm text-muted-foreground">{it.summary}</p>
+                    )}
+                    {it.aiAssisted && (
+                      <p className="text-xs text-muted-foreground">
+                        Resumo do portal, escrito com apoio de IA e revisado pela equipe.
+                      </p>
+                    )}
+                    <SourceLink href={it.sourceUrl} label={it.sourceLabel} />
                   </li>
                 ))}
               </ol>
@@ -104,8 +112,14 @@ export default async function UpdatesPage({
           </h2>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li>
-              Os itens vêm diretamente dos registros oficiais exibidos no portal. Não há textos
-              gerados por inteligência artificial nem reprodução de matérias de imprensa.
+              Leis, projetos, licitações, contratos e relatórios vêm diretamente dos registros
+              oficiais exibidos no portal.
+            </li>
+            <li>
+              As notas do “Acontece em Gravataí” são resumos escritos pelo portal, com apoio de
+              inteligência artificial, e só aparecem depois de revisadas por uma pessoa da equipe.
+              Cada nota leva à matéria ou ao documento original; não reproduzimos o texto de
+              terceiros.
             </li>
             <li>
               A data é a do próprio ato (publicação, assinatura, votação). Para relatórios fiscais,

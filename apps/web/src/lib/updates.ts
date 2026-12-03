@@ -5,11 +5,15 @@ import { getMunicipality } from "./data";
 
 /**
  * Central de atualizações: linha do tempo montada SÓ com registros já publicados no portal
- * (mesmas regras das páginas de origem). Nada é escrito por IA; cada item leva à página
- * interna e à fonte oficial. Registros DEMO nunca aparecem em produção.
+ * (mesmas regras das páginas de origem); cada item leva à página interna e à fonte oficial.
+ * Registros DEMO nunca aparecem em produção.
+ *
+ * "Acontece em Gravataí" são notas enviadas pelo OpenBot e publicadas só depois de revisão humana
+ * (/admin/openbot): texto próprio, com link para a matéria ou o documento original.
  */
-export type UpdateCategory = "legislacao" | "compras" | "financas";
+export type UpdateCategory = "cidade" | "legislacao" | "compras" | "financas";
 export const UPDATE_CATEGORY: Record<UpdateCategory, string> = {
+  cidade: "Acontece em Gravataí",
   legislacao: "Leis e Câmara",
   compras: "Licitações e contratos",
   financas: "Contas públicas",
@@ -26,6 +30,12 @@ export interface UpdateItem {
   summary?: string;
   href: string;
   sourceUrl: string;
+  /** Rótulo do link da fonte (padrão: "Fonte oficial"). */
+  sourceLabel?: string;
+  /** Âncora do item na central (notas do "Acontece em Gravataí"). */
+  anchor?: string;
+  /** Texto escrito com apoio de IA e revisado pela equipe. */
+  aiAssisted?: boolean;
 }
 
 const notDemo: { origin?: { not: "DEMO" } } =
@@ -45,98 +55,126 @@ export async function listUpdates(category?: UpdateCategory, limit = 50): Promis
   const none = Promise.resolve([] as never[]);
   const mid = m.id;
 
-  const [laws, decrees, projects, votes, procurements, contracts, fiscal] = await Promise.all([
-    want("legislacao")
-      ? prisma.law.findMany({
-          where: { municipalityId: mid, ...published, publishedAt: { not: null } },
-          orderBy: { publishedAt: "desc" },
-          take: PER_TYPE,
-        })
-      : none,
-    want("legislacao")
-      ? prisma.decree.findMany({
-          where: { municipalityId: mid, ...published, publishedAt: { not: null } },
-          orderBy: { publishedAt: "desc" },
-          take: PER_TYPE,
-        })
-      : none,
-    want("legislacao")
-      ? prisma.legislativeProject.findMany({
-          where: { municipalityId: mid, ...published, filedAt: { not: null } },
-          orderBy: { filedAt: "desc" },
-          take: PER_TYPE,
-          select: {
-            id: true,
-            kind: true,
-            number: true,
-            year: true,
-            summary: true,
-            filedAt: true,
-            sourceUrl: true,
-          },
-        })
-      : none,
-    want("legislacao")
-      ? prisma.legislativeVote.findMany({
-          where: {
-            project: { municipalityId: mid, ...published },
-            representative: published,
-          },
-          distinct: ["projectId", "votedAt", "roundLabel"],
-          orderBy: { votedAt: "desc" },
-          take: PER_TYPE,
-          select: {
-            votedAt: true,
-            roundLabel: true,
-            result: true,
-            sourceUrl: true,
-            project: { select: { id: true, kind: true, number: true, year: true, summary: true } },
-          },
-        })
-      : none,
-    want("compras")
-      ? prisma.procurement.findMany({
-          where: { municipalityId: mid, ...visibleProcurement, publishedAt: { not: null } },
-          orderBy: { publishedAt: "desc" },
-          take: PER_TYPE,
-          select: {
-            id: true,
-            modality: true,
-            processNumber: true,
-            object: true,
-            publishedAt: true,
-            sourceUrl: true,
-          },
-        })
-      : none,
-    want("compras")
-      ? prisma.contract.findMany({
-          where: { municipalityId: mid, ...visibleProcurement, signedAt: { not: null } },
-          orderBy: { signedAt: "desc" },
-          take: PER_TYPE,
-          select: { id: true, number: true, object: true, signedAt: true, sourceUrl: true },
-        })
-      : none,
-    want("financas")
-      ? prisma.sourceDocument.findMany({
-          where: {
-            municipalityId: mid,
-            source: { slug: "siconfi" },
-            status: { not: "ARCHIVED" },
-            ...notDemo,
-            OR: [
-              { externalId: { startsWith: "rreo:", endsWith: ":RREO-Anexo 01" } },
-              { externalId: { startsWith: "rgf:", endsWith: ":RGF-Anexo 01" } },
-            ],
-          },
-          orderBy: { collectedAt: "desc" },
-          take: PER_TYPE,
-          select: { externalId: true, url: true, collectedAt: true, rawData: true },
-        })
-      : none,
-  ]);
+  const [notes, laws, decrees, projects, votes, procurements, contracts, fiscal] =
+    await Promise.all([
+      want("cidade")
+        ? prisma.newsArticle.findMany({
+            where: { municipalityId: mid, status: "PUBLISHED" },
+            orderBy: { publishedAt: "desc" },
+            take: PER_TYPE,
+          })
+        : none,
+      want("legislacao")
+        ? prisma.law.findMany({
+            where: { municipalityId: mid, ...published, publishedAt: { not: null } },
+            orderBy: { publishedAt: "desc" },
+            take: PER_TYPE,
+          })
+        : none,
+      want("legislacao")
+        ? prisma.decree.findMany({
+            where: { municipalityId: mid, ...published, publishedAt: { not: null } },
+            orderBy: { publishedAt: "desc" },
+            take: PER_TYPE,
+          })
+        : none,
+      want("legislacao")
+        ? prisma.legislativeProject.findMany({
+            where: { municipalityId: mid, ...published, filedAt: { not: null } },
+            orderBy: { filedAt: "desc" },
+            take: PER_TYPE,
+            select: {
+              id: true,
+              kind: true,
+              number: true,
+              year: true,
+              summary: true,
+              filedAt: true,
+              sourceUrl: true,
+            },
+          })
+        : none,
+      want("legislacao")
+        ? prisma.legislativeVote.findMany({
+            where: {
+              project: { municipalityId: mid, ...published },
+              representative: published,
+            },
+            distinct: ["projectId", "votedAt", "roundLabel"],
+            orderBy: { votedAt: "desc" },
+            take: PER_TYPE,
+            select: {
+              votedAt: true,
+              roundLabel: true,
+              result: true,
+              sourceUrl: true,
+              project: {
+                select: { id: true, kind: true, number: true, year: true, summary: true },
+              },
+            },
+          })
+        : none,
+      want("compras")
+        ? prisma.procurement.findMany({
+            where: { municipalityId: mid, ...visibleProcurement, publishedAt: { not: null } },
+            orderBy: { publishedAt: "desc" },
+            take: PER_TYPE,
+            select: {
+              id: true,
+              modality: true,
+              processNumber: true,
+              object: true,
+              publishedAt: true,
+              sourceUrl: true,
+            },
+          })
+        : none,
+      want("compras")
+        ? prisma.contract.findMany({
+            where: { municipalityId: mid, ...visibleProcurement, signedAt: { not: null } },
+            orderBy: { signedAt: "desc" },
+            take: PER_TYPE,
+            select: { id: true, number: true, object: true, signedAt: true, sourceUrl: true },
+          })
+        : none,
+      want("financas")
+        ? prisma.sourceDocument.findMany({
+            where: {
+              municipalityId: mid,
+              source: { slug: "siconfi" },
+              status: { not: "ARCHIVED" },
+              ...notDemo,
+              OR: [
+                { externalId: { startsWith: "rreo:", endsWith: ":RREO-Anexo 01" } },
+                { externalId: { startsWith: "rgf:", endsWith: ":RGF-Anexo 01" } },
+              ],
+            },
+            orderBy: { collectedAt: "desc" },
+            take: PER_TYPE,
+            select: { externalId: true, url: true, collectedAt: true, rawData: true },
+          })
+        : none,
+    ]);
 
   const items: UpdateItem[] = [];
+  for (const n of notes)
+    items.push({
+      key: `note:${n.id}`,
+      category: "cidade",
+      kind:
+        n.kind === "official_document"
+          ? "Acontece em Gravataí · ato oficial"
+          : "Acontece em Gravataí",
+      date: n.publishedAt,
+      dateMeaning: "ato",
+      title: n.title,
+      summary: n.summary,
+      href: `/noticias?tipo=cidade#nota-${n.slug}`,
+      sourceUrl: n.sourceUrl,
+      sourceLabel: `Fonte: ${n.sourceName}`,
+      anchor: `nota-${n.slug}`,
+      aiAssisted: n.aiGenerated,
+    });
   for (const l of laws)
     items.push({
       key: `law:${l.id}`,

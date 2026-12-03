@@ -1,5 +1,23 @@
 # Status — 03/12/2026 (Fase 7: produção, código quase todo pronto)
 
+## OpenBot atualizando o portal (03/12/2026)
+
+- **Entrada do OpenBot** `POST /api/openbot/envios` (contrato `g360.openbot/v1`, docs/OPENBOT-ATUALIZACOES.md),
+  com token próprio `OPENBOT_INBOX_TOKEN` (separado do Gravi), limite de 30 chamadas/min por IP, 200 itens/24 h e
+  fila de até 300 pendentes. `GET` confere token e fila.
+- **Verificador na entrada:** recusa item sem fonte https, de site bloqueado (`sobvigia.com.br` + `OPENBOT_BLOCKED_HOSTS`),
+  "oficial" fora de domínio público, número/valor/porcentagem que não está nos trechos da fonte, texto que copia
+  10+ palavras da fonte, data futura ou nota com mais de um ano.
+- **Revisão humana** em `/admin/openbot`: notas (editar, publicar, recusar, retirar do site) e sugestões de
+  atualização (marcar tratada ou recusar). O verificador roda de novo com o texto editado. Tudo auditado.
+- **No site:** filtro "Acontece em Gravataí" na central `/noticias` (e no início), com "Fonte: veículo" e o aviso
+  de texto com apoio de IA revisado pela equipe.
+- Prompt pronto dos agentes `prefeitura`, `camara`, `leis`, `licitacoes`, `cidade` no documento.
+- **Testado aqui:** unidades do verificador e do lote; banco (receber, atualizar, duplicar, publicar, retirar,
+  tratar) num Postgres local com as tabelas envolvidas; lint, typecheck e build. **E2E** (API + painel + página +
+  axe) escrito para o CI.
+- **Fica com você:** gerar o token no VPS e configurar os agentes no OpenBot.
+
 ## Fase 7 — e-mail: confirmação de cadastro e "esqueci minha senha" (03/12/2026)
 
 - **Esqueci minha senha** (`/entrar/esqueci` → link por e-mail → `/entrar/nova-senha`): link de uso único que

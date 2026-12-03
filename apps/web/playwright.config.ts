@@ -75,6 +75,8 @@ export default defineConfig({
         AUTH_RATE_MAX_PER_MIN: "600",
         OPENBOT_GRAVI_URL: "http://localhost:3199/gravi",
         OPENBOT_GRAVI_TOKEN: "e2e-token",
+        // Entrada do OpenBot (notas e sugestões): token só de teste, 64 caracteres.
+        OPENBOT_INBOX_TOKEN: "e2e-inbox-".padEnd(64, "x"),
         GRAVI_USER_DAILY_LIMIT: "4",
         // OpenAI falsa (mesmo servidor): rascunhos de resumo e busca por significado.
         // O Gravi continua no OpenBot falso.

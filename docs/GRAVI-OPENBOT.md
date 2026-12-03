@@ -4,6 +4,9 @@ O Gravi (página `/ia`) responde perguntas sobre os dados publicados no site. Qu
 pode ser o **OpenBot** (agente próprio, por webhook) ou o Claude pela API da Anthropic. Este documento
 cobre o OpenBot.
 
+Para o OpenBot **enviar** notas e sugestões de atualização ao portal (outro token, outra rota), veja
+[OPENBOT-ATUALIZACOES.md](OPENBOT-ATUALIZACOES.md).
+
 ## Como funciona
 
 1. A pessoa entra na conta e pergunta em `/ia` (5 a 500 caracteres).

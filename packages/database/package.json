@@ -15,7 +15,8 @@
     "./procurement-filter": "./src/procurement-filter.ts",
     "./account": "./src/account.ts",
     "./retention": "./src/retention.ts",
-    "./launch-check": "./src/launch-check.ts"
+    "./launch-check": "./src/launch-check.ts",
+    "./agent-inbox": "./src/agent-inbox.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",
