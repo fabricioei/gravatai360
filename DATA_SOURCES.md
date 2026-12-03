@@ -130,6 +130,17 @@ semestre se a cidade for semestral) de Gravataí (4309209), Cachoeirinha (430310
 API de localidades do IBGE (`/api/v1/localidades/municipios/{id}`). A população usada no "por habitante" é o campo
 `populacao` das linhas do SICONFI. Página: `/comparar-cidades`.
 
+### SICONFI (`siconfi.dca`)
+
+Declaração de Contas Anuais, Anexo I-C (receita realizada por natureza), dos 5 últimos exercícios encerrados.
+`GET /dca` com `an_exercicio`, `no_anexo=DCA-Anexo I-C` e `id_ente`. Formato conferido em 03/12/2026 na resposta
+real de Gravataí (2024): campos exercicio, instituicao, cod_ibge, uf, anexo, rotulo, coluna, cod_conta, conta,
+valor e populacao; colunas "Receitas Brutas Realizadas", "Deduções - FUNDEB" e "Outras Deduções da Receita".
+Contas usadas: ISSQN `RO1.1.1.4.51.1.0`, IPTU `RO1.1.1.2.50.0.0`, ITBI `RO1.1.1.2.53.0.0`. O RREO Anexo 01 não
+detalha o ISS (só o total "Impostos"), por isso a DCA. Páginas: `/impostos/iss` e `/indicadores` (que também usa
+o RREO do 6º bimestre e o RGF Anexo 02 de cada ano). Para mais anos no RREO, configure `exercicios` na tarefa
+`siconfi.rreo` no painel.
+
 ### SICONFI (`siconfi.rgf`)
 
 Relatório de Gestão Fiscal do Poder Executivo, conferido em 03/12/2026 na resposta real de Gravataí (2025, 3º

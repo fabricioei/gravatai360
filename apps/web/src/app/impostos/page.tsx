@@ -18,18 +18,20 @@ const SECTIONS = [
     title: "IPTU",
     text: "Alíquotas, planta de valores e base legal do exercício vigente.",
     ready: true,
+    needsIptu: true,
   },
   {
     href: "/impostos/simulador",
     title: "Simulador de IPTU",
     text: "Estimativa com a fórmula aberta e cada etapa do cálculo.",
     ready: true,
+    needsIptu: true,
   },
   {
     href: "/impostos/iss",
     title: "ISS",
-    text: "Alíquotas por atividade. Aguarda conferência da legislação.",
-    ready: false,
+    text: "Arrecadação por ano, com a fonte oficial. Alíquotas aguardam conferência da lei.",
+    ready: true,
   },
   {
     href: "/projetos-de-lei?q=tribut",
@@ -56,7 +58,7 @@ export default async function TaxesPage() {
                 <Card className="h-full space-y-2 p-4 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{s.title}</span>
-                    {s.ready && (hasIptu || !s.href.startsWith("/impostos/")) ? (
+                    {s.ready && (hasIptu || !("needsIptu" in s)) ? (
                       <Badge tone="success">Disponível</Badge>
                     ) : (
                       <Badge>Em preparação</Badge>

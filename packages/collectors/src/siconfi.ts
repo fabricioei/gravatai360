@@ -327,3 +327,87 @@ export const siconfiComparisonCollector: Collector<SiconfiComparisonDocument> = 
     return { records, nextCursor: null };
   },
 };
+
+/*
+ * DCA (Declaração de Contas Anuais). Formato conferido na resposta real de Gravataí (2024, DCA-Anexo I-C) em
+ * 03/12/2026: GET /dca com an_exercicio, no_anexo e id_ente; cada item tem exercicio, instituicao, cod_ibge, uf,
+ * anexo, rotulo, coluna, cod_conta, conta, valor e populacao (sem período). O Anexo I-C traz a receita realizada
+ * por natureza, inclusive ISSQN, IPTU e ITBI, que o RREO não detalha.
+ */
+export const DCA_DEFAULT_ANEXOS = ["DCA-Anexo I-C"];
+
+export interface SiconfiDcaRow {
+  exercicio: number;
+  instituicao?: string;
+  cod_ibge: number | string;
+  uf?: string;
+  populacao?: number;
+  anexo: string;
+  rotulo?: string;
+  coluna: string;
+  cod_conta?: string;
+  conta: string;
+  valor: number | null;
+}
+
+export interface SiconfiDcaDocument {
+  ente: string;
+  exercicio: number;
+  anexo: string;
+  rows: SiconfiDcaRow[];
+}
+
+export function validateDcaRows(rows: unknown[], ibge: string): SiconfiDcaRow[] {
+  return rows.map((r, i) => {
+    const row = r as Partial<SiconfiDcaRow>;
+    for (const f of ["exercicio", "cod_ibge", "anexo", "coluna", "conta"] as const) {
+      if (row[f] === undefined || row[f] === null) {
+        throw new SiconfiFormatError(`Linha ${i + 1} da DCA sem o campo "${f}".`);
+      }
+    }
+    if (String(row.cod_ibge) !== ibge) {
+      throw new SiconfiFormatError(`Linha ${i + 1} da DCA é de outro ente (${row.cod_ibge}).`);
+    }
+    return row as SiconfiDcaRow;
+  });
+}
+
+export const siconfiDcaCollector: Collector<SiconfiDcaDocument> = {
+  key: "siconfi.dca",
+  sourceSlug: "siconfi",
+  agent: "financeiro",
+  description:
+    "Declaração de Contas Anuais (DCA) do município no SICONFI: receita realizada por natureza (ISS, IPTU, ITBI…) nos últimos anos encerrados.",
+  minRequestIntervalMs: 2_000,
+  async run(ctx) {
+    const ibge = String(ctx.config?.ibgeCode ?? "");
+    if (!/^\d{7}$/.test(ibge)) throw new Error("Configuração sem ibgeCode de 7 dígitos.");
+    const anexos = Array.isArray(ctx.config?.anexos)
+      ? (ctx.config.anexos as unknown[]).map(String)
+      : DCA_DEFAULT_ANEXOS;
+    const now = ctx.now?.() ?? new Date();
+    const year = now.getUTCFullYear();
+    // A DCA de um ano é entregue até 30 de abril do ano seguinte; buscamos os 5 últimos encerrados.
+    const years = Array.isArray(ctx.config?.exercicios)
+      ? (ctx.config.exercicios as unknown[]).map(Number)
+      : [year - 5, year - 4, year - 3, year - 2, year - 1];
+    const records = [];
+    for (const exercicio of years) {
+      for (const anexo of anexos) {
+        const { items, firstUrl } = await fetchOrdsAll<unknown>(ctx, `${SICONFI_BASE_URL}/dca`, {
+          an_exercicio: exercicio,
+          no_anexo: anexo,
+          id_ente: ibge,
+        });
+        if (items.length === 0) continue; // ainda não entregue
+        records.push({
+          externalId: `dca:${exercicio}:${anexo}`,
+          url: firstUrl,
+          title: `DCA ${exercicio} — ${anexo}`,
+          data: { ente: ibge, exercicio, anexo, rows: validateDcaRows(items, ibge) },
+        });
+      }
+    }
+    return { records, nextCursor: null };
+  },
+};

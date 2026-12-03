@@ -22,7 +22,15 @@
   população do SICONFI, única conta nossa) e dívida líquida sobre a receita. Novo coletor `siconfi.comparativo`
   (semanal). Códigos IBGE das 7 cidades conferidos na API de localidades do IBGE (resolve a pendência do código
   de Gravataí).
-- Ainda dependem de fonte: ISS e indicadores.
+- **ISS** (`/impostos/iss`): arrecadação por ano (receita bruta e deduções como publicadas) da Declaração de Contas
+  Anuais, Anexo I-C. Novo coletor `siconfi.dca` (5 últimos anos, semanal). O RREO não separa o ISS; a conta foi
+  conferida na DCA real de Gravataí (2024: R$ 95.082.587,87 brutos). **Alíquotas:** dependem do Código Tributário
+  Municipal, ainda não conferido; a página diz isso em vez de mostrar números.
+- **Indicadores** (`/indicadores`): série anual com população, receita, receita por habitante (cálculo rotulado),
+  impostos, ISS, IPTU, ITBI, saúde, educação e dívida/RCL, com as fontes de cada ano. Valores nominais.
+- **No VPS:** `pnpm coletar siconfi.dca --gravar`; para a série de receita/saúde/educação com mais anos, ponha
+  `"exercicios": [2021, 2022, 2023, 2024, 2025]` na configuração da tarefa `siconfi.rreo`.
+- Não restam páginas "em breve" no site público.
 
 ## Política, legislação e central de atualizações (03/12/2026)
 

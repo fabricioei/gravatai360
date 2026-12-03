@@ -456,6 +456,63 @@ for (const d of [
   });
 }
 
+// DCA Anexo I-C fictícia no formato real (ISS, IPTU, ITBI); 2024 sem ITBI, para testar o traço.
+const dcaRow = (exercicio: number, coluna: string, cod: string, conta: string, valor: number) => ({
+  exercicio,
+  instituicao: "Prefeitura Municipal de Gravataí - RS",
+  cod_ibge: 4309209,
+  uf: "RS",
+  anexo: "DCA-Anexo I-C",
+  rotulo: "Padrão",
+  coluna,
+  cod_conta: cod,
+  conta,
+  valor,
+  populacao: 1000,
+});
+const ISS = [
+  "RO1.1.1.4.51.1.0",
+  "1.1.1.4.51.1.0 - Imposto sobre Serviços de Qualquer Natureza - ISSQN",
+] as const;
+const IPTU = [
+  "RO1.1.1.2.50.0.0",
+  "1.1.1.2.50.0.0 - Imposto sobre a Propriedade Predial e Territorial Urbana",
+] as const;
+const ITBI = [
+  "RO1.1.1.2.53.0.0",
+  '1.1.1.2.53.0.0 - Impostos sobre Transmissão "Inter Vivos" de Bens Imóveis',
+] as const;
+for (const [exercicio, rows] of [
+  [
+    2025,
+    [
+      dcaRow(2025, "Receitas Brutas Realizadas", ...ISS, 910000.5),
+      dcaRow(2025, "Outras Deduções da Receita", ...ISS, 1200),
+      dcaRow(2025, "Receitas Brutas Realizadas", ...IPTU, 520000),
+      dcaRow(2025, "Receitas Brutas Realizadas", ...ITBI, 330000),
+    ],
+  ],
+  [
+    2024,
+    [
+      dcaRow(2024, "Receitas Brutas Realizadas", ...ISS, 850000),
+      dcaRow(2024, "Receitas Brutas Realizadas", ...IPTU, 480000),
+    ],
+  ],
+] as const) {
+  await prisma.sourceDocument.create({
+    data: {
+      sourceId: siconfi.id,
+      municipalityId: m.id,
+      externalId: `dca:${exercicio}:DCA-Anexo I-C`,
+      title: `DCA ${exercicio} — DCA-Anexo I-C (fictício)`,
+      url: `https://example.org/e2e/dca/${exercicio}`,
+      contentHash: `e2e-dca-${exercicio}`,
+      rawData: { ente: "4309209", exercicio, anexo: "DCA-Anexo I-C", rows: [...rows] },
+    },
+  });
+}
+
 // Regra de IPTU fictícia publicada, para o simulador.
 const iptu = parseIptuRule(
   JSON.parse(readFileSync(new URL("./iptu-ficticio.json", import.meta.url), "utf8")),

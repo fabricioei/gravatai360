@@ -10,6 +10,7 @@ import {
   pncpContratosCollector,
   readPncpConfig,
   siconfiComparisonCollector,
+  siconfiDcaCollector,
   siconfiRgfCollector,
   siconfiRreoCollector,
   SiconfiFormatError,
@@ -367,5 +368,59 @@ describe("SICONFI comparativo", () => {
     await expect(
       siconfiComparisonCollector.run({ fetch, config: { entes: [{ ibge: "123", nome: "X" }] } }),
     ).rejects.toThrow(/ente inválido/);
+  });
+});
+
+describe("SICONFI DCA", () => {
+  it("busca os 5 últimos anos encerrados e ignora os ainda não entregues", async () => {
+    const row = (ano: number) => ({
+      exercicio: ano,
+      cod_ibge: 4309209,
+      populacao: 280000,
+      anexo: "DCA-Anexo I-C",
+      rotulo: "Padrão",
+      coluna: "Receitas Brutas Realizadas",
+      cod_conta: "RO1.1.1.4.51.1.0",
+      conta: "1.1.1.4.51.1.0 - Imposto sobre Serviços de Qualquer Natureza - ISSQN",
+      valor: 10,
+    });
+    const { fetch, calls } = mockFetch((url) => {
+      const ano = Number(url.searchParams.get("an_exercicio"));
+      return json({ items: ano === 2025 ? [] : [row(ano)], hasMore: false });
+    });
+    const r = await siconfiDcaCollector.run({
+      fetch,
+      config: { ibgeCode: "4309209" },
+      now: () => new Date("2026-03-01T12:00:00Z"),
+    });
+    expect(calls.map((c) => c.pathname.endsWith("/dca"))).toEqual([true, true, true, true, true]);
+    expect(calls.map((c) => c.searchParams.get("an_exercicio"))).toEqual([
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+    ]);
+    expect(r.records.map((x) => x.externalId)).toEqual([
+      "dca:2021:DCA-Anexo I-C",
+      "dca:2022:DCA-Anexo I-C",
+      "dca:2023:DCA-Anexo I-C",
+      "dca:2024:DCA-Anexo I-C",
+    ]);
+  });
+
+  it("recusa linha de outro ente ou sem campos", async () => {
+    const other = mockFetch(() =>
+      json({
+        items: [{ exercicio: 2024, cod_ibge: 1, anexo: "x", coluna: "c", conta: "c" }],
+        hasMore: false,
+      }),
+    );
+    await expect(
+      siconfiDcaCollector.run({
+        fetch: other.fetch,
+        config: { ibgeCode: "4309209", exercicios: [2024] },
+      }),
+    ).rejects.toBeInstanceOf(SiconfiFormatError);
   });
 });
