@@ -87,8 +87,8 @@ export default async function RepresentativePage({
 
   return (
     <>
-      <div className="border-b border-border bg-surface">
-        <div className="container-page flex flex-col gap-5 py-8 sm:flex-row sm:items-center sm:py-10">
+      <div className="container-page pt-6 sm:pt-10">
+        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:p-8">
           <RepresentativeAvatar name={rep.ballotName} photoUrl={rep.photoUrl} size="lg" />
           <div className="min-w-0 flex-1 space-y-1">
             {active && (
@@ -97,7 +97,7 @@ export default async function RepresentativePage({
                 {!active.isActive && <Badge>Fora do exercício</Badge>}
               </div>
             )}
-            <h1 className="text-3xl font-semibold tracking-tight">{rep.ballotName}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{rep.ballotName}</h1>
             <p className="text-muted-foreground">
               {rep.fullName}
               {active && (

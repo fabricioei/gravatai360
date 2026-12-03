@@ -115,7 +115,10 @@ export default async function CouncilorsPage({
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {list.length} de {all.length} vereadores em exercício
             </p>
-            <ul className="record-list grid sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
+            <ul
+              aria-label="Vereadores em exercício"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {list.map((r) => (
                 <li key={r.id}>
                   <Link href={`/representantes/${r.slug}`} className="group block h-full">

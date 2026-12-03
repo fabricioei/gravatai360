@@ -229,12 +229,15 @@
   font-weight: 500;
 }
 
-/* Faixa de números de destaque: sem caixa, só fios horizontais; cada número em tamanho de leitura à distância. */
+/* Faixa de números de destaque: painel com borda suave; cada número em tamanho de leitura à distância. */
 @utility stat-row {
   display: grid;
-  border-block: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  overflow: hidden;
   & > * {
-    padding-block: 1.25rem;
+    padding: 1.25rem;
   }
   & > * + * {
     border-top: 1px solid var(--border);
@@ -242,14 +245,12 @@
   @media (width >= 40rem) {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    column-gap: 2rem;
     & > * {
-      padding-block: 1.5rem;
+      padding: 1.5rem;
     }
     & > * + * {
       border-top: 0;
       border-left: 1px solid var(--border);
-      padding-left: 2rem;
     }
   }
 }
@@ -262,10 +263,23 @@
   font-weight: 500;
 }
 
-/* Tabelas de dados: fios horizontais em vez de caixa; cabeçalho discreto. */
+/* Tabelas de dados: painel com borda suave; cabeçalho discreto e respiro nas laterais. */
 @utility data-frame {
   overflow-x: auto;
-  border-block: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  & th:first-child,
+  & td:first-child {
+    padding-left: 1.25rem;
+  }
+  & th:last-child,
+  & td:last-child {
+    padding-right: 1.25rem;
+  }
+  & tbody tr:last-child > * {
+    border-bottom: 0;
+  }
 }
 @utility data-head {
   color: var(--muted-foreground);
@@ -278,36 +292,43 @@
 }
 
 /*
- * Lista de registros (licitações, contratos, leis, ideias…): linhas separadas por fio fino.
- * Os cartões dentro dela perdem caixa e fundo; o link desloca o conteúdo de leve ao passar o ponteiro.
+ * Lista de registros (licitações, contratos, leis, ideias…): um painel com uma linha por registro.
+ * Os cartões dentro dela perdem a caixa própria; a linha inteira muda de fundo ao passar o ponteiro.
  */
 @utility record-list {
-  border-top: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
-  & > li {
-    border-bottom: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  overflow: hidden;
+  & > li + li {
+    border-top: 1px solid var(--border);
   }
   & > li [data-slot="card"] {
     border: 0;
     border-radius: 0;
     background: transparent;
-    padding-inline: 0;
-    padding-block: 1.25rem;
-    transition: transform 300ms var(--ease-out);
+    padding: 1.25rem;
+    transition: background-color 200ms var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
     & > li > a:hover [data-slot="card"] {
-      transform: translateX(0.375rem);
+      background: var(--muted);
     }
   }
 }
 
-/* Lista simples em linhas (resultados, itens de resumo): fios horizontais, sem caixa nem recuo lateral. */
+/* Lista em linhas dentro de um painel: cartão com borda suave e fios entre os itens. */
 @utility row-list {
-  border-block: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  overflow: hidden;
   & > li + li {
     border-top: 1px solid var(--border);
   }
-  & > li,
+  & > li {
+    padding-inline: 1.25rem;
+  }
   & > li > a,
   & > li > details > summary,
   & > li > details > div {
