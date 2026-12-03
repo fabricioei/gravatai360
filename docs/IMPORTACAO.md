@@ -9,6 +9,10 @@ Envio em **/admin/importacao**. O fluxo é: **1. Simular**, depois **2. Aplicar*
 - **Fonte obrigatória.** Cada mandato, contato, projeto, documento, sessão e voto tem `sourceUrl`.
   Ela precisa ser uma página pública em `https` onde o dado foi conferido.
 - **Nada é publicado automaticamente.** Registros novos entram como "Aguardando revisão humana".
+  Depois de conferir, dá para publicar um a um ou em lote: em /admin/projetos e /admin/representantes,
+  "Publicar em lote" publica tudo o que está aguardando revisão (em projetos, só o que casa com a
+  busca, se houver), exige marcar a confirmação e grava um registro de auditoria por item.
+  Representante sem mandato com fonte fica de fora do lote.
 - **Alterações voltam para revisão.** Representante ou projeto publicado que muda volta para revisão.
   A exceção é quando só a data de verificação de um contato mudou.
 - **Idempotente.** Reenviar o mesmo arquivo não duplica nada. As chaves naturais são:

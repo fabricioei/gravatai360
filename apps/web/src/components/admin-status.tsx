@@ -56,6 +56,66 @@ export function StatusActions({
   );
 }
 
+/**
+ * Publicação em lote com confirmação explícita (funciona sem JavaScript): o botão só envia com a
+ * caixa marcada, e a ação no servidor confere de novo.
+ */
+export function BulkPublish({
+  count,
+  noun,
+  action,
+  note,
+  extra,
+}: {
+  count: number;
+  /** Ex.: "matérias", "representantes". */
+  noun: string;
+  action: (fd: FormData) => Promise<void>;
+  note?: string;
+  extra?: Record<string, string>;
+}) {
+  if (count === 0) return null;
+  return (
+    <details className="rounded-xl border border-border p-4 text-sm">
+      <summary className="cursor-pointer font-medium">
+        Publicar em lote: {count} {noun} aguardando revisão
+      </summary>
+      <form action={action} className="mt-3 space-y-3">
+        {Object.entries(extra ?? {}).map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
+        <p className="text-muted-foreground">
+          Tudo o que for publicado aparece no site na hora. Cada item fica registrado na auditoria e
+          pode ser devolvido para revisão depois. {note}
+        </p>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="confirm" required className="mt-1" />
+          <span>
+            Conferi as fontes e quero publicar {count} {noun}.
+          </span>
+        </label>
+        <Button type="submit" size="sm">
+          Publicar {count} {noun}
+        </Button>
+      </form>
+    </details>
+  );
+}
+
+/** Aviso do resultado de uma publicação em lote. */
+export function BulkResult({ published, skipped }: { published: number; skipped?: number }) {
+  return (
+    <p role="status" className="rounded-xl border border-border bg-muted px-4 py-3 text-sm">
+      {published === 0
+        ? "Nenhum item foi publicado."
+        : `Publicação em lote concluída: ${published} ${published === 1 ? "item publicado" : "itens publicados"}.`}
+      {skipped
+        ? ` ${skipped} sem mandato com fonte ${skipped === 1 ? "ficou" : "ficaram"} de fora.`
+        : ""}
+    </p>
+  );
+}
+
 export const STATUS_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "Todos" },
   { value: "AWAITING_REVIEW", label: "Aguardando revisão" },
