@@ -26,6 +26,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
+    // As entradas animadas (opacidade em transição) confundem a medição de contraste do axe.
+    // A suíte roda com "reduzir movimento"; um teste da inicial liga o movimento de propósito.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     {

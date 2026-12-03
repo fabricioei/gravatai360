@@ -83,7 +83,7 @@ export function HomeHero({ revenue }: { revenue: HeroRevenue | null }) {
             Acompanhe a gestão pública, entenda as decisões e participe do futuro da nossa cidade.
           </p>
           <div
-            className="enter min-w-0 lg:col-span-8 [&_a]:border-white/15 [&_a]:bg-transparent [&_a]:text-white/75 [&_a:hover]:border-white/40 [&_a:hover]:text-white [&_input]:border-transparent"
+            className="enter min-w-0 lg:col-span-8 [&_a]:border-white/15 [&_a]:bg-transparent [&_a]:text-white/75 [&_a:hover]:border-white/40 [&_a:hover]:text-white [&_input]:border-transparent dark:[&_input]:border-white/15"
             style={{ "--d": "140ms", "--rise": "8px" } as React.CSSProperties}
           >
             <SmartSearch />

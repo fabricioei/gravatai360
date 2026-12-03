@@ -105,8 +105,9 @@ const AGGREGATE = /^RECEITAS (CORRENTES|DE CAPITAL)\b/i;
 /** De onde vem o dinheiro: grupos de receita do relatório, com arrecadado sobre previsto. */
 export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
   // Grupos do relatório, sem as duas linhas que somam os demais (evita contar em dobro).
-  const groups = lines
-    .filter((l) => l.level === 1 && !AGGREGATE.test(l.conta) && (l.arrecadado ?? 0) > 0)
+  const level1 = lines.filter((l) => l.level === 1 && (l.arrecadado ?? 0) > 0);
+  const detailed = level1.filter((l) => !AGGREGATE.test(l.conta));
+  const groups = (detailed.length > 0 ? detailed : level1)
     .sort((a, b) => (b.arrecadado ?? 0) - (a.arrecadado ?? 0))
     .slice(0, 5);
   const max = Math.max(...groups.map((g) => Math.max(g.previsto ?? 0, g.arrecadado ?? 0)), 1);
