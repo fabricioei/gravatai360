@@ -4,7 +4,7 @@ import { pivotRreo } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { SourceLink } from "@/components/legislative";
 import { AwaitingCollection, OfficialDataNote } from "@/components/procurement";
-import { getRreo, listRreoPeriods } from "@/lib/budget";
+import { RREO_ANEXO_FUNCOES, RREO_ANEXO_RECEITAS, pickRreo } from "@/lib/budget";
 
 export const metadata: Metadata = {
   title: "Execução orçamentária (RREO)",
@@ -21,15 +21,13 @@ const money = new Intl.NumberFormat("pt-BR", {
 export default async function RreoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string }>;
+  searchParams: Promise<{ periodo?: string; anexo?: string }>;
 }) {
   const sp = await searchParams;
-  const periods = await listRreoPeriods().catch(() => []);
-  const wanted = /^(\d{4})-(\d)$/.exec(sp.periodo ?? "");
-  const current =
-    (wanted && periods.find((p) => p.exercicio === +wanted[1]! && p.periodo === +wanted[2]!)) ||
-    periods[0];
-  const doc = current ? await getRreo(current.exercicio, current.periodo, current.anexo) : null;
+  const anexoCode = sp.anexo === "02" ? "02" : "01";
+  const anexo = anexoCode === "02" ? RREO_ANEXO_FUNCOES : RREO_ANEXO_RECEITAS;
+  const { periods, doc } = await pickRreo(anexo, sp.periodo);
+  const current = doc ? { exercicio: doc.exercicio, periodo: doc.periodo } : null;
   const table = doc ? pivotRreo(doc.rows) : null;
 
   return (
@@ -45,6 +43,18 @@ export default async function RreoPage({
         ) : (
           <>
             <form method="get" className="flex flex-wrap items-center gap-2">
+              <label htmlFor="anexo" className="text-sm">
+                Anexo
+              </label>
+              <select
+                id="anexo"
+                name="anexo"
+                defaultValue={anexoCode}
+                className="h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+              >
+                <option value="01">01: balanço orçamentário</option>
+                <option value="02">02: despesas por função</option>
+              </select>
               <label htmlFor="periodo" className="text-sm">
                 Bimestre
               </label>
@@ -67,7 +77,7 @@ export default async function RreoPage({
                 Ver
               </button>
               <Link
-                href={`/transparencia/execucao-orcamentaria/csv?periodo=${current.exercicio}-${current.periodo}`}
+                href={`/transparencia/execucao-orcamentaria/csv?periodo=${current.exercicio}-${current.periodo}&anexo=${anexoCode}`}
                 className="text-sm underline"
                 prefetch={false}
               >

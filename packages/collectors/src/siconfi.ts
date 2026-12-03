@@ -15,6 +15,8 @@
 import type { Collector, CollectorContext } from "./types";
 
 export const SICONFI_BASE_URL = "https://apidatalake.tesouro.gov.br/ords/siconfi/tt";
+/** Anexo 01 (balanço orçamentário: receitas) e Anexo 02 (despesas por função e subfunção). */
+export const RREO_DEFAULT_ANEXOS = ["RREO-Anexo 01", "RREO-Anexo 02"];
 
 export interface SiconfiRreoRow {
   exercicio: number;
@@ -113,7 +115,7 @@ export const siconfiRreoCollector: Collector<SiconfiRreoDocument> = {
     if (!/^\d{7}$/.test(ibge)) throw new Error("Configuração sem ibgeCode de 7 dígitos.");
     const anexos = Array.isArray(ctx.config?.anexos)
       ? (ctx.config.anexos as unknown[]).map(String)
-      : ["RREO-Anexo 01"];
+      : RREO_DEFAULT_ANEXOS;
     const now = ctx.now?.() ?? new Date();
     const year = now.getUTCFullYear();
     // Exercício atual e anterior: os entes retificam relatórios já entregues.

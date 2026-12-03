@@ -23,7 +23,11 @@ function parseKey(externalId: string) {
   return m ? { exercicio: Number(m[1]), periodo: Number(m[2]), anexo: m[3]! } : null;
 }
 
-export async function listRreoPeriods() {
+export const RREO_ANEXO_RECEITAS = "RREO-Anexo 01";
+export const RREO_ANEXO_FUNCOES = "RREO-Anexo 02";
+
+/** Bimestres disponíveis de um anexo, do mais recente para o mais antigo. */
+export async function listRreoPeriods(anexo = RREO_ANEXO_RECEITAS) {
   const m = await getMunicipality();
   if (!m) return [];
   const docs = await prisma.sourceDocument.findMany({
@@ -37,7 +41,7 @@ export async function listRreoPeriods() {
   });
   return docs
     .map((d) => parseKey(d.externalId))
-    .filter((k): k is NonNullable<typeof k> => k !== null)
+    .filter((k): k is NonNullable<typeof k> => k !== null && k.anexo === anexo)
     .sort((a, b) => b.exercicio - a.exercicio || b.periodo - a.periodo);
 }
 
@@ -64,4 +68,14 @@ export async function getRreo(exercicio: number, periodo: number, anexo = "RREO-
     version: d.currentVersion,
     rows: Array.isArray(raw?.rows) ? raw.rows : [],
   } satisfies RreoDoc;
+}
+
+/** Escolhe o bimestre pedido (?periodo=AAAA-B) ou o mais recente do anexo. */
+export async function pickRreo(anexo: string, wanted?: string) {
+  const periods = await listRreoPeriods(anexo).catch(() => []);
+  const m = /^(\d{4})-(\d)$/.exec(wanted ?? "");
+  const current =
+    (m && periods.find((p) => p.exercicio === +m[1]! && p.periodo === +m[2]!)) || periods[0];
+  const doc = current ? await getRreo(current.exercicio, current.periodo, anexo) : null;
+  return { periods, doc };
 }

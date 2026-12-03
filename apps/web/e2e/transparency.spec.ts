@@ -84,7 +84,13 @@ test("licitação e contrato do LicitaCon (TCE-RS): fonte, aditivo e portal do �
 test("páginas de transparência sem violações de acessibilidade nem rolagem horizontal", async ({
   page,
 }) => {
-  for (const path of ["/licitacoes", "/contratos", "/licitacoes?q=bebedouros"]) {
+  for (const path of [
+    "/licitacoes",
+    "/contratos",
+    "/licitacoes?q=bebedouros",
+    "/transparencia/receitas",
+    "/transparencia/despesas",
+  ]) {
     await page.goto(path);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -110,9 +116,9 @@ test("execução orçamentária mostra linhas oficiais do RREO e exporta CSV", a
     page.getByRole("heading", { name: "RREO-Anexo 01, 2º bimestre de 2026" }),
   ).toBeVisible();
   const table = page.getByRole("table");
-  await expect(table.getByRole("columnheader", { name: "RECEITAS REALIZADAS" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Até o Bimestre (c)" })).toBeVisible();
   await expect(
-    table.getByRole("row", { name: /RECEITAS \(EXCETO INTRA\) FICTÍCIAS/ }),
+    table.getByRole("row", { name: /RECEITAS \(EXCETO INTRA-ORÇAMENTÁRIAS\) \(I\)/ }),
   ).toContainText("1.000,50");
   await expect(page.getByRole("link", { name: /Consulta original no SICONFI/ })).toHaveAttribute(
     "href",
@@ -122,7 +128,7 @@ test("execução orçamentária mostra linhas oficiais do RREO e exporta CSV", a
   expect(csv.headers()["content-type"]).toContain("text/csv");
   const body = await csv.text();
   expect(body).toContain("rotulo;cod_conta;conta;coluna;valor");
-  expect(body).toContain("RECEITAS REALIZADAS;400.25");
+  expect(body).toContain("Até o Bimestre (c);400.25");
   expect(
     (await page.request.get("/transparencia/execucao-orcamentaria/csv?periodo=x")).status(),
   ).toBe(400);
@@ -141,4 +147,64 @@ test("obras lista contratos de engenharia pela categoria do PNCP", async ({ page
   await expect(page.getByText("1 contrato de obras ou engenharia")).toBeVisible();
   await expect(page.getByRole("link", { name: "Contrato E2E-56/2025" })).toBeVisible();
   await expect(page.getByText(/Serviços de Engenharia/)).toBeVisible();
+});
+
+test("receitas mostram previsto, arrecadado e o mesmo período do ano anterior", async ({
+  page,
+}) => {
+  await page.goto("/transparencia");
+  await page.getByRole("link", { name: /Receitas/ }).click();
+  await expect(page.getByRole("heading", { name: "Até o 2º bimestre de 2026" })).toBeVisible();
+  const resumo = page.locator("dl");
+  await expect(resumo).toContainText("R$ 1.200,00");
+  await expect(resumo).toContainText("R$ 400,25");
+  await expect(resumo).toContainText("33,35%");
+  await expect(resumo).toContainText("Mesmo período de 2025: R$ 200,13");
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /^Impostos/ })).toContainText("R$ 120,00");
+  await expect(table.getByRole("row", { name: /^Impostos/ })).toContainText("R$ 60,00");
+  // O total não se repete na tabela de categorias.
+  await expect(table.getByRole("row", { name: /EXCETO INTRA/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: /RREO-Anexo 01, 2º bimestre de 2026/ }),
+  ).toHaveAttribute("href", "/transparencia/execucao-orcamentaria?anexo=01&periodo=2026-2");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("gastos públicos por área, com subáreas e todas as colunas", async ({ page }) => {
+  await page.goto("/transparencia/despesas");
+  await expect(
+    page.getByRole("heading", { name: "Por área, até o 2º bimestre de 2026" }),
+  ).toBeVisible();
+  const areas = page.locator("summary");
+  await expect(areas).toHaveCount(3);
+  // Ordenado pela dotação atualizada: Saúde (350), Educação (260), Legislativa (55).
+  await expect(areas.nth(0)).toContainText("Saúde");
+  await expect(areas.nth(0)).toContainText("R$ 350,00");
+  await expect(areas.nth(2)).toContainText("Legislativa");
+  await areas.nth(0).click();
+  const detalhe = page.getByRole("table", { name: /Saúde/ });
+  await expect(detalhe.getByRole("columnheader", { name: "DOTAÇÃO INICIAL" })).toBeVisible();
+  await expect(detalhe.getByRole("row", { name: /FU10 - Administração Geral/ })).toContainText(
+    "R$ 120,00",
+  );
+  await expect(
+    page.getByText("DESPESAS (EXCETO INTRA-ORÇAMENTÁRIAS) (I): R$ 1.100,00"),
+  ).toBeVisible();
+  const csv = await page.request.get(
+    "/transparencia/execucao-orcamentaria/csv?periodo=2026-2&anexo=02",
+  );
+  expect(await csv.text()).toContain("Saúde;DOTAÇÃO ATUALIZADA (a);350");
+  expect(
+    (
+      await page.request.get("/transparencia/execucao-orcamentaria/csv?periodo=2026-2&anexo=03")
+    ).status(),
+  ).toBe(400);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
 });

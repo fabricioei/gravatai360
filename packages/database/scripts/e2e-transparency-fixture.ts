@@ -158,40 +158,79 @@ const con = await projectLicitaconContrato(prisma, {
 });
 if (con.outcome === "skipped") throw new Error(con.issue);
 
-// RREO fictício (formato das linhas do SICONFI) para a página de execução orçamentária.
+// RREO fictício no formato real das linhas do SICONFI (Anexo 01 receitas, Anexo 02 despesas por função).
 const siconfi = await prisma.publicSource.findUniqueOrThrow({ where: { slug: "siconfi" } });
 await prisma.sourceDocument.deleteMany({ where: { sourceId: siconfi.id } });
-const rreoRows = [
-  ["RECEITAS (EXCETO INTRA) FICTÍCIAS", "PREVISÃO INICIAL", 1000.5],
-  ["RECEITAS (EXCETO INTRA) FICTÍCIAS", "RECEITAS REALIZADAS", 400.25],
-  ["DESPESAS FICTÍCIAS", "PREVISÃO INICIAL", 900],
-].map(([conta, coluna, valor]) => ({
-  exercicio: 2026,
-  periodo: 2,
-  cod_ibge: 4309209,
-  anexo: "RREO-Anexo 01",
-  rotulo: "Padrão",
-  coluna,
-  conta,
-  valor,
-}));
-await prisma.sourceDocument.create({
-  data: {
-    sourceId: siconfi.id,
-    municipalityId: m.id,
-    externalId: "rreo:2026:2:RREO-Anexo 01",
-    title: "RREO 2026, 2º bimestre (fictício)",
-    url: "https://example.org/e2e/siconfi",
-    contentHash: "e2e",
-    rawData: {
-      ente: "4309209",
-      exercicio: 2026,
+const REV_COLS = ["PREVISÃO INICIAL", "PREVISÃO ATUALIZADA (a)", "Até o Bimestre (c)", "% (c/a)"];
+const revenue = (exercicio: number, scale: number) =>
+  (
+    [
+      [
+        "ReceitasExcetoIntraOrcamentarias",
+        "RECEITAS (EXCETO INTRA-ORÇAMENTÁRIAS) (I)",
+        [1000.5, 1200, 400.25, 33.35],
+      ],
+      ["ReceitasCorrentes", "RECEITAS CORRENTES", [900, 1000, 350, 35]],
+      ["Impostos", "Impostos", [300, 300, 120, 40]],
+    ] as const
+  ).flatMap(([cod, conta, values]) =>
+    REV_COLS.map((coluna, i) => ({
+      exercicio,
       periodo: 2,
+      cod_ibge: 4309209,
       anexo: "RREO-Anexo 01",
-      rows: rreoRows,
+      rotulo: "Padrão",
+      coluna,
+      cod_conta: cod,
+      conta,
+      valor: i === 3 ? values[i] : Math.round(values[i]! * scale * 100) / 100,
+    })),
+  );
+const ROT02 = "Total das Despesas Exceto Intra-Orçamentárias";
+const expenses = (
+  [
+    ["DESPESAS (EXCETO INTRA-ORÇAMENTÁRIAS) (I)", 1000, 1100],
+    ["Legislativa", 50, 55],
+    ["Ação Legislativa", 50, 55],
+    ["Saúde", 300, 350],
+    ["Atenção Básica", 200, 230],
+    ["FU10 - Administração Geral", 100, 120],
+    ["Educação", 250, 260],
+    ["Ensino Fundamental", 250, 260],
+  ] as const
+).flatMap(([conta, ini, atu]) =>
+  [
+    ["DOTAÇÃO INICIAL", ini],
+    ["DOTAÇÃO ATUALIZADA (a)", atu],
+  ].map(([coluna, valor]) => ({
+    exercicio: 2026,
+    periodo: 2,
+    cod_ibge: 4309209,
+    anexo: "RREO-Anexo 02",
+    rotulo: ROT02,
+    coluna,
+    cod_conta: "RREO2TotalDespesas",
+    conta,
+    valor,
+  })),
+);
+for (const [exercicio, anexo, rows] of [
+  [2026, "RREO-Anexo 01", revenue(2026, 1)],
+  [2025, "RREO-Anexo 01", revenue(2025, 0.5)],
+  [2026, "RREO-Anexo 02", expenses],
+] as const) {
+  await prisma.sourceDocument.create({
+    data: {
+      sourceId: siconfi.id,
+      municipalityId: m.id,
+      externalId: `rreo:${exercicio}:2:${anexo}`,
+      title: `RREO ${exercicio}, 2º bimestre — ${anexo} (fictício)`,
+      url: "https://example.org/e2e/siconfi",
+      contentHash: `e2e-${exercicio}-${anexo}`,
+      rawData: { ente: "4309209", exercicio, periodo: 2, anexo, rows },
     },
-  },
-});
+  });
+}
 
 // Regra de IPTU fictícia publicada, para o simulador.
 const iptu = parseIptuRule(

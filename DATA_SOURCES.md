@@ -107,5 +107,17 @@ conteúdo em texto. Base e paginação foram confirmadas no código do pacote R 
 - Paginação ORDS: `items`, `hasMore`, `offset`, `limit`. A próxima página usa `offset = offset + limit`.
 - Campos conferidos em cada linha: `exercicio`, `periodo`, `cod_ibge`, `anexo`, `coluna`, `conta`.
   - Se faltar campo ou vier outro ente, a coleta falha sem gravar.
-- Guarda um documento versionado por exercício, bimestre e anexo. A conversão para receitas e despesas fica para
-  a Fase 4, a partir das colunas reais.
+- Guarda um documento versionado por exercício, bimestre e anexo. Coleta os Anexos 01 e 02 (config `anexos`
+  troca a lista).
+- Formato real conferido em 03/12/2026 na resposta de Gravataí (2025, 6º bimestre), lido pelo navegador:
+  - Campos: exercicio, demonstrativo, periodo, periodicidade, instituicao, cod_ibge, uf, populacao, anexo, esfera,
+    rotulo, coluna, cod_conta, conta, valor.
+  - Anexo 01 (receitas): colunas `PREVISÃO INICIAL`, `PREVISÃO ATUALIZADA (a)`, `No Bimestre (b)`, `% (b/a)`,
+    `Até o Bimestre (c)`, `% (c/a)`, `SALDO (a-c)`; total em `cod_conta = ReceitasExcetoIntraOrcamentarias`;
+    grupos com nome em maiúsculas (ex.: `RECEITAS CORRENTES`), detalhes em minúsculas (ex.: `Impostos`).
+  - Anexo 02 (despesas por função): `cod_conta = RREO2TotalDespesas` em todas as linhas; a conta é a função
+    (ex.: `Saúde`) seguida das subfunções (ex.: `Atenção Básica`, `FU10 - Administração Geral`). Colunas
+    conferidas: `DOTAÇÃO INICIAL`, `DOTAÇÃO ATUALIZADA (a)`; as de empenho e liquidação são lidas pelo nome
+    quando aparecem.
+- Páginas: `/transparencia/receitas` (Anexo 01) e `/transparencia/despesas` (Anexo 02). Funções reconhecidas
+  pela lista oficial da Portaria MOG nº 42/1999; nada é somado nem recalculado.
