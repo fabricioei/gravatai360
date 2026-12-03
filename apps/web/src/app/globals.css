@@ -421,3 +421,70 @@
 .motion:not(.motion-ready) [data-stagger] > * {
   opacity: 0;
 }
+
+/* Balão do mapa do Meu Bairro (MapLibre). */
+.maplibregl-popup-content {
+  border-radius: 1rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow-float);
+  font: inherit;
+}
+.maplibregl-popup-tip {
+  border-top-color: var(--surface) !important;
+  border-bottom-color: var(--surface) !important;
+}
+.g360-pop-img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: var(--muted);
+}
+.g360-pop-title {
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0.125rem 0;
+}
+.g360-pop-meta {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.g360-pop-link {
+  display: inline-flex;
+  margin-top: 0.5rem;
+  min-height: 2.25rem;
+  align-items: center;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Formulários com barra de ações fixa no celular: o que entra em foco não fica escondido atrás dela. */
+html:has(form[data-sticky-actions]) {
+  scroll-padding-bottom: 11rem;
+}
+@media (min-width: 1024px) {
+  html:has(form[data-sticky-actions]) {
+    scroll-padding-bottom: 0;
+  }
+}
+
+/* Controles do mapa com alvo de toque confortável (WCAG 2.5.8 e público idoso). */
+.maplibregl-ctrl.maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+}
+.maplibregl-ctrl .maplibregl-ctrl-attrib-button {
+  width: 32px;
+  height: 32px;
+}
+.maplibregl-ctrl-attrib a {
+  display: inline-block;
+  padding-block: 4px;
+}

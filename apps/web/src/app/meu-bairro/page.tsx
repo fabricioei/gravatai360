@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, Camera, Megaphone, Plus } from "lucide-react";
+import { BadgeCheck, Camera, List, Map as MapIcon, Megaphone, Plus } from "lucide-react";
 import { REPORT_PERIODS, REPORT_STATUS_FILTER } from "@g360/shared";
 import { Pager } from "@/components/procurement";
 import { SectionHead } from "@/components/section-head";
@@ -12,6 +12,7 @@ import {
   SLOGAN,
 } from "@/components/meu-bairro";
 import { CategoryIcon } from "@/components/report-icon";
+import { ReportMap } from "@/components/report-map";
 import {
   listCategories,
   listNeighborhoods,
@@ -47,7 +48,16 @@ const STEPS = [
   },
 ];
 
-function filterHref(f: ReportFilters, order: string, page: number) {
+function filterQuery(f: ReportFilters) {
+  const u = new URLSearchParams();
+  if (f.period) u.set("periodo", f.period);
+  if (f.neighborhoodSlug) u.set("bairro", f.neighborhoodSlug);
+  if (f.categorySlug) u.set("categoria", f.categorySlug);
+  if (f.status) u.set("situacao", f.status);
+  return u.toString();
+}
+
+function filterHref(f: ReportFilters, order: string, page: number, view = "lista") {
   const u = new URLSearchParams();
   if (f.period) u.set("periodo", f.period);
   if (f.neighborhoodSlug) u.set("bairro", f.neighborhoodSlug);
@@ -55,6 +65,7 @@ function filterHref(f: ReportFilters, order: string, page: number) {
   if (f.status) u.set("situacao", f.status);
   if (order === "apoios") u.set("ordem", "apoios");
   if (page > 1) u.set("pagina", String(page));
+  if (view === "mapa") u.set("visao", "mapa");
   const s = u.toString();
   return s ? `/meu-bairro?${s}#ocorrencias` : "/meu-bairro#ocorrencias";
 }
@@ -67,6 +78,7 @@ export default async function NeighborhoodPage({
   const sp = await searchParams;
   const filters = parseReportFilters(sp);
   const order = sp.ordem === "apoios" ? "apoios" : "recentes";
+  const view = sp.visao === "mapa" ? "mapa" : "lista";
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
   const [categories, neighborhoods, stats, data] = await Promise.all([
     listCategories({ activeOnly: true }).catch(() => []),
@@ -198,21 +210,46 @@ export default async function NeighborhoodPage({
               size="md"
               title={filters.status ? REPORT_STATUS_FILTER[filters.status].label : "Ocorrências"}
             />
-            <div
-              className="flex gap-1 rounded-full bg-muted p-1 text-sm"
-              role="group"
-              aria-label="Ordem"
-            >
-              {(["recentes", "apoios"] as const).map((o) => (
-                <Link
-                  key={o}
-                  href={filterHref(filters, o, 1)}
-                  aria-current={order === o ? "true" : undefined}
-                  className={`inline-flex h-10 items-center rounded-full px-4 font-medium ${order === o ? "bg-surface shadow-[var(--shadow-soft)]" : "text-muted-foreground"}`}
+            <div className="flex flex-wrap gap-2">
+              <div
+                className="flex gap-1 rounded-full bg-muted p-1 text-sm"
+                role="group"
+                aria-label="Ver em"
+              >
+                {(["lista", "mapa"] as const).map((v) => (
+                  <Link
+                    key={v}
+                    href={filterHref(filters, order, 1, v)}
+                    aria-current={view === v ? "true" : undefined}
+                    className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium ${view === v ? "bg-surface shadow-[var(--shadow-soft)]" : "text-muted-foreground"}`}
+                  >
+                    {v === "lista" ? (
+                      <List className="size-4" aria-hidden="true" />
+                    ) : (
+                      <MapIcon className="size-4" aria-hidden="true" />
+                    )}
+                    {v === "lista" ? "Lista" : "Mapa"}
+                  </Link>
+                ))}
+              </div>
+              {view === "lista" && (
+                <div
+                  className="flex gap-1 rounded-full bg-muted p-1 text-sm"
+                  role="group"
+                  aria-label="Ordem"
                 >
-                  {o === "recentes" ? "Mais recentes" : "Mais apoiadas"}
-                </Link>
-              ))}
+                  {(["recentes", "apoios"] as const).map((o) => (
+                    <Link
+                      key={o}
+                      href={filterHref(filters, o, 1)}
+                      aria-current={order === o ? "true" : undefined}
+                      className={`inline-flex h-10 items-center rounded-full px-4 font-medium ${order === o ? "bg-surface shadow-[var(--shadow-soft)]" : "text-muted-foreground"}`}
+                    >
+                      {o === "recentes" ? "Mais recentes" : "Mais apoiadas"}
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -220,32 +257,58 @@ export default async function NeighborhoodPage({
             {data.total === 1 ? "ocorrência publicada" : "ocorrências publicadas"}
             {filtered ? " com estes filtros" : ""}
           </p>
-          {data.total === 0 && (
-            <div className="panel p-6 sm:p-8">
-              <p className="font-semibold">
-                {filtered
-                  ? "Nenhuma ocorrência com estes filtros."
-                  : "Nenhuma ocorrência publicada até agora."}
-              </p>
-              <p className="mt-1 text-muted-foreground">
-                Viu um problema na sua rua? Registre: a equipe confere e publica.
-              </p>
-            </div>
+          {view === "mapa" ? (
+            <ReportMap query={filterQuery(filters)} />
+          ) : (
+            <>
+              {data.total === 0 && (
+                <div className="panel p-6 sm:p-8">
+                  <p className="font-semibold">
+                    {filtered
+                      ? "Nenhuma ocorrência com estes filtros."
+                      : "Nenhuma ocorrência publicada até agora."}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    Viu um problema na sua rua? Registre: a equipe confere e publica.
+                  </p>
+                </div>
+              )}
+              <ul data-stagger className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {data.rows.map((r) => (
+                  <li key={r.id}>
+                    <ReportCard r={r} />
+                  </li>
+                ))}
+              </ul>
+              <Pager
+                page={page}
+                pages={data.pages}
+                href={(p) => filterHref(filters, order, p)}
+                noun="ocorrências"
+              />
+            </>
           )}
-          <ul data-stagger className="grid gap-3 md:grid-cols-2">
-            {data.rows.map((r) => (
-              <li key={r.id}>
-                <ReportCard r={r} />
-              </li>
-            ))}
-          </ul>
-          <Pager
-            page={page}
-            pages={data.pages}
-            href={(p) => filterHref(filters, order, p)}
-            noun="ocorrências"
-          />
         </section>
+
+        {neighborhoods.length > 0 && (
+          <nav aria-labelledby="bairros" className="space-y-3">
+            <h2 id="bairros" className="text-sm font-medium text-muted-foreground">
+              Página de cada bairro
+            </h2>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {neighborhoods.map((n) => (
+                <li key={n.slug}>
+                  <Link
+                    href={`/meu-bairro/${n.slug}`}
+                    className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
+                  >
+                    {n.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
         <p className="text-sm text-muted-foreground">
           Registrar aqui não abre protocolo na Prefeitura. A equipe do Gravataí360 encaminha aos

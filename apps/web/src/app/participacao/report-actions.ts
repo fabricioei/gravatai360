@@ -4,16 +4,19 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@g360/database";
 import {
+  CITY_BOX,
   PARTICIPATION_DAILY_LIMIT,
   REPORT_MAX_PHOTOS,
   SUPPORTABLE_REPORT_STATUSES,
   contentSignals,
   hasPermission,
   reportSchema,
+  roundCoord,
 } from "@g360/shared";
 import { getViewer, safeReturnTo } from "@/lib/authz";
 import { recordAudit } from "@/lib/audit";
 import { getMunicipality } from "@/lib/data";
+import { neighborhoodAt, suggestPlace } from "@/lib/geocode";
 import { PhotoError, sanitizePhoto } from "@/lib/photos";
 import { findNearbyReports, nextProtocol, reportUrl } from "@/lib/reports";
 import { storage } from "@/lib/storage";
@@ -107,6 +110,13 @@ async function createReportInner(_prev: ReportFormState, fd: FormData): Promise<
       };
   }
 
+  // Sem bairro escolhido, mas com ponto no mapa: usa o polígono oficial que contém o ponto.
+  const neighborhoodId =
+    d.neighborhoodId ??
+    (d.lat !== undefined && d.lng !== undefined
+      ? ((await neighborhoodAt(d.lat, d.lng))?.id ?? undefined)
+      : undefined);
+
   const files = fd.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > REPORT_MAX_PHOTOS)
     return { ok: false, fieldErrors: { photos: `Envie no máximo ${REPORT_MAX_PHOTOS} fotos.` } };
@@ -137,7 +147,7 @@ async function createReportInner(_prev: ReportFormState, fd: FormData): Promise<
           title: d.title,
           description: d.description,
           locationHint: d.locationHint,
-          neighborhoodId: d.neighborhoodId ?? null,
+          neighborhoodId: neighborhoodId ?? null,
           anonymous: d.anonymous === "1",
           photoKey: processed[0]?.key ?? null,
           status: "UNDER_MODERATION",
@@ -278,4 +288,27 @@ export async function authorSolutionDecision(fd: FormData) {
   revalidatePath(url);
   revalidatePath("/meu-bairro");
   redirect(url);
+}
+
+const placeSchema = z.object({ lat: z.number().finite(), lng: z.number().finite() });
+
+/**
+ * Sugere rua e bairro para o ponto escolhido no formulário (a pessoa confirma ou corrige).
+ * Só para quem está registrando uma ocorrência; o ponto já chega arredondado (~100 m).
+ */
+export async function suggestReportPlace(input: { lat: number; lng: number }) {
+  const viewer = await getViewer();
+  if (!viewer || !hasPermission(viewer.roles, "citizen.participate")) return null;
+  const p = placeSchema.safeParse(input);
+  if (!p.success) return null;
+  const lat = roundCoord(p.data.lat);
+  const lng = roundCoord(p.data.lng);
+  if (
+    lat < CITY_BOX.minLat ||
+    lat > CITY_BOX.maxLat ||
+    lng < CITY_BOX.minLng ||
+    lng > CITY_BOX.maxLng
+  )
+    return { outside: true as const };
+  return { outside: false as const, ...(await suggestPlace(lat, lng)) };
 }

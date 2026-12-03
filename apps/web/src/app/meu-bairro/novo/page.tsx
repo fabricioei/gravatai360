@@ -7,8 +7,17 @@ import { listCategories, listNeighborhoods } from "@/lib/reports";
 
 export const metadata: Metadata = { title: "Registrar um problema", robots: { index: false } };
 
-export default async function NewReportPage() {
-  await requireUser("/meu-bairro/novo");
+export default async function NewReportPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const { bairro } = await searchParams;
+  await requireUser(
+    bairro && /^[a-z0-9-]{2,80}$/.test(bairro)
+      ? `/meu-bairro/novo?bairro=${bairro}`
+      : "/meu-bairro/novo",
+  );
   const [categories, neighborhoods] = await Promise.all([
     listCategories({ activeOnly: true }),
     listNeighborhoods(),
@@ -40,6 +49,7 @@ export default async function NewReportPage() {
             color: c.color,
           }))}
           neighborhoods={neighborhoods.map((n) => ({ id: n.id, name: n.name }))}
+          initialNeighborhoodId={neighborhoods.find((n) => n.slug === bairro)?.id ?? ""}
         />
       </div>
     </div>

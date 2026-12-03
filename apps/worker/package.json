@@ -14,6 +14,7 @@
     "tse:candidatos": "tsx src/cli/tse-candidatos.ts",
     "tse:fotos": "tsx src/cli/tse-fotos.ts",
     "camara:sessoes": "tsx src/cli/camara-sessoes.ts",
+    "bairros:importar": "tsx src/cli/bairros.ts",
     "coletar": "tsx src/cli/coletar.ts",
     "indexar": "tsx src/cli/indexar.ts"
   },

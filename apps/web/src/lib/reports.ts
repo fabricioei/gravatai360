@@ -1,4 +1,5 @@
 import "server-only";
+import type * as GeoJSON from "geojson";
 import { prisma, type Prisma } from "@g360/database";
 import {
   DUPLICATE_RADIUS_M,
@@ -53,6 +54,20 @@ export interface ReportFilters {
   status?: ReportStatusFilterKey;
 }
 
+/** Bairro oficial pelo endereço, com o contorno em GeoJSON quando houver polígono. */
+export async function getNeighborhood(slug: string) {
+  const m = await getMunicipality();
+  if (!m || !/^[a-z0-9-]{2,80}$/.test(slug)) return null;
+  const n = await prisma.neighborhood.findUnique({
+    where: { municipalityId_slug: { municipalityId: m.id, slug } },
+    select: { id: true, name: true, slug: true, sourceUrl: true },
+  });
+  if (!n) return null;
+  const [g] = await prisma.$queryRaw<{ geo: string | null }[]>`
+    SELECT ST_AsGeoJSON(boundary, 6) AS geo FROM neighborhoods WHERE id = ${n.id}`;
+  return { ...n, boundary: g?.geo ? (JSON.parse(g.geo) as GeoJSON.MultiPolygon) : null };
+}
+
 /** Lê os filtros do endereço, aceitando só valores conhecidos. */
 export function parseReportFilters(sp: Record<string, string | undefined>): ReportFilters {
   const slug = (v?: string) => (v && /^[a-z0-9-]{2,80}$/.test(v) ? v : undefined);
@@ -66,6 +81,11 @@ export function parseReportFilters(sp: Record<string, string | undefined>): Repo
         ? (sp.situacao as ReportStatusFilterKey)
         : undefined,
   };
+}
+
+/** Filtro público (mesmo da lista) para outras consultas, como o mapa. */
+export function reportWhere(f: ReportFilters) {
+  return baseWhere(f, true);
 }
 
 async function baseWhere(f: ReportFilters, withStatus: boolean) {
@@ -109,24 +129,36 @@ const listSelect = {
 } satisfies Prisma.CitizenReportSelect;
 
 export async function listReports(
-  f: ReportFilters & { order: "recentes" | "apoios"; page: number },
+  f: ReportFilters & {
+    order: "recentes" | "apoios" | "solucao";
+    page: number;
+    pageSize?: number;
+    /** Só ocorrências com pelo menos um apoio. */
+    supported?: boolean;
+  },
 ) {
-  const where = await baseWhere(f, true);
-  if (!where) return { rows: [], total: 0, pages: 1 };
+  const base = await baseWhere(f, true);
+  if (!base) return { rows: [], total: 0, pages: 1 };
+  const where: Prisma.CitizenReportWhereInput = f.supported
+    ? { ...base, supports: { some: {} } }
+    : base;
+  const size = f.pageSize ?? PAGE_SIZE;
   const [rows, total] = await Promise.all([
     prisma.citizenReport.findMany({
       where,
       orderBy:
         f.order === "apoios"
           ? [{ supports: { _count: "desc" } }, { createdAt: "desc" }]
-          : [{ createdAt: "desc" }],
-      skip: (f.page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+          : f.order === "solucao"
+            ? [{ resolvedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }]
+            : [{ createdAt: "desc" }],
+      skip: (f.page - 1) * size,
+      take: size,
       select: listSelect,
     }),
     prisma.citizenReport.count({ where }),
   ]);
-  return { rows, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  return { rows, total, pages: Math.max(1, Math.ceil(total / size)) };
 }
 export type ReportListRow = Awaited<ReturnType<typeof listReports>>["rows"][number];
 

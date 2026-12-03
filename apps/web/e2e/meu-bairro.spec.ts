@@ -263,3 +263,53 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await expect(page.getByRole("link", { name: new RegExp(tag) })).toBeVisible();
   await a11yAndOverflow(page);
 });
+
+test("página do bairro e mapa: contorno, indicadores, ponto no mapa e bairro já escolhido", async ({
+  page,
+}) => {
+  const slug = `bairro-teste-${Date.now().toString(36)}`;
+  // Quadrado pequeno no centro de Gravataí, como viria da malha oficial.
+  const [n] = await sql<{ id: string }>(
+    `INSERT INTO neighborhoods (id, "municipalityId", name, slug, "sourceUrl", boundary, "updatedAt")
+     SELECT 'nb_' || $1, m.id, 'Bairro Teste', $1, 'https://www.ibge.gov.br/',
+       ST_Multi(ST_GeomFromText('POLYGON((-51.0 -29.95,-50.98 -29.95,-50.98 -29.93,-51.0 -29.93,-51.0 -29.95))', 4326)),
+       now()
+     FROM municipalities m WHERE m.slug = 'gravatai' RETURNING id`,
+    [slug],
+  );
+  expect(n).toBeTruthy();
+
+  await page.goto(`/meu-bairro/${slug}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Bairro Teste" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Situação das ocorrências" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Mapa das ocorrências do bairro/ })).toBeVisible();
+  await expect(page.getByText("Nenhuma solução confirmada no bairro até agora.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Registrar um problema aqui" })).toHaveAttribute(
+    "href",
+    `/meu-bairro/novo?bairro=${slug}`,
+  );
+  await a11yAndOverflow(page);
+
+  // Bairro inexistente: 404.
+  const missing = await page.goto("/meu-bairro/bairro-que-nao-existe");
+  expect(missing?.status()).toBe(404);
+
+  // Mapa com os filtros da lista; a API devolve GeoJSON público.
+  await page.goto(`/meu-bairro?bairro=${slug}&visao=mapa`);
+  await expect(
+    page.getByRole("region", { name: "Mapa das ocorrências de Gravataí" }),
+  ).toBeVisible();
+  await expect(page.getByText(/ocorrências? com local no mapa/)).toBeVisible();
+  const api = await page.request.get(`/api/meu-bairro/mapa?bairro=${slug}`);
+  expect(api.ok()).toBe(true);
+  expect((await api.json()).type).toBe("FeatureCollection");
+
+  // Vindo do bairro, o formulário já abre com ele escolhido.
+  await signUp(page, "Paula Bairro", uniqueEmail("bairro"));
+  await page.goto(`/meu-bairro/novo?bairro=${slug}`);
+  await page.getByRole("button", { name: /Seguir sem foto|Continuar/ }).click();
+  await expect(page.getByLabel("Bairro")).toHaveValue(n!.id);
+  await expect(page.getByRole("region", { name: /Mapa para marcar o local/ })).toBeVisible();
+
+  await sql(`DELETE FROM neighborhoods WHERE id = $1`, [n!.id]);
+});

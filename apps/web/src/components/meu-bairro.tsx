@@ -259,7 +259,7 @@ export function ReportCard({ r }: { r: ReportListRow }) {
             <span className="text-xs font-medium text-muted-foreground">{r.categoryRef.name}</span>
           )}
         </div>
-        <p className="line-clamp-2 font-semibold leading-snug tracking-[-0.01em] group-hover:underline">
+        <p className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere] tracking-[-0.01em] group-hover:underline">
           {title}
         </p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

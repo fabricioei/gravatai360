@@ -35,9 +35,45 @@ registros antigos ganharam protocolo, categoria e linha do tempo na migração.
   sitemap.
 - `Permissions-Policy` passou a permitir `microphone=(self)` para o ditado por voz.
 
+## Etapa 2 (mapa e bairros)
+
+- **Mapa** com MapLibre GL (código aberto) e o estilo gratuito do OpenFreeMap
+  (`tiles.openfreemap.org`, sem chave). Pontos agrupados, cor da categoria por dentro e cor da situação
+  na borda, mapa de calor, "minha localização" e balão com foto, título, bairro e link. Em
+  `/meu-bairro?visao=mapa` o mapa usa os mesmos filtros da lista. Outro estilo pode ser usado com
+  `NEXT_PUBLIC_MAP_STYLE_URL` (o host entra sozinho na CSP).
+- **Escolher o ponto à mão** no passo 2 do formulário (toque ou arraste o marcador). Depois disso o
+  servidor sugere a rua pelo Nominatim (OpenStreetMap) e o bairro pelo polígono oficial. A consulta só
+  acontece quando a pessoa marca o ponto, no máximo 1 por segundo, com cache e identificação do site,
+  como pede a política de uso do Nominatim. `GEOCODER=off` desliga a sugestão de rua.
+- **Páginas por bairro** em `/meu-bairro/<bairro>`: indicadores, mapa com o contorno, mais recentes,
+  mais apoiadas, histórico de melhorias e botão "Registrar um problema aqui" (o bairro já vem
+  escolhido). Os vereadores que atuaram no bairro entram com o painel dos vereadores (etapa 5).
+
+### Carregar os bairros oficiais (VPS)
+
+Fonte recomendada: a malha de bairros do Censo 2022 do IBGE, que reúne os bairros instituídos por lei
+municipal. Confira no site do IBGE se Gravataí (código 4309209) está na malha; se não estiver, use o
+arquivo oficial da Prefeitura.
+
+1. Converta o shapefile para GeoJSON em latitude/longitude (EPSG:4326), só com Gravataí:
+
+   ```sh
+   ogr2ogr -f GeoJSON -t_srs EPSG:4326 -where "CD_MUN = '4309209'" bairros.geojson BR_bairros_CD2022.shp
+   ```
+
+2. Simule (não grava nada) e confira os nomes:
+
+   ```sh
+   pnpm --filter @g360/worker bairros:importar /caminho/completo/bairros.geojson --fonte https://<página oficial> --simular
+   ```
+
+3. Rode sem `--simular`. Cria ou atualiza os bairros pelo nome, grava o polígono e liga as ocorrências
+   sem bairro ao polígono que contém o ponto. Nunca apaga bairros; os que não estão no arquivo só
+   aparecem na lista do resultado. Se o campo do nome não for `NM_BAIRRO`, use `--campo-nome`.
+
 ## Próximas etapas
 
-2. Mapa interativo, bairros oficiais e páginas por bairro.
 3. Moderação e administração (categorias, bairros, contatos, fusão de duplicadas, relatórios).
 4. Encaminhamentos com fila de envios e notificações (e-mail liga com `SMTP_*`; WhatsApp só com
    autorização).

@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { Button, Label } from "@g360/ui";
 import { PHOTO_MAX_SIDE, REPORT_MAX_PHOTOS, roundCoord } from "@g360/shared";
-import { createReport, type ReportFormState } from "@/app/participacao/report-actions";
+import dynamic from "next/dynamic";
+import {
+  createReport,
+  suggestReportPlace,
+  type ReportFormState,
+} from "@/app/participacao/report-actions";
 import { CategoryIcon } from "@/components/report-icon";
 
 export interface FormCategory {
@@ -27,6 +32,14 @@ export interface FormCategory {
   icon: string;
   color: string;
 }
+
+const LocationPicker = dynamic(
+  () => import("@/components/location-picker").then((m) => m.LocationPicker),
+  {
+    ssr: false,
+    loading: () => <div className="h-[min(48vh,340px)] rounded-[1.375rem] bg-muted" />,
+  },
+);
 
 const STEPS = ["Fotos", "Local", "Problema", "Enviar"] as const;
 /** Em que etapa está cada campo (para voltar à etapa certa quando o servidor aponta um erro). */
@@ -92,9 +105,12 @@ type Recognition = {
 export function ReportForm({
   categories,
   neighborhoods,
+  initialNeighborhoodId = "",
 }: {
   categories: FormCategory[];
   neighborhoods: { id: string; name: string }[];
+  /** Bairro já escolhido quando a pessoa vem da página do bairro. */
+  initialNeighborhoodId?: string;
 }) {
   const [state, action, pending] = useActionState<ReportFormState, FormData>(createReport, {
     ok: false,
@@ -108,7 +124,7 @@ export function ReportForm({
   const [geoMsg, setGeoMsg] = useState("");
   const [locating, setLocating] = useState(false);
   const [locationHint, setLocationHint] = useState("");
-  const [neighborhoodId, setNeighborhoodId] = useState("");
+  const [neighborhoodId, setNeighborhoodId] = useState(initialNeighborhoodId);
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -175,6 +191,34 @@ export function ReportForm({
     });
   }
 
+  const [placeMsg, setPlaceMsg] = useState("");
+  /** Ponto escolhido (GPS ou mapa): arredonda e pede sugestão de rua e bairro. */
+  async function setPoint(lat: number, lng: number) {
+    const p = { lat: roundCoord(lat), lng: roundCoord(lng) };
+    setCoords(p);
+    setPlaceMsg("");
+    const s = await suggestReportPlace(p).catch(() => null);
+    if (!s) return;
+    if (s.outside) {
+      setPlaceMsg("Esse ponto parece estar fora de Gravataí. Confira no mapa.");
+      return;
+    }
+    const bits: string[] = [];
+    if (s.street) {
+      setLocationHint((h) => (h.trim() ? h : s.street!));
+      bits.push(`rua sugerida: ${s.street}`);
+    }
+    if (s.neighborhood) {
+      setNeighborhoodId((n) => n || s.neighborhood!.id);
+      bits.push(`bairro ${s.neighborhood.name}`);
+    }
+    setPlaceMsg(
+      bits.length
+        ? `Encontramos ${bits.join(" e ")}. Confira e corrija se precisar.`
+        : "Ponto marcado. Escreva a rua e um ponto de referência.",
+    );
+  }
+
   function locate() {
     if (!("geolocation" in navigator)) {
       setGeoMsg("Seu aparelho não informa a localização. Escreva a rua e um ponto de referência.");
@@ -186,8 +230,8 @@ export function ReportForm({
       (p) => {
         setLocating(false);
         // Arredonda já no aparelho (~100 m); o servidor arredonda de novo.
-        setCoords({ lat: roundCoord(p.coords.latitude), lng: roundCoord(p.coords.longitude) });
         setGeoMsg("Localização aproximada adicionada (cerca de 100 m de precisão).");
+        void setPoint(p.coords.latitude, p.coords.longitude);
       },
       () => {
         setLocating(false);
@@ -245,7 +289,7 @@ export function ReportForm({
   const nb = neighborhoods.find((n) => n.id === neighborhoodId);
 
   return (
-    <form action={action} className="mx-auto max-w-2xl" noValidate>
+    <form action={action} className="mx-auto max-w-2xl" data-sticky-actions noValidate>
       <ol className="mb-8 grid grid-cols-4 gap-2" aria-label="Etapas">
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === step ? "step" : undefined} className="space-y-2">
@@ -404,6 +448,15 @@ export function ReportForm({
           {geoMsg ||
             "O celular pede sua autorização. Guardamos só um ponto aproximado (cerca de 100 m)."}
         </p>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Ou toque no mapa para marcar o ponto</p>
+          {step === 1 && (
+            <LocationPicker value={coords} onPick={(p) => void setPoint(p.lat, p.lng)} />
+          )}
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {placeMsg}
+          </p>
+        </div>
         <Err id="lat-erro" text={err.lat} />
         <input type="hidden" name="lat" value={coords?.lat ?? ""} />
         <input type="hidden" name="lng" value={coords?.lng ?? ""} />
