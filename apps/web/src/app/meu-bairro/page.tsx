@@ -98,7 +98,7 @@ export default async function NeighborhoodPage({
             Nenhum problema publicado{category ? " deste tipo" : ""} até agora.
           </p>
         )}
-        <ul className="record-list grid sm:grid-cols-2 sm:gap-x-10">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {data.rows.map((r) => (
             <li key={r.id}>
               <Link href={`/meu-bairro/problemas/${r.id}`} className="group block h-full">

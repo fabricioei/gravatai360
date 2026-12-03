@@ -40,7 +40,7 @@ function Rows({ rows }: { rows: AttendanceRow[] }) {
       {rows.map((r) => (
         <li
           key={r.session.id}
-          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
+          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3"
         >
           <span>
             <span className="font-medium">{formatDay(r.session.date)}</span>
@@ -147,7 +147,7 @@ export function AttendanceTable({
         Comparecimento às sessões
       </h2>
       <AttendancePeriod summary={overall} />
-      <div className="overflow-x-auto">
+      <div className="data-frame">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <caption className="sr-only">
             Presença dos vereadores em exercício nas sessões importadas, em ordem alfabética
