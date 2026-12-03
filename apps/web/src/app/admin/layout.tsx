@@ -18,6 +18,7 @@ const ITEMS: AdminNavItem[] = [
   { href: "/admin/seguranca", label: "Segurança", ready: true },
   { href: "/admin/representantes", label: "Representantes", ready: true },
   { href: "/admin/projetos", label: "Projetos", ready: true },
+  { href: "/admin/leis", label: "Leis e decretos", ready: true },
   { href: "/admin/importacao", label: "Importação manual", ready: true },
   { href: "/admin/resumos", label: "Resumos simples", ready: true },
   { href: "/admin/ia", label: "Uso da IA", ready: true },

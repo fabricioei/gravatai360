@@ -29,6 +29,8 @@ await prisma.comment.deleteMany({});
 await prisma.moderationItem.deleteMany({});
 await prisma.notification.deleteMany({});
 await prisma.follow.deleteMany({ where: { targetType: { in: ["REPRESENTATIVE", "BILL"] } } });
+await prisma.law.deleteMany({ where: { municipalityId: m.id } });
+await prisma.decree.deleteMany({ where: { municipalityId: m.id } });
 await prisma.legislativeVote.deleteMany({ where: { project: { municipalityId: m.id } } });
 await prisma.legislativeProject.deleteMany({ where: { municipalityId: m.id } });
 await prisma.legislativeSession.deleteMany({ where: { municipalityId: m.id } });
@@ -84,6 +86,7 @@ const parsed = parseLegislativeImport({
       year: 2026,
       summary: "Projeto fictício de teste sobre iluminação de praças",
       stage: "APPROVED",
+      filedAt: "2026-02-02",
       topics: ["Iluminação"],
       sourceUrl: SRC,
       authors: [{ name: "Vereadora Teste Alfa", representative: "vereadora-teste-alfa" }],
@@ -123,6 +126,45 @@ const parsed = parseLegislativeImport({
       sourceUrl: SRC,
     },
   ],
+  laws: [
+    {
+      kind: "Lei Ordinária",
+      number: 9001,
+      year: 2026,
+      summary: "Lei fictícia de teste sobre iluminação de praças",
+      sanctionedAt: "2026-03-20",
+      publishedAt: "2026-03-21",
+      effectiveFrom: "2026-03-21",
+      project: "e2e-pl-10-2026",
+      officialUrl: `${SRC}/lei-9001.pdf`,
+    },
+    {
+      kind: "Lei Complementar",
+      number: 501,
+      year: 2020,
+      summary: "Lei complementar fictícia já revogada",
+      publishedAt: "2020-05-10",
+      effectiveFrom: "2020-05-10",
+      revokedAt: "2024-01-01",
+      officialUrl: `${SRC}/lc-501.pdf`,
+    },
+    {
+      kind: "Lei Ordinária",
+      number: 9002,
+      year: 2026,
+      summary: "Lei fictícia ainda em revisão (não deve aparecer)",
+      officialUrl: `${SRC}/lei-9002.pdf`,
+    },
+  ],
+  decrees: [
+    {
+      number: "8.123",
+      year: 2026,
+      summary: "Decreto fictício de teste sobre horário de atendimento",
+      publishedAt: "2026-04-02",
+      officialUrl: `${SRC}/decreto-8123.pdf`,
+    },
+  ],
 });
 if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
 const r = await runLegislativeImport(prisma, {
@@ -140,5 +182,10 @@ await prisma.legislativeProject.updateMany({
   where: { municipalityId: m.id },
   data: { status: "PUBLISHED" },
 });
+await prisma.law.updateMany({
+  where: { municipalityId: m.id, number: { not: 9002 } },
+  data: { status: "PUBLISHED" },
+});
+await prisma.decree.updateMany({ where: { municipalityId: m.id }, data: { status: "PUBLISHED" } });
 console.warn("Fixture legislativa E2E aplicada e publicada.");
 await prisma.$disconnect();

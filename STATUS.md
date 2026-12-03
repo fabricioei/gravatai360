@@ -22,7 +22,24 @@
   população do SICONFI, única conta nossa) e dívida líquida sobre a receita. Novo coletor `siconfi.comparativo`
   (semanal). Códigos IBGE das 7 cidades conferidos na API de localidades do IBGE (resolve a pendência do código
   de Gravataí).
-- Ainda dependem de fonte: ISS, indicadores, legislação e notícias.
+- Ainda dependem de fonte: ISS e indicadores.
+
+## Política, legislação e central de atualizações (03/12/2026)
+
+- **Legislação** (`/legislacao`): leis e decretos com ementa, datas, situação de vigência (só pelas datas da
+  publicação; sem data de vigência mostra "Vigência não informada"), projeto de origem e link do texto oficial.
+  Busca por ementa ou número, filtro por ano e espécie.
+- **Política** (`/politica`): prefeito e vice, quantidades publicadas, projetos atualizados, últimas votações e
+  leis recentes, cada bloco com estado vazio honesto.
+- **Central de atualizações** (`/noticias`): linha do tempo montada só com registros já publicados (leis,
+  decretos, projetos apresentados, votações, licitações, contratos e relatórios do SICONFI), com data do ato e
+  fonte. Sem texto de IA e sem reprodução de imprensa.
+- Importação manual aceita `laws` e `decrees` (ver `docs/IMPORTACAO.md`); revisão em **Painel → Leis e
+  decretos**, com auditoria.
+- **Testado:** unidades (vigência, validação), importação no Postgres (criação, idempotência, volta à revisão,
+  projeto inexistente), E2E com dados fictícios nas 5 telas com acessibilidade e fluxo do editor publicando um
+  decreto. **Depende de dados:** Diário Oficial / Câmara ainda não têm coletor; leis e decretos chegam por
+  importação manual conferida.
 
 ## Fase 7 — backups fora do VPS (03/12/2026)
 

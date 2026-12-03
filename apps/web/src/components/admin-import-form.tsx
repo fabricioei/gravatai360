@@ -14,6 +14,8 @@ const LABELS: Record<string, string> = {
   sessions: "Sessões",
   attendance: "Presenças",
   votes: "Votos",
+  laws: "Leis",
+  decrees: "Decretos",
 };
 
 export function AdminImportForm() {

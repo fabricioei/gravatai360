@@ -275,3 +275,157 @@ export async function listFollows(userId: string) {
       : [];
   });
 }
+
+const publishedAct = { status: "PUBLISHED" as const, ...notDemo };
+export const LEGISLATION_PAGE_SIZE = 20;
+
+/** Leis publicadas no portal, com filtros de texto, ano e tipo. */
+export async function listLaws(filter: { q?: string; year?: number; kind?: string; page: number }) {
+  const m = await getMunicipality();
+  if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[], kinds: [] as string[] };
+  const where: Prisma.LawWhereInput = {
+    municipalityId: m.id,
+    ...publishedAct,
+    ...(filter.year ? { year: filter.year } : {}),
+    ...(filter.kind ? { kind: filter.kind } : {}),
+    ...(filter.q
+      ? {
+          OR: [
+            { summary: { contains: filter.q, mode: "insensitive" } },
+            ...(/^\d+$/.test(filter.q) ? [{ number: Number(filter.q) }] : []),
+          ],
+        }
+      : {}),
+  };
+  const take = LEGISLATION_PAGE_SIZE;
+  const [rows, total, facets] = await Promise.all([
+    prisma.law.findMany({
+      where,
+      include: {
+        project: {
+          select: { id: true, kind: true, number: true, year: true, status: true, origin: true },
+        },
+      },
+      orderBy: [{ year: "desc" }, { number: "desc" }],
+      skip: (filter.page - 1) * take,
+      take,
+    }),
+    prisma.law.count({ where }),
+    prisma.law.findMany({
+      where: { municipalityId: m.id, ...publishedAct },
+      select: { year: true, kind: true },
+    }),
+  ]);
+  return {
+    // O projeto de origem só é ligado se também estiver publicado.
+    rows: rows.map((r) => ({
+      ...r,
+      project:
+        r.project &&
+        r.project.status === "PUBLISHED" &&
+        (process.env.NODE_ENV !== "production" || r.project.origin !== "DEMO")
+          ? r.project
+          : null,
+    })),
+    total,
+    pages: Math.max(1, Math.ceil(total / take)),
+    years: [...new Set(facets.map((f) => f.year))].sort((a, b) => b - a),
+    kinds: [...new Set(facets.map((f) => f.kind))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+  };
+}
+
+/** Decretos publicados no portal. */
+export async function listDecrees(filter: { q?: string; year?: number; page: number }) {
+  const m = await getMunicipality();
+  if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[] };
+  const where: Prisma.DecreeWhereInput = {
+    municipalityId: m.id,
+    ...publishedAct,
+    ...(filter.year ? { year: filter.year } : {}),
+    ...(filter.q
+      ? {
+          OR: [
+            { summary: { contains: filter.q, mode: "insensitive" } },
+            { number: { contains: filter.q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+  const take = LEGISLATION_PAGE_SIZE;
+  const [rows, total, facets] = await Promise.all([
+    prisma.decree.findMany({
+      where,
+      orderBy: [{ year: "desc" }, { publishedAt: "desc" }, { number: "desc" }],
+      skip: (filter.page - 1) * take,
+      take,
+    }),
+    prisma.decree.count({ where }),
+    prisma.decree.findMany({
+      where: { municipalityId: m.id, ...publishedAct },
+      select: { year: true },
+    }),
+  ]);
+  return {
+    rows,
+    total,
+    pages: Math.max(1, Math.ceil(total / take)),
+    years: [...new Set(facets.map((f) => f.year))].sort((a, b) => b - a),
+  };
+}
+
+/** Resumo da área de política: quantidades e itens mais recentes, tudo publicado. */
+export async function getPoliticsOverview() {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const [councilors, projects, projectCount, laws, lawCount, decreeCount, votes] =
+    await Promise.all([
+      prisma.representative.count({
+        where: {
+          municipalityId: m.id,
+          ...publishedRep,
+          terms: { some: { office: "COUNCILOR", isActive: true } },
+        },
+      }),
+      prisma.legislativeProject.findMany({
+        where: { municipalityId: m.id, ...publishedProject },
+        orderBy: [{ updatedAt: "desc" }],
+        take: 5,
+        select: { id: true, kind: true, number: true, year: true, summary: true, stage: true },
+      }),
+      prisma.legislativeProject.count({ where: { municipalityId: m.id, ...publishedProject } }),
+      prisma.law.findMany({
+        where: { municipalityId: m.id, ...publishedAct },
+        orderBy: [{ year: "desc" }, { number: "desc" }],
+        take: 5,
+        select: {
+          id: true,
+          kind: true,
+          number: true,
+          year: true,
+          summary: true,
+          officialUrl: true,
+          effectiveFrom: true,
+          revokedAt: true,
+        },
+      }),
+      prisma.law.count({ where: { municipalityId: m.id, ...publishedAct } }),
+      prisma.decree.count({ where: { municipalityId: m.id, ...publishedAct } }),
+      prisma.legislativeVote.findMany({
+        where: {
+          project: { municipalityId: m.id, ...publishedProject },
+          representative: publishedRep,
+        },
+        distinct: ["projectId", "votedAt", "roundLabel"],
+        orderBy: { votedAt: "desc" },
+        take: 5,
+        select: {
+          votedAt: true,
+          roundLabel: true,
+          result: true,
+          sourceUrl: true,
+          project: { select: { id: true, kind: true, number: true, year: true, summary: true } },
+        },
+      }),
+    ]);
+  return { councilors, projects, projectCount, laws, lawCount, decreeCount, votes };
+}
