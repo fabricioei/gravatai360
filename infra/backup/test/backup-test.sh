@@ -44,6 +44,7 @@ export OFFSITE_S3_ENDPOINT="http://127.0.0.1:$port" OFFSITE_S3_BUCKET=backups-te
 export OFFSITE_S3_ACCESS_KEY="$key" OFFSITE_S3_SECRET_KEY="$secret"
 export BACKUP_HEARTBEAT_URL="http://127.0.0.1:5056/ping/abc" BACKUP_VERIFY_DAY="$(date -u +%d)"
 export VERIFY_DB=gravatai360_verify_teste
+export BACKUP_STATUS_FILE="$work/status/status.json"
 
 echo "1) backup completo: banco + fotos + cópia S3 + teste de restauração + aviso"
 sh "$scripts/backup-loop.sh" --now > "$work/run1.log" 2>&1 || { cat "$work/run1.log"; fail "backup --now"; }
@@ -63,6 +64,13 @@ head = s3.head_object(Bucket="backups-teste", Key=f"teste/{name}")
 assert head["ContentLength"] == int(size), (head["ContentLength"], size)
 PYEOF
 psql -d postgres -tA -c "SELECT 1 FROM pg_database WHERE datname = '$VERIFY_DB'" | grep -q 1 && fail "banco temporário ficou"
+"$PY" - "$BACKUP_STATUS_FILE" "$(basename "$dump")" <<'PYEOF' || fail "status do backup inválido"
+import json, sys
+s = json.load(open(sys.argv[1]))
+assert s["result"] == "ok" and s["offsite"] is True and s["verified"] is True, s
+assert [f["name"] for f in s["files"]][0] == sys.argv[2] and len(s["files"]) == 2, s
+assert json.load(open(sys.argv[1].replace("status.json", "last-ok.json"))) == s
+PYEOF
 
 echo "2) o arquivo é criptografado e restaura (fotos)"
 grep -q "foto de teste" "$fotos" && fail "fotos em texto claro"
@@ -77,6 +85,9 @@ OFFSITE_S3_SECRET_KEY="errada" BACKUP_VERIFY_DAY="" sh "$scripts/backup-loop.sh"
 grep -q '"event":"offsite_failed"' "$work/run2.log" || { cat "$work/run2.log"; fail "sem offsite_failed"; }
 grep -qx "/ping/abc/fail" "$work/hb.log" || fail "aviso de falha não chegou"
 grep -q "errada" "$work/run2.log" && fail "segredo apareceu no log"
+grep -q '"result":"fail"' "$BACKUP_STATUS_FILE" || fail "status não registrou a falha"
+grep -q '"result":"ok"' "$work/status/last-ok.json" || fail "falha apagou o último sucesso"
+grep -q "errada" "$BACKUP_STATUS_FILE" && fail "segredo apareceu no status"
 
 echo "4) teste de restauração recusa o banco de produção"
 VERIFY_DB="$PGDATABASE" sh "$scripts/verify.sh" "$dump" 2>/dev/null && fail "verify aceitou o banco de produção"

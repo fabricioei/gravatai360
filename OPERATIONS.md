@@ -46,6 +46,11 @@ tamanho do objeto é conferido. Se o envio falhar, o backup conta como falho.
 como healthchecks.io seguem esse formato e mandam e-mail quando o aviso não chega no prazo (configure lá
 "a cada 1 dia, tolerância de 2 horas").
 
+A situação da última execução também aparece em **Painel → Backup** (`/admin/backup`): resultado, horário,
+arquivos e tamanhos, se a cópia externa foi enviada e se houve teste de restauração. O serviço grava um resumo
+sem segredos no volume `backupstatus` (`status.json` e `last-ok.json`), montado só para leitura no site. O painel
+avisa quando não há backup concluído nas últimas 26 horas.
+
 ### Teste de restauração automático
 
 No dia `BACKUP_VERIFY_DAY` de cada mês (padrão 1), depois do backup, o banco do dia é restaurado num banco
