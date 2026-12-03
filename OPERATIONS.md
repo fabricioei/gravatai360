@@ -16,16 +16,59 @@ Intervalo mínimo de 60 s por tarefa e limite de 10 tarefas/min por fila. Detalh
 
 ## Backups
 
-O serviço `backup` gera diariamente (`BACKUP_HOUR_UTC`) `backups/gravatai360-*.dump.enc` (pg_dump custom +
-AES-256/PBKDF2) e remove arquivos com mais de `BACKUP_RETENTION_DAYS` dias. **Copie os backups para fora do
-VPS.** Guarde a `BACKUP_PASSPHRASE` em local separado.
+O serviço `backup` roda uma vez por dia (`BACKUP_HOUR_UTC`) e gera, criptografados com AES-256/PBKDF2 e a
+`BACKUP_PASSPHRASE`:
 
-Teste de restauração (mensal, em banco separado — o script recusa restaurar sobre produção):
+- `backups/gravatai360-*.dump.enc`: banco inteiro (pg_dump custom);
+- `backups/gravatai360-fotos-*.tar.enc`: fotos enviadas pelos cidadãos (volume do MinIO), se
+  `BACKUP_INCLUDE_FILES=1`. A cópia é feita com o MinIO ligado; uma foto enviada no exato momento pode ficar
+  para o backup do dia seguinte.
+
+Arquivos com mais de `BACKUP_RETENTION_DAYS` dias são apagados do VPS. Guarde a `BACKUP_PASSPHRASE` fora do
+VPS (sem ela, nenhum backup abre).
+
+### Cópia fora do VPS (recomendado)
+
+Preencha `OFFSITE_S3_*` no `.env.production` com um bucket compatível com S3 de outro provedor (AWS S3,
+Cloudflare R2, Backblaze B2, Wasabi). Depois de cada backup, os arquivos são enviados com assinatura SigV4 e o
+tamanho do objeto é conferido. Se o envio falhar, o backup conta como falho.
+
+- Crie uma chave **só com permissão de gravar e ler** nesse bucket (sem apagar), para que um invasor do VPS
+  não consiga apagar as cópias.
+- A retenção no bucket é uma regra de ciclo de vida do próprio provedor (ex.: apagar após 90 dias).
+- Exemplos de `OFFSITE_S3_ENDPOINT`: `https://s3.us-east-1.amazonaws.com`,
+  `https://<conta>.r2.cloudflarestorage.com` (região `auto`), `https://s3.us-west-004.backblazeb2.com`.
+- Os arquivos ficam em `<bucket>/<OFFSITE_S3_PREFIX>/`. Já vão criptografados; o provedor não lê o conteúdo.
+
+### Aviso quando o backup falha
+
+`BACKUP_HEARTBEAT_URL` recebe um GET a cada backup bem-sucedido e um GET em `<url>/fail` quando falha. Serviços
+como healthchecks.io seguem esse formato e mandam e-mail quando o aviso não chega no prazo (configure lá
+"a cada 1 dia, tolerância de 2 horas").
+
+### Teste de restauração automático
+
+No dia `BACKUP_VERIFY_DAY` de cada mês (padrão 1), depois do backup, o banco do dia é restaurado num banco
+temporário (`gravatai360_verify`), o serviço confere tabelas e migrações e apaga o banco temporário. Se falhar,
+o backup conta como falho e o monitor é avisado.
+
+### Comandos
 
 ```bash
+# Testar a configuração agora (gera, envia, avisa o monitor):
+docker compose -f docker-compose.prod.yml run --rm backup --now
+
+# Restaurar o banco em um banco de teste (o script recusa restaurar sobre produção):
 docker compose -f docker-compose.prod.yml run --rm -e TARGET_DB=gravatai360_restore_test \
   --entrypoint /bin/sh backup /scripts/restore.sh /backups/<arquivo>.dump.enc
+
+# Restaurar as fotos em uma pasta vazia (não sobrescreve nada):
+docker compose -f docker-compose.prod.yml run --rm -v "$PWD/fotos-restauradas:/restore" \
+  --entrypoint /bin/sh backup /scripts/restore-files.sh /backups/<arquivo>.tar.enc /restore
 ```
+
+Para trazer um arquivo do bucket de volta ao VPS, baixe-o pelo painel do provedor (ou com a CLI dele) para a
+pasta `backups/` e use os comandos acima.
 
 ## Logs
 
