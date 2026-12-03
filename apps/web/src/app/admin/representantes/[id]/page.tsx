@@ -136,6 +136,14 @@ export default async function AdminRepresentativePage({
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {rep.photoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={rep.photoUrl}
+                alt={`Foto oficial de ${rep.ballotName}`}
+                className="size-32 rounded-xl border border-border object-cover"
+              />
+            )}
+            {rep.photoUrl && (
               <p className="break-all">
                 Foto: {rep.photoUrl}{" "}
                 {rep.photoSourceUrl && <SourceLink href={rep.photoSourceUrl} label="origem" />}

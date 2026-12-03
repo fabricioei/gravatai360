@@ -124,6 +124,31 @@ docker compose -f docker-compose.prod.yml --env-file .env.production \
 - Quem já importou os eleitos pode importar de novo o arquivo completo: os perfis são atualizados e, se já
   estavam publicados, voltam para revisão.
 
+### Fotos oficiais de candidatura (opcional)
+
+Rode **depois do passo 4** (a importação grava o número do candidato no TSE em cada perfil):
+
+1. No Portal de Dados Abertos do TSE, no conjunto **Candidatos - 2024**, baixe o arquivo de **fotos de
+   candidatos do RS** e extraia em `~/tse/fotos`. O arquivo é grande: traz todos os candidatos do estado.
+2. Simule primeiro. Nada é gravado e a saída lista quem teve foto encontrada:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production \
+  run --rm --no-deps -T -v ~/tse:/dados:ro worker \
+  pnpm tse:fotos /dados/fotos --fonte "<PÁGINA DO CONJUNTO CANDIDATOS 2024>" --simular
+```
+
+3. Rode de novo sem `--simular` para gravar.
+
+- A foto é ligada pelo número sequencial do candidato (`SQ_CANDIDATO`) que aparece no nome do arquivo, com
+  qualquer prefixo ou sufixo. Se a saída disser "sem foto na pasta" para todos, o nome dos arquivos não traz
+  esse número: envie um exemplo de nome de arquivo.
+- A imagem é regravada em WebP com no máximo 600 px, sem metadados, e fica no MinIO do próprio VPS.
+- Perfil já publicado **volta para revisão**: confira a foto em `/admin/representantes` e publique de novo.
+  Para evitar a segunda revisão, rode as fotos antes de publicar os perfis.
+- Reimportar o arquivo dos eleitos não apaga a foto nem a biografia já gravadas.
+- Não conferido com o arquivo real do TSE: o nome dos arquivos de foto.
+
 ## 4. Importar, conferir e publicar
 
 1. Entre no painel com MFA e abra **/admin/importacao**.
