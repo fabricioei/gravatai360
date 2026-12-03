@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { prisma } from "@g360/database";
 import { recordSecurityEvent } from "./audit";
+import { authRateLimitStore } from "./rate-limit-store";
 
 const google =
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
@@ -58,6 +59,8 @@ function createAuth() {
       enabled: process.env.NODE_ENV !== "test",
       window: 60,
       max: Number(process.env.AUTH_RATE_MAX_PER_MIN ?? 60),
+      // Redis quando houver REDIS_URL (vale entre reinícios e instâncias); senão, memória.
+      customStorage: authRateLimitStore(),
       customRules: {
         "/sign-in/email": { window: 60, max: Number(process.env.AUTH_SIGNIN_MAX_PER_MIN ?? 5) },
         "/sign-up/email": { window: 300, max: Number(process.env.AUTH_SIGNUP_MAX_PER_5MIN ?? 5) },

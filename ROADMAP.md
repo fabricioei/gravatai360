@@ -8,7 +8,7 @@
 | 4 — Transparência  | Receitas, despesas, impostos e simulador de IPTU, licitações, contratos, obras                  | **Concluída (código)**; dados após coleta e lei do IPTU   |
 | 5 — Participação   | Minha Voz, ideias, consultas, comentários, Meu bairro, notificações                             | Concluída no código (02/12/2026)                          |
 | 6 — IA             | Gravi, busca semântica, RAG com citações, resumos, agente verificador                           | **Concluída (código)**; ligar com `OPENAI_API_KEY` no VPS |
-| 7 — Produção       | Hardening, CSP com nonce, otimização, staging, validação das integrações, deploy público        | Planejada                                                 |
+| 7 — Produção       | Hardening, CSP com nonce, otimização, staging, validação das integrações, deploy público        | Em andamento: parte do código feita                       |
 
 Recomendação: executar a investigação de fontes da Fase 3 em paralelo à Fase 2, porque os perfis de
 vereadores dependem de dados da Câmara verificados.

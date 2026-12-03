@@ -5,6 +5,13 @@
 # =============================================================================
 name: gravatai360
 
+# Rotação de logs: no máximo 5 arquivos de 10 MB por serviço (sem isso o disco do VPS enche com o tempo).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 x-app-env: &app-env
   NODE_ENV: production
   DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -40,6 +47,7 @@ x-app-env: &app-env
 
 services:
   caddy:
+    logging: *default-logging
     image: caddy:2.10-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
@@ -56,6 +64,7 @@ services:
     networks: [edge]
 
   web:
+    logging: *default-logging
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -72,6 +81,7 @@ services:
     networks: [edge, internal]
 
   worker:
+    logging: *default-logging
     build:
       context: .
       dockerfile: apps/worker/Dockerfile
@@ -91,6 +101,7 @@ services:
 
   # Executa migrações e o seed de referência a cada deploy (idempotente) e encerra.
   migrate:
+    logging: *default-logging
     image: gravatai360-worker:${IMAGE_TAG:-latest}
     build:
       context: .
@@ -105,6 +116,7 @@ services:
     restart: "no"
 
   postgres:
+    logging: *default-logging
     build: ./infra/postgres
     image: gravatai360-postgres:16
     restart: unless-stopped
@@ -121,6 +133,7 @@ services:
     networks: [internal]
 
   redis:
+    logging: *default-logging
     image: redis:7.4-alpine
     restart: unless-stopped
     command:
@@ -143,6 +156,7 @@ services:
     networks: [internal]
 
   minio:
+    logging: *default-logging
     # minio/minio saiu do Docker Hub e do quay.io; pgsty/minio é a distribuição mantida pela comunidade.
     image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     restart: unless-stopped
@@ -155,6 +169,7 @@ services:
 
   # Backup diário criptografado do PostgreSQL (retenção configurável).
   backup:
+    logging: *default-logging
     image: gravatai360-postgres:16
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/scripts/backup-loop.sh"]
