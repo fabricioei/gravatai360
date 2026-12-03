@@ -152,12 +152,23 @@ export const siconfiRreoCollector: Collector<SiconfiRreoDocument> = {
 };
 
 /*
- * RGF (Relatório de Gestão Fiscal) do Poder Executivo municipal. Parâmetros e formato conferidos na resposta real
- * de Gravataí (2025, 3º quadrimestre): GET /rgf com an_exercicio, in_periodicidade (Q = quadrimestral; municípios
- * pequenos podem optar por S = semestral), nr_periodo, co_tipo_demonstrativo=RGF, no_anexo, co_esfera=M,
- * co_poder=E e id_ente. Anexo 01 = despesa com pessoal; Anexo 02 = dívida consolidada.
+ * RGF (Relatório de Gestão Fiscal) municipal. Parâmetros e formato conferidos na resposta real de Gravataí
+ * (2025, 3º quadrimestre): GET /rgf com an_exercicio, in_periodicidade (Q = quadrimestral; municípios pequenos
+ * podem optar por S = semestral), nr_periodo, co_tipo_demonstrativo=RGF, no_anexo, co_esfera=M, co_poder e
+ * id_ente. Anexo 01 = despesa com pessoal; Anexo 02 = dívida consolidada (só o Executivo publica).
+ *
+ * co_poder=L (Câmara de Vereadores) conferido em 03/12/2026 na mesma consulta: 143 linhas, instituição "Câmara
+ * de Vereadores de Gravataí - RS", mesmas contas e colunas do Anexo 01 do Executivo. Os documentos da Câmara
+ * usam o prefixo "rgf-camara:" para não se misturarem aos da Prefeitura ("rgf:").
  */
 export const RGF_DEFAULT_ANEXOS = ["RGF-Anexo 01", "RGF-Anexo 02"];
+export const RGF_DEFAULT_PODERES = ["E", "L"] as const;
+export const RGF_LEGISLATIVO_ANEXOS = ["RGF-Anexo 01"];
+
+/** Chave do documento: "rgf:…" para a Prefeitura (formato original) e "rgf-camara:…" para a Câmara. */
+export function rgfExternalId(poder: "E" | "L", exercicio: number, periodo: number, anexo: string) {
+  return `${poder === "L" ? "rgf-camara" : "rgf"}:${exercicio}:${periodo}:${anexo}`;
+}
 
 export interface SiconfiRgfDocument {
   ente: string;
@@ -165,6 +176,8 @@ export interface SiconfiRgfDocument {
   periodo: number;
   periodicidade: "Q" | "S";
   anexo: string;
+  /** E = Prefeitura (Executivo); L = Câmara (Legislativo). Ausente nos documentos antigos (= E). */
+  poder?: "E" | "L";
   rows: SiconfiRreoRow[];
 }
 
@@ -173,7 +186,7 @@ export const siconfiRgfCollector: Collector<SiconfiRgfDocument> = {
   sourceSlug: "siconfi",
   agent: "financeiro",
   description:
-    "Relatório de Gestão Fiscal (RGF) da Prefeitura no SICONFI: despesa com pessoal e dívida consolidada, por quadrimestre. Guarda as linhas oficiais com versões.",
+    "Relatório de Gestão Fiscal (RGF) da Prefeitura e da Câmara no SICONFI: despesa com pessoal e dívida consolidada, por quadrimestre. Guarda as linhas oficiais com versões.",
   minRequestIntervalMs: 2_000,
   async run(ctx) {
     const ibge = String(ctx.config?.ibgeCode ?? "");
@@ -188,30 +201,44 @@ export const siconfiRgfCollector: Collector<SiconfiRgfDocument> = {
     const years = Array.isArray(ctx.config?.exercicios)
       ? (ctx.config.exercicios as unknown[]).map(Number)
       : [year - 1, year];
+    const poderes = (
+      Array.isArray(ctx.config?.poderes)
+        ? (ctx.config.poderes as unknown[]).map(String)
+        : [...RGF_DEFAULT_PODERES]
+    ).filter((p): p is "E" | "L" => p === "E" || p === "L");
     const records = [];
     for (const exercicio of years) {
       for (let periodo = 1; periodo <= 12 / months; periodo++) {
         // Só períodos já encerrados no ano corrente.
         if (exercicio === year && periodo * months > now.getUTCMonth()) break;
-        for (const anexo of anexos) {
-          const { items, firstUrl } = await fetchOrdsAll<unknown>(ctx, `${SICONFI_BASE_URL}/rgf`, {
-            an_exercicio: exercicio,
-            in_periodicidade: periodicidade,
-            nr_periodo: periodo,
-            co_tipo_demonstrativo: "RGF",
-            no_anexo: anexo,
-            co_esfera: "M",
-            co_poder: "E",
-            id_ente: ibge,
-          });
-          if (items.length === 0) continue; // ainda não entregue
-          const rows = validateRreoRows(items, ibge);
-          records.push({
-            externalId: `rgf:${exercicio}:${periodo}:${anexo}`,
-            url: firstUrl,
-            title: `RGF ${exercicio}, ${periodo}º ${periodicidade === "Q" ? "quadrimestre" : "semestre"} — ${anexo}`,
-            data: { ente: ibge, exercicio, periodo, periodicidade, anexo, rows },
-          });
+        for (const poder of poderes) {
+          const list =
+            poder === "L" ? anexos.filter((a) => RGF_LEGISLATIVO_ANEXOS.includes(a)) : anexos;
+          for (const anexo of list) {
+            const { items, firstUrl } = await fetchOrdsAll<unknown>(
+              ctx,
+              `${SICONFI_BASE_URL}/rgf`,
+              {
+                an_exercicio: exercicio,
+                in_periodicidade: periodicidade,
+                nr_periodo: periodo,
+                co_tipo_demonstrativo: "RGF",
+                no_anexo: anexo,
+                co_esfera: "M",
+                co_poder: poder,
+                id_ente: ibge,
+              },
+            );
+            if (items.length === 0) continue; // ainda não entregue
+            const rows = validateRreoRows(items, ibge);
+            const quem = poder === "L" ? "Câmara" : "Prefeitura";
+            records.push({
+              externalId: rgfExternalId(poder, exercicio, periodo, anexo),
+              url: firstUrl,
+              title: `RGF ${quem} ${exercicio}, ${periodo}º ${periodicidade === "Q" ? "quadrimestre" : "semestre"} — ${anexo}`,
+              data: { ente: ibge, exercicio, periodo, periodicidade, anexo, poder, rows },
+            });
+          }
         }
       }
     }

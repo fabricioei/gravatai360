@@ -1,5 +1,22 @@
 # Status — 03/12/2026 (Fase 7: produção, código quase todo pronto)
 
+## Folha de pagamento: quanto custa a máquina pública (03/12/2026)
+
+Feito:
+
+- Página `/folha`: custo mensal médio com pessoal da Prefeitura + Câmara (RGF Anexo 01, 12 meses ÷ 12), divisão
+  ativos/aposentados/encargos, % da receita e limite da LRF; valores mensais por cargo fixados em lei/decreto
+  (prefeito, vice, secretários, vereadores, CC 1–10, professor 20 h I-M a V-M) com link para cada norma; comparação
+  "x vezes o vencimento inicial do professor"; faixas completas; o que ainda não aparece e por quê.
+- Inicial: seção "Quanto custa a máquina pública" (custo mensal + quatro cargos) e link em Dinheiro público/menu.
+- Coletor `siconfi.rgf` busca também a Câmara (`co_poder=L`, documentos `rgf-camara:`).
+
+Testado: unitários (shared, coletores); E2E transparência (desktop e 320 px, axe sem violações) e inicial/participação/indicadores.
+Telas conferidas com os valores reais do RGF 2025 (Prefeitura R$ 56,3 mi/mês, Câmara R$ 1,81 mi/mês).
+
+Pendente no VPS: rodar `pnpm coletar siconfi.rgf` (gravar) para trazer os relatórios da Câmara; sem isso a página
+mostra só a Prefeitura e não soma. Quantidade por cargo e médias pagas dependem de LAI ou arquivo oficial.
+
 ## OpenBot atualizando o portal (03/12/2026)
 
 - **Entrada do OpenBot** `POST /api/openbot/envios` (contrato `g360.openbot/v1`, docs/OPENBOT-ATUALIZACOES.md),

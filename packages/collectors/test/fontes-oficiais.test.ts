@@ -463,20 +463,27 @@ describe("SICONFI RGF", () => {
     valor: 744000537.06,
   });
 
-  it("pede o RGF da Prefeitura por quadrimestre encerrado, com os dois anexos", async () => {
-    const { fetch, calls } = mockFetch((url) =>
-      json({
-        items: url.searchParams.get("no_anexo") === "RGF-Anexo 02" ? [row(1)] : [],
-        hasMore: false,
-      }),
-    );
+  it("pede o RGF da Prefeitura e da Câmara por quadrimestre encerrado", async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      const p = url.searchParams;
+      if (p.get("co_poder") === "E" && p.get("no_anexo") === "RGF-Anexo 02") {
+        return json({ items: [row(Number(p.get("nr_periodo")))], hasMore: false });
+      }
+      if (p.get("co_poder") === "L" && p.get("nr_periodo") === "1") {
+        return json({
+          items: [{ ...row(1), co_poder: "L", anexo: "RGF-Anexo 01", coluna: "<MR>" }],
+          hasMore: false,
+        });
+      }
+      return json({ items: [], hasMore: false });
+    });
     const r = await siconfiRgfCollector.run({
       fetch,
       config: { ibgeCode: IBGE, exercicios: [2026] },
       now: () => new Date("2026-09-15T12:00:00Z"),
     });
-    // Em setembro só os quadrimestres 1 e 2 terminaram.
-    expect(calls).toHaveLength(4);
+    // Em setembro só os quadrimestres 1 e 2 terminaram. Prefeitura: anexos 01 e 02; Câmara: só o 01.
+    expect(calls).toHaveLength(6);
     const q = calls[0]!.searchParams;
     expect(calls[0]!.origin + calls[0]!.pathname).toBe(
       "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rgf",
@@ -491,10 +498,34 @@ describe("SICONFI RGF", () => {
       co_poder: "E",
       id_ente: IBGE,
     });
+    expect(
+      calls.map((c) => `${c.searchParams.get("co_poder")}${c.searchParams.get("no_anexo")}`),
+    ).toEqual([
+      "ERGF-Anexo 01",
+      "ERGF-Anexo 02",
+      "LRGF-Anexo 01",
+      "ERGF-Anexo 01",
+      "ERGF-Anexo 02",
+      "LRGF-Anexo 01",
+    ]);
     expect(r.records.map((x) => x.externalId)).toEqual([
       "rgf:2026:1:RGF-Anexo 02",
+      "rgf-camara:2026:1:RGF-Anexo 01",
       "rgf:2026:2:RGF-Anexo 02",
     ]);
+    expect(r.records[1]!.data.poder).toBe("L");
+    expect(r.records[1]!.title).toContain("Câmara");
+  });
+
+  it("só a Prefeitura quando configurado", async () => {
+    const { fetch, calls } = mockFetch(() => json({ items: [], hasMore: false }));
+    await siconfiRgfCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, exercicios: [2025], poderes: ["E"] },
+      now: () => new Date("2026-03-01T12:00:00Z"),
+    });
+    expect(calls.every((c) => c.searchParams.get("co_poder") === "E")).toBe(true);
+    expect(calls).toHaveLength(6);
   });
 
   it("semestral quando configurado e recusa outro ente", async () => {
@@ -504,7 +535,7 @@ describe("SICONFI RGF", () => {
       config: { ibgeCode: IBGE, exercicios: [2025], periodicidade: "S", anexos: ["RGF-Anexo 01"] },
       now: () => new Date("2026-03-01T12:00:00Z"),
     });
-    expect(calls.map((c) => c.searchParams.get("nr_periodo"))).toEqual(["1", "2"]);
+    expect(calls.map((c) => c.searchParams.get("nr_periodo"))).toEqual(["1", "1", "2", "2"]);
     expect(calls[0]!.searchParams.get("in_periodicidade")).toBe("S");
     const other = mockFetch(() =>
       json({ items: [{ ...row(1), cod_ibge: 4300000 }], hasMore: false }),

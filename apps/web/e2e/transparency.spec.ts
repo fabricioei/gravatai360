@@ -121,6 +121,7 @@ test("páginas de transparência sem violações de acessibilidade nem rolagem h
     "/transparencia/despesas",
     "/transparencia/dividas",
     "/transparencia/servidores",
+    "/folha",
     "/comparar-cidades",
   ]) {
     await page.goto(path);
@@ -274,6 +275,30 @@ test("servidores: despesa com pessoal de 12 meses, sem dados individuais", async
   await expect(page.locator("#limites + ul")).toContainText("RECEITA CORRENTE LIQUIDA - RCL (IV)");
   await expect(page.locator("#limites + ul")).toContainText("R$ 1.400,00");
   await expect(page.getByText("não dados de cada servidor")).toBeVisible();
+});
+
+test("folha: custo mensal da Prefeitura + Câmara e valores por cargo com a lei", async ({
+  page,
+}) => {
+  await page.goto("/folha");
+  // Prefeitura 600 + Câmara 24 em 12 meses = 52 por mês.
+  const custo = page.locator("section[aria-labelledby=custo]");
+  await expect(custo).toContainText("Prefeitura + Câmara");
+  await expect(custo).toContainText("R$ 52,0");
+  await expect(custo).toContainText("12 meses até agosto de 2026");
+  const cargos = page.locator("section[aria-labelledby=cargos]");
+  await expect(cargos).toContainText("R$ 28.936,07");
+  await expect(cargos).toContainText("R$ 15.272,83");
+  await expect(
+    cargos.getByRole("link", { name: "Decreto nº 23.891, de 08/01/2026" }).first(),
+  ).toHaveAttribute("href", /gravatai\.cespro\.com\.br/);
+  await expect(page.locator("section[aria-labelledby=comparar]")).toContainText("11,4×");
+
+  await page.goto("/");
+  const home = page.locator("section[aria-labelledby=folha]");
+  await expect(home).toContainText("R$ 52,0");
+  await home.getByRole("link", { name: /Ver a comparação completa/ }).click();
+  await expect(page).toHaveURL(/\/folha$/);
 });
 
 test("comparar cidades: por habitante, ordenação e traço quando falta relatório", async ({
