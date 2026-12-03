@@ -5,8 +5,6 @@ import { z } from "zod";
 import { prisma } from "@g360/database";
 import {
   PARTICIPATION_DAILY_LIMIT,
-  PUBLIC_REPORT_STATUSES,
-  commentSchema,
   contentSignals,
   hasPermission,
   reportSchema,
@@ -139,44 +137,4 @@ export async function toggleReportSupport(fd: FormData) {
   else await prisma.reportSupport.create({ data: { reportId: id, userId: viewer.user.id } });
   revalidatePath(back);
   revalidatePath("/meu-bairro");
-}
-
-export interface CommentFormState {
-  ok: boolean;
-  message?: string;
-}
-
-/** Comentário em registro público; aparece para os outros só depois da moderação. */
-export async function createReportComment(
-  _prev: CommentFormState,
-  fd: FormData,
-): Promise<CommentFormState> {
-  const reportId = z.string().min(1).max(64).parse(fd.get("reportId"));
-  const back = `/meu-bairro/problemas/${reportId}`;
-  const viewer = await participant(back);
-  const parsed = commentSchema.safeParse({ body: fd.get("body") ?? "" });
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]!.message };
-  const r = await prisma.citizenReport.findFirst({
-    where: { id: reportId, status: { in: [...PUBLIC_REPORT_STATUSES] } },
-    select: { id: true },
-  });
-  if (!r) return { ok: false, message: "Este registro não aceita comentários." };
-  const recent = await prisma.comment.count({
-    where: { userId: viewer.user.id, createdAt: { gte: new Date(Date.now() - DAY) } },
-  });
-  if (recent >= PARTICIPATION_DAILY_LIMIT.comment)
-    return { ok: false, message: "Limite diário de comentários atingido. Tente amanhã." };
-  const c = await prisma.comment.create({
-    data: { userId: viewer.user.id, targetType: "report", targetId: r.id, body: parsed.data.body },
-  });
-  await prisma.moderationItem.create({
-    data: {
-      targetType: "comment",
-      targetId: c.id,
-      reason: "Novo comentário",
-      flags: contentSignals(parsed.data.body).map((s) => s.label),
-    },
-  });
-  revalidatePath(back);
-  return { ok: true, message: "Comentário enviado. Ele aparece para todos depois da moderação." };
 }

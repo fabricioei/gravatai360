@@ -97,10 +97,20 @@ export async function decideModeration(fd: FormData) {
         where: { id: item.targetId },
         data: { moderation: approved ? "APPROVED" : "REJECTED" },
       });
-      author = approved ? null : c.userId; // aprovação de comentário não gera aviso ao autor
-      url = c.targetType === "report" ? `/meu-bairro/problemas/${c.targetId}` : "/";
+      const opinion = c.targetType === "topic";
+      // Aprovação de comentário não gera aviso; a de opinião do mural, sim (é o ponto de partida dela).
+      author = approved && !opinion ? null : c.userId;
+      url =
+        c.targetType === "report"
+          ? `/meu-bairro/problemas/${c.targetId}`
+          : c.targetType === "idea"
+            ? `/ideias/${c.targetId}`
+            : opinion
+              ? "/participacao#mural"
+              : "/";
       title = c.body.slice(0, 60);
-      what = "Seu comentário";
+      what = opinion ? "Sua opinião" : "Seu comentário";
+      approvedBody = `"${title}" já aparece no mural, com o seu primeiro nome.`;
     } else {
       throw new Error("Tipo de item desconhecido.");
     }

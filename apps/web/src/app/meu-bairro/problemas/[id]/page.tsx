@@ -5,7 +5,7 @@ import { Badge } from "@g360/ui";
 import { REPORT_CATEGORY, REPORT_STATUS, formatDate, hasPermission } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { SupportButton } from "@/components/participation";
-import { ReportCommentForm } from "@/components/comment-form";
+import { CommentThread } from "@/components/comment-thread";
 import { toggleReportSupport } from "@/app/participacao/report-actions";
 import { getViewer } from "@/lib/authz";
 import { publicName } from "@/lib/participation";
@@ -125,39 +125,14 @@ export default async function ReportPage({
             </p>
           </section>
         )}
-        <section aria-labelledby="comentarios" className="space-y-3">
-          <h2 id="comentarios" className="text-lg font-semibold">
-            Comentários
-          </h2>
-          {r.comments.length === 0 && (
-            <p className="text-muted-foreground">Nenhum comentário publicado.</p>
-          )}
-          <ul className="space-y-3">
-            {r.comments.map((c) => (
-              <li key={c.id} className="rounded-xl border border-border p-3">
-                <p className="text-xs text-muted-foreground">
-                  {publicName(c.user.name)} · {formatDate(c.createdAt)}
-                  {c.moderation === "PENDING" ? " · aguardando moderação (só você vê)" : ""}
-                </p>
-                <p className="mt-1 whitespace-pre-line">{c.body}</p>
-              </li>
-            ))}
-          </ul>
-          {r.isPublic &&
-            (viewer ? (
-              <ReportCommentForm reportId={r.id} />
-            ) : (
-              <p>
-                <Link
-                  href={`/entrar?retorno=${encodeURIComponent(back)}`}
-                  className="font-medium underline"
-                >
-                  Entre na sua conta
-                </Link>{" "}
-                para apoiar ou comentar.
-              </p>
-            ))}
-        </section>
+        <CommentThread
+          targetType="report"
+          targetId={r.id}
+          comments={r.comments}
+          canComment={r.isPublic}
+          signedIn={Boolean(viewer)}
+          returnTo={back}
+        />
         <p className="text-sm">
           <Link href="/meu-bairro" className="underline">
             Voltar para Meu bairro

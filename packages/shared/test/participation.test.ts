@@ -51,3 +51,26 @@ describe("participação", () => {
     ).toBe(false);
   });
 });
+
+describe("mural de opiniões", () => {
+  it("aceita tema conhecido e recusa tema inventado ou texto curto", async () => {
+    const { opinionSchema, opinionTopicLabel } = await import("../src/participation");
+    expect(
+      opinionSchema.safeParse({ topic: "saude", body: "Posto do meu bairro melhorou muito." })
+        .success,
+    ).toBe(true);
+    expect(opinionSchema.safeParse({ topic: "xyz", body: "Texto suficiente aqui." }).success).toBe(
+      false,
+    );
+    expect(opinionSchema.safeParse({ topic: "saude", body: "curto" }).success).toBe(false);
+    expect(opinionTopicLabel("transito")).toBe("Trânsito e ônibus");
+    expect(opinionTopicLabel("nada")).toBeNull();
+  });
+
+  it("normaliza texto para achar envio repetido", async () => {
+    const { normalizeForDuplicate } = await import("../src/participation");
+    expect(normalizeForDuplicate("  Ônibus ATRASADO!!! ")).toBe(
+      normalizeForDuplicate("onibus atrasado"),
+    );
+  });
+});

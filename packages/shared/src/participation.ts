@@ -130,3 +130,54 @@ export function consultationState(c: { opensAt: Date; closesAt: Date }, now = ne
   if (now >= c.closesAt) return "CLOSED" as const;
   return "OPEN" as const;
 }
+
+/**
+ * Temas do mural "O que você acha". O slug vai para `comments.target_id` (target_type "topic"),
+ * então não muda depois de publicado: para trocar um rótulo, altere só o `label`.
+ */
+export const OPINION_TOPICS = [
+  { slug: "cidade", label: "A cidade em geral" },
+  { slug: "saude", label: "Saúde" },
+  { slug: "educacao", label: "Educação" },
+  { slug: "transito", label: "Trânsito e ônibus" },
+  { slug: "seguranca", label: "Segurança" },
+  { slug: "ruas", label: "Ruas, luz e limpeza" },
+  { slug: "meio-ambiente", label: "Meio ambiente" },
+  { slug: "lazer", label: "Cultura, esporte e lazer" },
+  { slug: "social", label: "Assistência social" },
+  { slug: "moradia", label: "Moradia e obras" },
+  { slug: "trabalho", label: "Trabalho e economia" },
+  { slug: "gestao", label: "Gestão e uso do dinheiro" },
+] as const;
+
+export type OpinionTopic = (typeof OPINION_TOPICS)[number]["slug"];
+const TOPIC_SLUGS = OPINION_TOPICS.map((t) => t.slug) as [OpinionTopic, ...OpinionTopic[]];
+
+export function opinionTopicLabel(slug: string) {
+  return OPINION_TOPICS.find((t) => t.slug === slug)?.label ?? null;
+}
+
+/**
+ * Campo-isca: invisível para pessoas, robôs costumam preenchê-lo. Se vier preenchido,
+ * o envio é descartado em silêncio (o robô não aprende o motivo).
+ */
+export const HONEYPOT_FIELD = "site";
+
+export const opinionSchema = z.object({
+  topic: z.enum(TOPIC_SLUGS, { message: "Escolha um tema." }),
+  body: text(10, 1000, "Opinião"),
+});
+
+/** Onde um comentário pode ser feito. */
+export const COMMENT_TARGETS = ["report", "idea", "topic"] as const;
+export type CommentTarget = (typeof COMMENT_TARGETS)[number];
+
+/** Texto normalizado para achar envio repetido (mesma pessoa, mesmo texto). */
+export function normalizeForDuplicate(s: string) {
+  return s
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}

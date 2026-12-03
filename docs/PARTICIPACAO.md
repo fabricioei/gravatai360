@@ -13,6 +13,32 @@ Em público aparece só o **primeiro nome** de quem participou.
 
 Limites por pessoa em 24 h: 3 ideias, 5 perguntas, 5 problemas e 20 comentários.
 
+## Mural "O que você acha" (`/participacao`)
+
+A página Participe abre com a pergunta "O que você acha de Gravataí?". O morador escolhe um tema
+(`OPINION_TOPICS` em `@g360/shared`) e escreve até 1000 letras. A opinião é gravada em `comments`
+com `targetType = "topic"` e `targetId` = slug do tema, entra na fila de `/admin/moderacao` como
+"Opinião" e só aparece no mural depois de aprovada. Quando aprovada, o autor recebe um aviso no site.
+O mural filtra por tema (`?tema=saude`) e a inicial mostra as três opiniões mais recentes (seção
+"Sua voz").
+
+O mural deixa claro que o Gravataí360 é independente: não abre protocolo nem substitui os canais
+oficiais da Prefeitura.
+
+## Comentários em ideias e problemas do bairro
+
+Ideias publicadas e registros públicos do bairro aceitam comentários (`targetType` `idea` ou
+`report`), com o mesmo fluxo: pendente, revisão humana, publicação só com o primeiro nome. O autor
+vê o próprio comentário pendente com o aviso "aguardando moderação (só você vê)".
+
+## Proteção contra spam e abuso (opiniões e comentários)
+
+- Precisa de conta com a permissão `citizen.participate`.
+- Limite de 20 mensagens por pessoa em 24 h (opiniões e comentários somados).
+- O mesmo texto (ignorando acentos, maiúsculas e pontuação) não é aceito duas vezes em 24 h.
+- Campo-isca invisível (`site`): se vier preenchido, o envio parece aceito mas nada é gravado.
+- A triagem automática marca CPF, telefone, e-mail, excesso de links e texto todo em maiúsculas.
+
 ## Minha Voz (`/minha-voz`)
 
 1. O morador pergunta a um representante publicado (pública ou privada) e recebe um protocolo interno

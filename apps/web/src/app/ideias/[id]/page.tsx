@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/page-header";
 import { ModerationNotice, SupportButton } from "@/components/participation";
 import { toggleIdeaSupport } from "@/app/participacao/actions";
 import { getViewer } from "@/lib/authz";
+import { listComments } from "@/lib/comments";
 import { getIdea, publicName } from "@/lib/participation";
+import { CommentThread } from "@/components/comment-thread";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ideia" };
@@ -28,6 +30,8 @@ export default async function IdeaPage({
       : undefined,
   );
   if (!idea) notFound();
+  const comments = await listComments("idea", idea.id, viewer?.user.id);
+  const isOpen = idea.moderation === "APPROVED" && idea.status !== "ARCHIVED";
   const sections: [string, string | null][] = [
     ["O problema", idea.problem],
     ["A proposta", idea.proposal],
@@ -69,14 +73,32 @@ export default async function IdeaPage({
           </p>
         )}
         <ModerationNotice status={idea.moderation} />
-        {sections
-          .filter(([, v]) => v)
-          .map(([h, v]) => (
-            <section key={h} className="space-y-1">
-              <h2 className="text-lg font-semibold">{h}</h2>
-              <p className="whitespace-pre-line">{v}</p>
-            </section>
-          ))}
+        <div className="divide-y divide-border border-t border-foreground/15">
+          {sections
+            .filter(([, v]) => v)
+            .map(([h, v], i) => (
+              <section
+                key={h}
+                className="enter grid gap-2 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8"
+                style={{ "--d": `${i * 60}ms` } as React.CSSProperties}
+              >
+                <h2 className="label-mono pt-1 text-muted-foreground">{h}</h2>
+                <p className="whitespace-pre-line text-pretty text-lg leading-relaxed">{v}</p>
+              </section>
+            ))}
+        </div>
+        {idea.moderation === "APPROVED" && (
+          <div className="pt-6">
+            <CommentThread
+              targetType="idea"
+              targetId={idea.id}
+              comments={comments}
+              canComment={isOpen}
+              signedIn={Boolean(viewer)}
+              returnTo={`/ideias/${idea.id}`}
+            />
+          </div>
+        )}
       </div>
     </>
   );

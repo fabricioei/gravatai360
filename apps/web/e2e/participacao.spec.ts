@@ -163,3 +163,103 @@ test("consulta aberta aceita uma opinião por conta e permite trocar", async ({ 
   expect(Number(votes[0]!.n)).toBe(1);
   await a11yAndOverflow(page);
 });
+
+test("mural de opiniões e comentários em ideias: revisão, anti-spam e só o primeiro nome", async ({
+  page,
+  context,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 640,
+    "fluxo administrativo validado em telas ≥ 640px",
+  );
+  test.setTimeout(90_000); // dois cadastros, verificação em duas etapas e três revisões
+  const tag = Date.now().toString(36);
+  const email = uniqueEmail("mural");
+  await signUp(page, "Rafa Morador Sobrenome", email);
+
+  // Opinião no mural
+  await page.goto("/participacao");
+  const form = page.locator("#opinar");
+  await form.getByText("Trânsito e ônibus", { exact: true }).click();
+  const opinion = `Os ônibus da linha do centro melhoraram de horário ${tag}`;
+  await form.getByLabel("2. O que você acha?").fill(opinion);
+  await form.getByRole("button", { name: "Enviar minha opinião" }).click();
+  await expect(form.getByRole("status")).toContainText("Recebemos sua opinião");
+
+  // Mesmo texto de novo: recusado
+  await form.getByText("Trânsito e ônibus", { exact: true }).click();
+  await form.getByLabel("2. O que você acha?").fill(opinion);
+  await form.getByRole("button", { name: "Enviar minha opinião" }).click();
+  await expect(form.getByRole("alert")).toContainText("Você já enviou este mesmo texto hoje.");
+
+  // Campo-isca preenchido (robô): parece aceito, mas nada é gravado
+  const bot = `Promoção imperdível clique aqui ${tag}`;
+  await form.getByText("Saúde", { exact: true }).click();
+  await form.getByLabel("2. O que você acha?").fill(bot);
+  await page.evaluate(() => {
+    (document.querySelector('#opinar input[name="site"]') as HTMLInputElement).value = "x";
+  });
+  await form.getByRole("button", { name: "Enviar minha opinião" }).click();
+  await expect(form.getByRole("status")).toBeVisible();
+  expect(await sql(`SELECT id FROM comments WHERE body = $1`, [bot])).toHaveLength(0);
+  await a11yAndOverflow(page);
+
+  // Comentário numa ideia publicada
+  const ideaTitle = `Ideia fictícia para comentário ${tag}`;
+  const [idea] = await sql<{ id: string }>(
+    `INSERT INTO citizen_ideas (id, "municipalityId", "userId", title, problem, proposal, category, moderation, "updatedAt")
+     SELECT $1, m.id, u.id, $2, 'Problema fictício usado só no banco de testes automatizados.',
+            'Proposta fictícia usada só no banco de testes automatizados.', 'Outro', 'APPROVED', now()
+     FROM municipalities m, users u WHERE u.email = $3 LIMIT 1 RETURNING id`,
+    [`e2e-${tag}`, ideaTitle, email],
+  );
+  await page.goto(`/ideias/${idea!.id}`);
+  const comment = `Concordo, faz muita falta ${tag}`;
+  await page.getByLabel("Seu comentário").fill(comment);
+  await page.getByRole("button", { name: "Comentar" }).click();
+  await expect(page.getByText("Comentário enviado.")).toBeVisible();
+  await expect(page.getByText("aguardando moderação (só você vê)")).toBeVisible();
+
+  // Antes da revisão, o público não vê nada
+  await context.clearCookies();
+  await page.goto("/participacao");
+  await expect(page.getByText(opinion)).toHaveCount(0);
+  await page.goto(`/ideias/${idea!.id}`);
+  await expect(page.getByText(comment)).toHaveCount(0);
+
+  // Revisão
+  await signUpAdminWithMfa(page, context);
+  await page.goto("/admin/moderacao");
+  await expect(page.getByText("Mural, tema: Trânsito e ônibus")).toBeVisible();
+  await page.getByRole("button", { name: `Aprovar Opinião: ${opinion.slice(0, 50)}` }).click();
+  await expect(
+    page.getByRole("button", { name: `Aprovar Opinião: ${opinion.slice(0, 50)}` }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: `Aprovar Comentário: ${comment}` }).click();
+  await expect(page.getByRole("button", { name: `Aprovar Comentário: ${comment}` })).toHaveCount(0);
+  const notes = await sql<{ title: string }>(
+    `SELECT n.title FROM notifications n JOIN users u ON u.id = n."userId" WHERE u.email = $1`,
+    [email],
+  );
+  expect(notes.map((n) => n.title)).toEqual(["Sua opinião foi aprovada"]);
+
+  // Público vê no mural, com filtro por tema, só o primeiro nome
+  await context.clearCookies();
+  await page.goto("/participacao?tema=transito");
+  const item = page.locator("#mural li").filter({ hasText: opinion });
+  await expect(item).toContainText("Rafa");
+  await expect(page.getByText("Rafa Morador Sobrenome")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Temas do mural" })
+      .getByRole("link", { name: /Trânsito/ }),
+  ).toHaveAttribute("aria-current", "page");
+  await a11yAndOverflow(page);
+  await page.goto("/participacao?tema=saude");
+  await expect(page.getByText(opinion)).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.locator("#vozes").locator("..").locator("..")).toBeVisible();
+  await page.goto(`/ideias/${idea!.id}`);
+  await expect(page.getByText(comment)).toBeVisible();
+  await a11yAndOverflow(page);
+});

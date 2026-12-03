@@ -7,6 +7,7 @@ import {
   REPORT_CATEGORY,
   REPORT_STATUS,
   formatDateTime,
+  opinionTopicLabel,
 } from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
 import {
@@ -91,7 +92,9 @@ export default async function ModerationAdmin() {
               idea?.title ??
               q?.subject ??
               (rep ? `${REPORT_CATEGORY[rep.category]}: ${rep.locationHint ?? ""}` : undefined) ??
-              (com ? `Comentário: ${com.body.slice(0, 50)}` : "(conteúdo removido)");
+              (com
+                ? `${com.targetType === "topic" ? "Opinião" : "Comentário"}: ${com.body.slice(0, 50)}`
+                : "(conteúdo removido)");
             const KIND: Record<string, string> = {
               idea: "Ideia",
               question: "Pergunta",
@@ -163,6 +166,16 @@ export default async function ModerationAdmin() {
                       <Link href={`/meu-bairro/problemas/${com.targetId}`} className="underline">
                         Ver o registro
                       </Link>
+                    )}
+                    {com.targetType === "idea" && (
+                      <Link href={`/ideias/${com.targetId}`} className="underline">
+                        Ver a ideia
+                      </Link>
+                    )}
+                    {com.targetType === "topic" && (
+                      <p className="text-muted-foreground">
+                        Mural, tema: {opinionTopicLabel(com.targetId) ?? com.targetId}
+                      </p>
                     )}
                   </div>
                 )}

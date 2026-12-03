@@ -14,20 +14,40 @@ export function UserMenuButton() {
         aria-hidden="true"
       />
     );
+  // No celular, só o ícone (o menu inferior não tem mais "Perfil"); a partir de sm, com texto.
+  const mobile = (href: string, label: string) => (
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      className="text-muted-foreground hover:text-foreground sm:hidden"
+    >
+      <Link href={href}>
+        <UserRound />
+      </Link>
+    </Button>
+  );
   if (data?.user) {
     return (
-      <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-        <Link href="/perfil">
-          <UserRound /> {data.user.name.split(" ")[0]}
-        </Link>
-      </Button>
+      <>
+        {mobile("/perfil", "Minha conta")}
+        <Button asChild variant="outline" size="sm" className="press hidden sm:inline-flex">
+          <Link href="/perfil">
+            <UserRound /> {data.user.name.split(" ")[0]}
+          </Link>
+        </Button>
+      </>
     );
   }
   return (
-    <Button asChild variant="primary" size="sm" className="hidden sm:inline-flex">
-      <Link href="/entrar">
-        <LogIn /> Entrar
-      </Link>
-    </Button>
+    <>
+      {mobile("/entrar", "Entrar")}
+      <Button asChild variant="primary" size="sm" className="press hidden sm:inline-flex">
+        <Link href="/entrar">
+          <LogIn /> Entrar
+        </Link>
+      </Button>
+    </>
   );
 }

@@ -8,6 +8,8 @@ import { RREO_ANEXO_RECEITAS, getRreo, pickRreo } from "@/lib/budget";
 import { getFeed, getHomeIndicators } from "@/lib/data";
 import { HOME_INDICATORS } from "@/lib/site";
 import { listUpdates } from "@/lib/updates";
+import { listOpinions } from "@/lib/comments";
+import { VoicesPreview } from "@/components/home/voices";
 
 // Só a página inicial declara canonical "/" (filtros da linha do tempo não viram páginas separadas).
 // No layout, isso fazia todas as páginas apontarem para a inicial.
@@ -30,10 +32,11 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   const filtering = Object.values(filter).some(Boolean);
 
-  const [indicators, feed, rreo] = await Promise.all([
+  const [indicators, feed, rreo, voices] = await Promise.all([
     getHomeIndicators(HOME_INDICATORS.map((i) => i.key)).catch(() => []),
     getFeed({ ...filter, take: 20 }).catch(() => []),
     pickRreo(RREO_ANEXO_RECEITAS).catch(() => ({ periods: [], doc: null })),
+    listOpinions({ take: 3 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
   ]);
   const byKey = new Map(indicators.map((i) => [i.key, i]));
   const ready = HOME_INDICATORS.filter((i) => byKey.has(i.key));
@@ -71,8 +74,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         index="01"
         label="Dinheiro público"
         title="De onde vem o dinheiro"
-        description="Os maiores grupos de receita do ano, como aparecem no relatório bimestral entregue ao Tesouro Nacional. A trilha clara é o previsto; a barra, o que já entrou."
-        action={{ href: "/transparencia", label: "Ver transparência" }}
+        description="As principais fontes de dinheiro da Prefeitura neste ano. A linha clara é o que estava previsto; a barra cheia, o que já entrou."
+        action={{ href: "/transparencia", label: "Ver o dinheiro público" }}
       >
         {revenue && revenue.lines.length > 0 ? (
           <RevenueBars lines={revenue.lines} />
@@ -100,8 +103,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         {pending > 0 && (
           <p className="label-mono mt-6 text-muted-foreground">
             {pending === 1
-              ? "1 indicador aguarda integração validada."
-              : `${pending} indicadores aguardam integração validada.`}
+              ? "1 número ainda não foi conferido na fonte oficial e por isso não aparece."
+              : `${pending} números ainda não foram conferidos na fonte oficial e por isso não aparecem.`}
           </p>
         )}
       </HomeSection>
@@ -112,7 +115,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
           index="02"
           label="Linha do tempo"
           title="O que está acontecendo"
-          description="Leis, projetos, votações, licitações, obras e respostas, em ordem cronológica."
+          description="Leis, projetos, votações, compras, obras e respostas, do mais novo para o mais antigo."
           action={{ href: "/noticias", label: "Ver todas as atualizações" }}
         >
           {feed.length > 0 || filtering ? (
@@ -136,6 +139,17 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
           )}
         </HomeSection>
       </div>
+
+      <HomeSection
+        id="vozes"
+        index="03"
+        label="Sua voz"
+        title="O que os moradores dizem"
+        description="Opiniões de quem vive a cidade, revisadas antes de aparecer. Só o primeiro nome é mostrado."
+        action={{ href: "/participacao", label: "Dar minha opinião" }}
+      >
+        <VoicesPreview rows={voices.rows} total={voices.total} />
+      </HomeSection>
     </>
   );
 }
