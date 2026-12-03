@@ -115,7 +115,7 @@ export default async function SummariesAdmin() {
             const title = src?.title ?? `${SUMMARY_KINDS[s.kind as SummaryKind] ?? s.kind}`;
             const outdated = !src || src.hash !== s.sourceHash;
             return (
-              <li key={s.id} className="space-y-3 rounded-xl border border-border bg-surface p-4">
+              <li key={s.id} className="space-y-3 rounded-3xl border border-border bg-surface p-5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <Badge tone="info">{SUMMARY_KINDS[s.kind as SummaryKind] ?? s.kind}</Badge>
                   <span>Rascunho de {formatDateTime(s.generatedAt)}</span>

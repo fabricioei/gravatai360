@@ -31,7 +31,7 @@ export default async function AdminTaxPage() {
           arquiva a anterior do mesmo exercício. O formato está em docs/IMPOSTOS.md.
         </p>
       </div>
-      <section className="rounded-xl border border-border bg-surface p-4">
+      <section className="rounded-3xl border border-border bg-surface p-5">
         <TaxRuleForm action={importTaxRule} />
       </section>
       {rules.length === 0 ? (

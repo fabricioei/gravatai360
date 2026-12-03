@@ -142,7 +142,7 @@ export default async function OpenbotAdmin({
             <li
               key={s.id}
               id={`nota-${s.id}`}
-              className="scroll-mt-24 space-y-3 rounded-xl border border-border bg-surface p-4"
+              className="scroll-mt-24 space-y-3 rounded-3xl border border-border bg-surface p-5"
             >
               <Meta s={s} />
               <Excerpts s={s} />
@@ -212,7 +212,7 @@ export default async function OpenbotAdmin({
           {suggestions.map((s) => {
             const ref = s.reference as { tipo?: string; numero?: string; ano?: number } | null;
             return (
-              <li key={s.id} className="space-y-3 rounded-xl border border-border bg-surface p-4">
+              <li key={s.id} className="space-y-3 rounded-3xl border border-border bg-surface p-5">
                 <Meta s={s} />
                 <h3 className="font-semibold">{s.title}</h3>
                 {ref?.tipo && (

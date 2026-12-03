@@ -21,10 +21,12 @@ test("administrador liga e desliga uma tarefa de coleta, com auditoria", async (
   expect(job!.enabled).toBe(false);
 
   const started = new Date();
-  await page.getByRole("button", { name: "Ligar siconfi.rreo" }).click();
-  await expect(page.getByRole("button", { name: "Desligar siconfi.rreo" })).toBeVisible();
-  await page.getByRole("button", { name: "Desligar siconfi.rreo" }).click();
-  await expect(page.getByRole("button", { name: "Ligar siconfi.rreo" })).toBeVisible();
+  await page.getByRole("button", { name: "Ligar siconfi.rreo", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Desligar siconfi.rreo", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Desligar siconfi.rreo", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ligar siconfi.rreo", exact: true })).toBeVisible();
 
   const audit = await sql<{ action: string }>(
     `SELECT action FROM audit_logs WHERE "entityId" = $1 AND "createdAt" >= $2`,
