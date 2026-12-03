@@ -50,11 +50,13 @@ coletor trata isso assim:
 - tempo limite de 90 s por página (as outras fontes continuam com 30 s);
 - em tempo limite, conexão fechada, HTTP 429 ou 5xx, tenta de novo após 5 s, 20 s e 60 s. Erro de parâmetro
   (HTTP 400) não é repetido;
-- a carga é feita por janelas de datas. Se a fonte parar de responder no meio, ou a execução passar de 60
-  minutos, o que já veio é gravado, a execução aparece como **Parcial** com o aviso "Coleta parcial do PNCP:
-  concluída até ..." e a próxima execução continua da janela seguinte. A carga inicial desde 01/01/2025 pode
-  levar várias execuções; rodar `pnpm coletar pncp.contratacoes --gravar` de novo adianta o processo;
-- falha logo na primeira janela continua aparecendo como **Falhou**.
+- a carga é feita por janelas de datas. Uma janela que continua falhando depois das retentativas é pulada e
+  a coleta segue com as outras. O que veio é gravado, a execução aparece como **Parcial** com o aviso "Coleta
+  parcial do PNCP: ..." listando as janelas puladas, e a próxima execução retoma da primeira janela pendente
+  (regravar o que já veio não duplica). A execução também para de forma limpa após 3 janelas seguidas sem
+  resposta, quando o circuito abre ou ao passar de 60 minutos. A carga inicial desde 01/01/2025 pode levar
+  várias execuções; rodar `pnpm coletar pncp.contratacoes --gravar` de novo adianta o processo;
+- só aparece como **Falhou** quando nenhuma janela respondeu.
 
 Ajustes opcionais na configuração da tarefa: `windowDays` (padrão 30; um valor menor deixa cada consulta mais
 leve, mas aumenta o número de consultas) e `maxRunMinutes` (padrão 60).

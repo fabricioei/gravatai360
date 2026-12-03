@@ -296,13 +296,19 @@ export async function fetchPncpAll<T>(
   return { items, urls };
 }
 
+/** Janelas seguidas sem resposta que fazem a execução parar: a fonte está fora do ar. */
+export const PNCP_MAX_CONSECUTIVE_FAILED_WINDOWS = 3;
+
 /**
- * Percorre as janelas de datas em ordem e para de forma limpa quando:
- *  - uma janela falha depois das retentativas e alguma anterior já foi concluída; ou
- *  - a execução passa da duração máxima (`maxRunMinutes`).
- * Nesses casos devolve o que foi coletado com um aviso, e o cursor avança só até a última
- * janela completa. Assim uma carga longa progride a cada execução em vez de recomeçar do
- * zero. Falha logo na primeira janela continua sendo erro.
+ * Percorre as janelas de datas em ordem. Uma janela que continua falhando depois das
+ * retentativas é pulada e registrada, e a coleta segue com as seguintes. A execução para
+ * de forma limpa quando:
+ *  - `PNCP_MAX_CONSECUTIVE_FAILED_WINDOWS` janelas seguidas falham ou o circuito abre
+ *    (fonte fora do ar); ou
+ *  - passa da duração máxima (`maxRunMinutes`).
+ * Em qualquer desses casos devolve o que foi coletado com um aviso, e o cursor fica na
+ * primeira janela não concluída: a próxima execução retoma dali (regravar o que já veio
+ * não duplica). Se nenhuma janela respondeu, continua sendo erro.
  */
 export async function collectPncpWindows<T>(
   cfg: PncpConfig,
@@ -313,36 +319,67 @@ export async function collectPncpWindows<T>(
   const day = (d: Date) => d.toISOString().slice(0, 10);
   const seen = new Map<string, CollectedRecord<T>>();
   const windows = dateWindows(range.start, range.end, cfg.windowDays ?? PNCP_WINDOW_DAYS);
-  const deadline = clock() + (cfg.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES) * 60_000;
-  let done: Date | null = null;
-  const partial = (reason: string): CollectorResult<T> => {
-    // O próximo início é "cursor - sobreposição": compensa para retomar de onde parou.
-    const resume = Math.min(done!.getTime() + (cfg.overlapDays ?? 0) * DAY, range.end.getTime());
-    return {
-      records: [...seen.values()],
-      nextCursor: day(new Date(resume)),
-      warnings: [
-        `Coleta parcial do PNCP: concluída até ${day(done!)} de ${day(range.end)}; continua na próxima execução. Motivo: ${reason.slice(0, 500)}`,
-      ],
-    };
-  };
+  const maxMinutes = cfg.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES;
+  const deadline = clock() + maxMinutes * 60_000;
+  const skipped: [Date, Date][] = [];
+  let completed = 0;
+  let consecutive = 0;
+  let pending: Date | null = null; // início da primeira janela não concluída
+  let stop: string | null = null;
+  let lastError: unknown;
   for (const [a, b] of windows) {
-    if (done && clock() >= deadline) {
-      return partial(
-        `duração máxima de ${cfg.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES} min atingida.`,
-      );
+    if (completed + skipped.length > 0 && clock() >= deadline) {
+      pending ??= a;
+      stop = `duração máxima de ${maxMinutes} min atingida.`;
+      break;
     }
-    let records: CollectedRecord<T>[];
     try {
-      records = await collectWindow(a, b);
+      const records = await collectWindow(a, b);
+      for (const r of records) seen.set(r.externalId, r);
+      completed++;
+      consecutive = 0;
     } catch (e) {
-      if (!done) throw e;
-      return partial(e instanceof Error ? e.message : String(e));
+      lastError = e;
+      pending ??= a;
+      if (e instanceof CircuitOpenError) {
+        stop = "fonte fora do ar (circuito aberto).";
+        break;
+      }
+      if (e instanceof PncpHttpError && !isTransientStatus(e.status)) {
+        stop = "a fonte recusou a consulta (erro que não se resolve repetindo).";
+        break;
+      }
+      skipped.push([a, b]);
+      if (++consecutive >= PNCP_MAX_CONSECUTIVE_FAILED_WINDOWS) {
+        stop = `${consecutive} janelas seguidas sem resposta.`;
+        break;
+      }
     }
-    for (const r of records) seen.set(r.externalId, r);
-    done = b;
   }
-  return { records: [...seen.values()], nextCursor: day(range.end) };
+  if (!pending) return { records: [...seen.values()], nextCursor: day(range.end) };
+  if (completed === 0) throw lastError ?? new Error("PNCP: nenhuma janela concluída.");
+  // O próximo início é "cursor - sobreposição": compensa para retomar da janela pendente.
+  const resume = Math.min(
+    pending.getTime() - DAY + (cfg.overlapDays ?? 0) * DAY,
+    range.end.getTime(),
+  );
+  const parts: string[] = [];
+  if (skipped.length) {
+    const list = skipped.map(([a, b]) => `${day(a)} a ${day(b)}`).join("; ");
+    parts.push(`${skipped.length} janela(s) sem resposta pulada(s): ${list}.`);
+  }
+  if (stop) parts.push(`Execução interrompida: ${stop}`);
+  if (lastError) {
+    const reason = lastError instanceof Error ? lastError.message : String(lastError);
+    parts.push(`Último erro: ${reason.slice(0, 300)}`);
+  }
+  return {
+    records: [...seen.values()],
+    nextCursor: day(new Date(resume)),
+    warnings: [
+      `Coleta parcial do PNCP: ${parts.join(" ")} A próxima execução retoma em ${day(pending)}.`,
+    ],
+  };
 }
 
 /**
