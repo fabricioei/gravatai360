@@ -31,14 +31,14 @@ const SECTIONS = [
   {
     href: "/transparencia/receitas",
     title: "Receitas",
-    text: "Previsto e arrecadado por categoria. Em preparação a partir do RREO.",
-    ready: false,
+    text: "Previsto e arrecadado por categoria, com o mesmo bimestre do ano anterior.",
+    ready: true,
   },
   {
     href: "/transparencia/despesas",
     title: "Despesas",
-    text: "Empenhado, liquidado e pago por função e órgão. Em preparação a partir do RREO.",
-    ready: false,
+    text: "Orçamento e execução por área (saúde, educação, administração…) e subárea.",
+    ready: true,
   },
   {
     href: "/transparencia/servidores",

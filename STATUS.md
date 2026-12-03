@@ -1,5 +1,18 @@
 # Status — 03/12/2026 (Fase 6: IA concluída no código)
 
+## Receitas e gastos públicos (03/12/2026)
+
+- **Receitas** (`/transparencia/receitas`): previsto no ano, arrecadado até o bimestre e o percentual informado
+  pela Prefeitura, por categoria, ao lado do mesmo período do ano anterior. Fonte: RREO Anexo 01 no SICONFI.
+- **Gastos públicos** (`/transparencia/despesas`): áreas de governo (saúde, educação…) ordenadas pelo valor
+  executado (liquidado, empenhado ou dotação, o que a fonte publicar), com subáreas e todas as colunas.
+  Fonte: RREO Anexo 02, que o coletor `siconfi.rreo` passa a buscar.
+- Execução orçamentária ganhou a escolha do anexo (01 ou 02) e o CSV de cada um.
+- **Conferido:** nomes de colunas e códigos de conta na resposta real do SICONFI para Gravataí (2025, 6º
+  bimestre). **Testado:** unidades com o formato real, E2E com dados fictícios (5 telas, acessibilidade, sem
+  rolagem horizontal). **No VPS:** rodar a coleta `siconfi.rreo` para trazer o Anexo 02.
+- Ainda dependem de fonte: dívida e servidores (RGF do SICONFI, próximo passo), ISS, comparar cidades.
+
 ## Fase 7 — produção, parte do código (03/12/2026)
 
 - **CSP com nonce por requisição** (`apps/web/src/proxy.ts`): scripts só rodam com o nonce da resposta e

@@ -211,14 +211,20 @@ describe("SICONFI", () => {
       config: { ibgeCode: IBGE, exercicios: [2026] },
       now: () => new Date("2026-05-15T12:00:00Z"),
     });
-    expect(calls).toHaveLength(3); // bimestres 1 a 3 de 2026
+    expect(calls).toHaveLength(6); // bimestres 1 a 3 de 2026, Anexos 01 e 02
+    expect(calls.slice(0, 2).map((c) => c.searchParams.get("no_anexo"))).toEqual([
+      "RREO-Anexo 01",
+      "RREO-Anexo 02",
+    ]);
     expect(calls[0]!.origin + calls[0]!.pathname).toBe(
       "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rreo",
     );
     expect(calls[0]!.searchParams.get("id_ente")).toBe(IBGE);
     expect(calls[0]!.searchParams.get("co_tipo_demonstrativo")).toBe("RREO");
-    expect(r.records).toHaveLength(1);
-    expect(r.records[0]!.externalId).toBe("rreo:2026:1:RREO-Anexo 01");
+    expect(r.records.map((x) => x.externalId)).toEqual([
+      "rreo:2026:1:RREO-Anexo 01",
+      "rreo:2026:1:RREO-Anexo 02",
+    ]);
     expect(r.records[0]!.data.rows).toHaveLength(2);
   });
 
