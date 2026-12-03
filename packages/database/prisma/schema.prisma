@@ -664,6 +664,7 @@ model Representative {
   questions       CitizenQuestion[]
   responses       RepresentativeResponse[]
   staff           RepresentativeStaff[]
+  elections       RepresentativeElection[]
 
   @@unique([municipalityId, slug])
   @@map("representatives")
@@ -685,6 +686,29 @@ model RepresentativeTerm {
   @@unique([representativeId, office, startDate])
   @@index([office, isActive])
   @@map("representative_terms")
+}
+
+/// Resultado oficial de eleição (TSE) que deu origem a um mandato.
+model RepresentativeElection {
+  id                  String               @id @default(cuid())
+  representativeId    String
+  year                Int
+  office              RepresentativeOffice
+  turn                Int                  @default(1) // turno que definiu o resultado
+  candidateNumber     String? // número na urna
+  partyAcronym        String? // partido na eleição
+  result              String // situação de totalização, como publicada pelo TSE
+  votes               Int? // votos nominais no município, no turno indicado
+  tseCandidateId      String? // SQ_CANDIDATO
+  declaredAssetsTotal Decimal?             @db.Decimal(16, 2) // soma dos bens declarados ao TSE
+  declaredAssetsCount Int?
+  sourceUrl           String
+  votesSourceUrl      String?
+  assetsSourceUrl     String?
+  representative      Representative       @relation(fields: [representativeId], references: [id], onDelete: Cascade)
+
+  @@unique([representativeId, year, office])
+  @@map("representative_elections")
 }
 
 model RepresentativeContact {

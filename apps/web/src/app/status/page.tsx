@@ -26,7 +26,7 @@ export default async function StatusPage() {
           </p>
         ) : (
           <div
-            className="overflow-x-auto rounded-xl border border-border bg-surface"
+            className="data-frame"
             role="region"
             aria-label="Tabela com rolagem horizontal"
             tabIndex={0}

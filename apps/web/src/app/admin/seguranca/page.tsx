@@ -9,16 +9,16 @@ export default async function SecurityAdmin() {
   const events = await prisma.securityEvent.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Eventos de segurança</h1>
+      <h1 className="page-title">Eventos de segurança</h1>
       <p className="text-sm text-muted-foreground">IPs são armazenados apenas como hash.</p>
       <div
-        className="overflow-x-auto rounded-xl border border-border bg-surface"
+        className="data-frame"
         role="region"
         aria-label="Tabela com rolagem horizontal"
         tabIndex={0}
       >
         <table className="w-full min-w-[600px] text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+          <thead className="data-head">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">
                 Quando

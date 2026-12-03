@@ -33,8 +33,10 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
               href={i.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted",
-                active ? "bg-muted text-foreground" : "text-muted-foreground",
+                "block whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors hover:text-foreground lg:border-b-0 lg:border-l-2 lg:py-1.5",
+                active
+                  ? "border-accent-strong font-medium text-foreground"
+                  : "border-transparent text-muted-foreground",
               )}
             >
               {i.label}

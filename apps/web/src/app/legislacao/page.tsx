@@ -138,7 +138,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
             </p>
 
             {tab === "leis" ? (
-              <ul className="space-y-3">
+              <ul className="record-list">
                 {laws.rows.map((l) => {
                   const v = lawValidity(l);
                   return (
@@ -194,7 +194,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
                 })}
               </ul>
             ) : (
-              <ul className="space-y-3">
+              <ul className="record-list">
                 {decrees.rows.map((d) => (
                   <li key={d.id}>
                     <Card className="space-y-2 p-4">

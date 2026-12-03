@@ -38,25 +38,21 @@ export default async function ServidoresPage({
             <RreoPeriodForm periods={periods} current={doc} unit={unit} />
 
             <section aria-labelledby="resumo" className="space-y-3">
-              <h2 id="resumo" className="text-xl font-semibold">
+              <h2 id="resumo" className="section-title">
                 Últimos 12 meses até o {doc.periodo}º {unit} de {doc.exercicio}
               </h2>
-              <dl className="grid divide-y divide-border rounded-xl border border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <div className="p-4">
+              <dl className="stat-row">
+                <div>
                   <dt className="text-sm text-muted-foreground">Despesa bruta com pessoal</dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                    {formatMoney(total(RGF_PERSONNEL.bruta))}
-                  </dd>
+                  <dd className="stat-value">{formatMoney(total(RGF_PERSONNEL.bruta))}</dd>
                 </div>
-                <div className="p-4">
+                <div>
                   <dt className="text-sm text-muted-foreground">
                     Despesa líquida (a que conta para o limite)
                   </dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                    {formatMoney(total(RGF_PERSONNEL.liquida))}
-                  </dd>
+                  <dd className="stat-value">{formatMoney(total(RGF_PERSONNEL.liquida))}</dd>
                 </div>
-                <div className="p-4">
+                <div>
                   <dt className="text-sm text-muted-foreground">
                     Ativos / aposentados e pensionistas
                   </dt>
@@ -76,10 +72,10 @@ export default async function ServidoresPage({
 
             {s.limits.length > 0 && (
               <section aria-labelledby="limites" className="space-y-3">
-                <h2 id="limites" className="text-xl font-semibold">
+                <h2 id="limites" className="section-title">
                   Receita e limites
                 </h2>
-                <ul className="divide-y divide-border rounded-xl border border-border">
+                <ul className="row-list">
                   {s.limits.map(({ line, columns }, i) => (
                     <li
                       key={`${line.codConta}${line.conta}${i}`}
@@ -110,11 +106,11 @@ export default async function ServidoresPage({
             )}
 
             <section aria-labelledby="detalhe" className="space-y-3">
-              <h2 id="detalhe" className="text-xl font-semibold">
+              <h2 id="detalhe" className="section-title">
                 Composição da despesa (12 meses)
               </h2>
               <div
-                className="overflow-x-auto rounded-xl border border-border"
+                className="data-frame"
                 role="region"
                 aria-label="Composição da despesa com pessoal com rolagem"
                 tabIndex={0}
@@ -124,7 +120,7 @@ export default async function ServidoresPage({
                     Despesa com pessoal de Gravataí, últimos 12 meses até o {doc.periodo}º {unit} de{" "}
                     {doc.exercicio}
                   </caption>
-                  <thead className="bg-muted text-muted-foreground">
+                  <thead className="data-head">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
                         Conta

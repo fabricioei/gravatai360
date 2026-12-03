@@ -42,7 +42,7 @@ export default async function IssPage() {
                 role="region"
                 aria-label="Arrecadação do ISS por ano"
                 tabIndex={0}
-                className="overflow-x-auto rounded-xl border border-border bg-surface"
+                className="data-frame"
               >
                 <table className="w-full min-w-[520px] text-sm">
                   <thead className="text-left text-xs text-muted-foreground">

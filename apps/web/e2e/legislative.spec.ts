@@ -16,6 +16,34 @@ test.describe("páginas legislativas públicas", () => {
     await expect(page.getByRole("link", { name: /Vereadora Teste Alfa/ })).toHaveCount(0);
   });
 
+  test("vereadores mostram os votos da eleição e podem ser ordenados por eles", async ({
+    page,
+  }) => {
+    await page.goto("/vereadores");
+    const names = page.locator("ul.record-list a");
+    // A ordem alfabética depende da collation do banco; aqui só importa que os votos aparecem.
+    await expect(page.getByRole("link", { name: /Vereador Teste Beta/ })).toContainText(
+      "2.300 votos em 2024",
+    );
+    await page.getByLabel("Ordem").selectOption("votos");
+    await page.getByRole("button", { name: "Filtrar" }).click();
+    await expect(page).toHaveURL(/ordem=votos/);
+    await expect(names.first()).toContainText("Vereador Teste Beta");
+    await expect(names.first()).toContainText("2.300 votos em 2024");
+    await expect(names.nth(1)).toContainText("Vereadora Teste Alfa");
+    await expect(names.nth(1)).toContainText("1.500 votos em 2024");
+
+    await page.goto("/representantes/vereadora-teste-alfa");
+    const eleicao = page.locator("section", {
+      has: page.getByText("Eleição de 2024", { exact: true }),
+    });
+    await expect(eleicao.getByText("Eleito por quociente partidário")).toBeVisible();
+    await expect(eleicao.getByText("1.500")).toBeVisible();
+    await expect(eleicao.getByText("90111")).toBeVisible();
+    await expect(eleicao.getByText(/R\$\s?120\.000,00 em 2 bens/)).toBeVisible();
+    await expect(eleicao.getByRole("link", { name: /Conjunto de dados do TSE/ })).toBeVisible();
+  });
+
   test("perfil mostra mandato, contato verificado, presença e votos com fonte", async ({
     page,
   }) => {

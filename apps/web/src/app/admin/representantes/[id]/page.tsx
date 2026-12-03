@@ -49,7 +49,7 @@ export default async function AdminRepresentativePage({
         ← Representantes
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{rep.ballotName}</h1>
+        <h1 className="page-title">{rep.ballotName}</h1>
         <StatusBadge status={rep.status} />
       </div>
       <p className="text-sm text-muted-foreground">
@@ -152,7 +152,7 @@ export default async function AdminRepresentativePage({
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">Sem alterações registradas no painel.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+          <ul className="row-list text-sm">
             {history.map((h) => (
               <li key={h.id} className="p-3">
                 <code className="text-xs">{h.action}</code> · {h.actor?.name ?? "sistema"} ·{" "}

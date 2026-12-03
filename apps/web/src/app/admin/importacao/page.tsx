@@ -17,7 +17,7 @@ export default async function ImportPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Importação manual auditável</h1>
+        <h1 className="page-title">Importação manual auditável</h1>
         <p className="text-muted-foreground">
           Para fontes sem API: vereadores, mandatos, contatos, projetos, sessões, presenças e votos.
           Cada item precisa apontar para a página oficial (https) de onde foi conferido. O formato
@@ -43,7 +43,7 @@ export default async function ImportPage() {
         {recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma importação aplicada ainda.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+          <ul className="row-list text-sm">
             {recent.map((r) => {
               const after = r.after as { source?: { description?: string; url?: string } } | null;
               return (

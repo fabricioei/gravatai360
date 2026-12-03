@@ -39,7 +39,7 @@ export default async function DespesasPage({
 
             <section aria-labelledby="areas" className="space-y-3">
               <div>
-                <h2 id="areas" className="text-xl font-semibold">
+                <h2 id="areas" className="section-title">
                   Por área, até o {doc.periodo}º bimestre de {doc.exercicio}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -51,7 +51,7 @@ export default async function DespesasPage({
                   )}
                 </p>
               </div>
-              <ul className="divide-y divide-border rounded-xl border border-border">
+              <ul className="row-list">
                 {data.functions.map((f) => {
                   const v = f.values[data.mainColumn] ?? null;
                   const width = v && max > 0 ? Math.max(1, (v / max) * 100) : 0;
@@ -75,7 +75,7 @@ export default async function DespesasPage({
                         </summary>
                         <div className="px-4 pb-4">
                           <div
-                            className="overflow-x-auto rounded-lg border border-border"
+                            className="data-frame"
                             role="region"
                             aria-label={`Detalhes de ${f.conta} com rolagem`}
                             tabIndex={0}
@@ -84,7 +84,7 @@ export default async function DespesasPage({
                               <caption className="sr-only">
                                 {f.conta}: todas as colunas do relatório, por subárea
                               </caption>
-                              <thead className="bg-muted text-muted-foreground">
+                              <thead className="data-head">
                                 <tr>
                                   <th scope="col" className="px-3 py-2 font-medium">
                                     Subárea

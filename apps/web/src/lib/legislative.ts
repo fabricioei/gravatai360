@@ -32,10 +32,11 @@ export const listActiveByOffice = cache(async (offices: OfficeKey[]) => {
         orderBy: { startDate: "desc" },
         take: 1,
       },
+      elections: { where: { office: { in: offices } }, orderBy: { year: "desc" }, take: 1 },
     },
     orderBy: { ballotName: "asc" },
   });
-  return reps.map((r) => ({ ...r, term: r.terms[0]! }));
+  return reps.map((r) => ({ ...r, term: r.terms[0]!, election: r.elections[0] ?? null }));
 });
 
 export const getRepresentativeProfile = cache(async (slug: string) => {
@@ -46,6 +47,7 @@ export const getRepresentativeProfile = cache(async (slug: string) => {
     include: {
       terms: { include: { party: true }, orderBy: { startDate: "desc" } },
       contacts: { orderBy: [{ isInstitutional: "desc" }, { channel: "asc" }] },
+      elections: { orderBy: { year: "desc" } },
     },
   });
   if (!rep) return null;

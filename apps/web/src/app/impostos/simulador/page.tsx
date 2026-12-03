@@ -218,7 +218,7 @@ export default async function IptuSimulatorPage({
         </form>
 
         <section aria-labelledby="resultado" aria-live="polite" className="space-y-4">
-          <h2 id="resultado" className="text-xl font-semibold">
+          <h2 id="resultado" className="section-title">
             Resultado
           </h2>
           {error && (

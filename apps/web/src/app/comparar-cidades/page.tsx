@@ -90,11 +90,11 @@ export default async function CompararCidadesPage({
             </nav>
 
             <section aria-labelledby="tabela" className="space-y-3">
-              <h2 id="tabela" className="text-xl font-semibold">
+              <h2 id="tabela" className="section-title">
                 Ano de {year}, ordenado por {sortLabel.toLowerCase()}
               </h2>
               <div
-                className="overflow-x-auto rounded-xl border border-border"
+                className="data-frame"
                 role="region"
                 aria-label="Comparação entre cidades com rolagem"
                 tabIndex={0}
@@ -103,7 +103,7 @@ export default async function CompararCidadesPage({
                   <caption className="sr-only">
                     Comparação entre Gravataí e cidades vizinhas no ano de {year}
                   </caption>
-                  <thead className="bg-muted text-muted-foreground">
+                  <thead className="data-head">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
                         Cidade

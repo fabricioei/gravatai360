@@ -61,6 +61,21 @@ const parsed = parseLegislativeImport({
       contacts: [
         { channel: "EMAIL", value: "alfa@example.org", sourceUrl: SRC, verifiedAt: "2026-11-30" },
       ],
+      elections: [
+        {
+          year: 2024,
+          office: "COUNCILOR",
+          candidateNumber: "90111",
+          party: "PFA",
+          result: "Eleito por quociente partidário",
+          votes: 1500,
+          declaredAssetsTotal: "120000.00",
+          declaredAssetsCount: 2,
+          sourceUrl: SRC,
+          votesSourceUrl: SRC,
+          assetsSourceUrl: SRC,
+        },
+      ],
     },
     {
       slug: "vereador-teste-beta",
@@ -74,6 +89,18 @@ const parsed = parseLegislativeImport({
           endDate: "2028-12-31",
           isActive: true,
           sourceUrl: SRC,
+        },
+      ],
+      elections: [
+        {
+          year: 2024,
+          office: "COUNCILOR",
+          candidateNumber: "90222",
+          party: "PFB",
+          result: "Eleito por Média",
+          votes: 2300,
+          sourceUrl: SRC,
+          votesSourceUrl: SRC,
         },
       ],
     },

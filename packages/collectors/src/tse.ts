@@ -59,11 +59,127 @@ export function titleCasePtBr(s: string): string {
     .join(" ");
 }
 
+/** Situação de totalização em texto legível; "QP" é o quociente partidário. */
+export function tseResultLabel(raw: string): string {
+  const label = titleCasePtBr(raw.trim());
+  return label.replace(/\bQp\b/, "quociente partidário").replace(/\bPor\b/g, "por");
+}
+
 const OFFICES: Record<string, "MAYOR" | "VICE_MAYOR" | "COUNCILOR"> = {
   PREFEITO: "MAYOR",
   "VICE-PREFEITO": "VICE_MAYOR",
   VEREADOR: "COUNCILOR",
 };
+
+/** Colunas opcionais do arquivo de candidatos: usadas se existirem. */
+const TSE_OPTIONAL_COLUMNS = ["NR_CANDIDATO"] as const;
+
+/** Arquivo votacao_candidato_munzona_<ANO>_<UF>.csv (votos nominais por município e zona). */
+export const TSE_VOTES_COLUMNS = ["SQ_CANDIDATO", "NR_TURNO", "QT_VOTOS_NOMINAIS"] as const;
+/** Arquivo bem_candidato_<ANO>_<UF>.csv (bens declarados à Justiça Eleitoral). */
+export const TSE_ASSETS_COLUMNS = ["SQ_CANDIDATO", "VR_BEM_CANDIDATO"] as const;
+
+function readHeader<C extends string>(line: string, required: readonly C[]): Record<C, number> {
+  const cols = parseTseLine(line.replace(/^\uFEFF/, "")).map((c) => c.trim().toUpperCase());
+  const missing = required.filter((c) => !cols.includes(c));
+  if (missing.length) throw new TseHeaderError(missing);
+  return Object.fromEntries(required.map((c) => [c, cols.indexOf(c)])) as Record<C, number>;
+}
+
+/**
+ * Soma os votos nominais de cada candidato, por turno, no arquivo de votação por município
+ * e zona. O SQ_CANDIDATO identifica a candidatura, então basta filtrar pelos eleitos.
+ */
+export class TseVotesAggregator {
+  private index: Record<(typeof TSE_VOTES_COLUMNS)[number], number> | null = null;
+  private readonly byTurn = new Map<string, Map<number, number>>();
+  public rowsMatched = 0;
+
+  constructor(private readonly candidateIds: ReadonlySet<string>) {}
+
+  header(line: string) {
+    this.index = readHeader(line, TSE_VOTES_COLUMNS);
+  }
+
+  row(line: string) {
+    if (!this.index) throw new Error("Cabeçalho não lido.");
+    if (!line.trim()) return;
+    const f = parseTseLine(line);
+    const id = (f[this.index.SQ_CANDIDATO] ?? "").trim();
+    if (!this.candidateIds.has(id)) return;
+    const turn = Number((f[this.index.NR_TURNO] ?? "").trim());
+    const votes = Number((f[this.index.QT_VOTOS_NOMINAIS] ?? "").trim());
+    if (!Number.isInteger(turn) || !Number.isInteger(votes) || votes < 0) return;
+    this.rowsMatched++;
+    const turns = this.byTurn.get(id) ?? new Map<number, number>();
+    turns.set(turn, (turns.get(turn) ?? 0) + votes);
+    this.byTurn.set(id, turns);
+  }
+
+  /** Votos no turno que definiu o resultado (o último disputado pelo candidato). */
+  result(): Map<string, { turn: number; votes: number }> {
+    const out = new Map<string, { turn: number; votes: number }>();
+    for (const [id, turns] of this.byTurn) {
+      const turn = Math.max(...turns.keys());
+      out.set(id, { turn, votes: turns.get(turn)! });
+    }
+    return out;
+  }
+}
+
+/** Valor em reais no padrão do TSE ("1234,56" ou "1.234,56") → centavos; null se inválido. */
+export function parseTseMoneyCents(raw: string): number | null {
+  const s = raw.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s) * 100);
+}
+
+/** Soma o valor e conta os bens declarados por candidato. Não guarda a descrição dos bens. */
+export class TseAssetsAggregator {
+  private index: Record<(typeof TSE_ASSETS_COLUMNS)[number], number> | null = null;
+  private readonly totals = new Map<string, { cents: number; count: number }>();
+  public rowsMatched = 0;
+  public rowsInvalid = 0;
+
+  constructor(private readonly candidateIds: ReadonlySet<string>) {}
+
+  header(line: string) {
+    this.index = readHeader(line, TSE_ASSETS_COLUMNS);
+  }
+
+  row(line: string) {
+    if (!this.index) throw new Error("Cabeçalho não lido.");
+    if (!line.trim()) return;
+    const f = parseTseLine(line);
+    const id = (f[this.index.SQ_CANDIDATO] ?? "").trim();
+    if (!this.candidateIds.has(id)) return;
+    const cents = parseTseMoneyCents(f[this.index.VR_BEM_CANDIDATO] ?? "");
+    if (cents === null) {
+      this.rowsInvalid++;
+      return;
+    }
+    this.rowsMatched++;
+    const t = this.totals.get(id) ?? { cents: 0, count: 0 };
+    t.cents += cents;
+    t.count += 1;
+    this.totals.set(id, t);
+  }
+
+  result(): Map<string, { total: string; count: number }> {
+    const out = new Map<string, { total: string; count: number }>();
+    for (const [id, t] of this.totals) {
+      out.set(id, { total: (t.cents / 100).toFixed(2), count: t.count });
+    }
+    return out;
+  }
+}
+
+export interface TseElectionExtras {
+  votes?: Map<string, { turn: number; votes: number }>;
+  votesSourceUrl?: string;
+  assets?: Map<string, { total: string; count: number }>;
+  assetsSourceUrl?: string;
+}
 
 export interface TseConversionOptions {
   year: number;
@@ -82,6 +198,8 @@ export class TseHeaderError extends Error {
 
 export class TseCandidateCollector {
   private index: Record<Col, number> | null = null;
+  private numberIndex = -1;
+  private readonly numbers = new Map<string, string>();
   private readonly elected = new Map<string, Record<Col, string>>();
   public rowsRead = 0;
   public rowsMatched = 0;
@@ -95,6 +213,12 @@ export class TseCandidateCollector {
     this.index = Object.fromEntries(
       TSE_REQUIRED_COLUMNS.map((c) => [c, cols.indexOf(c)]),
     ) as Record<Col, number>;
+    this.numberIndex = cols.indexOf(TSE_OPTIONAL_COLUMNS[0]);
+  }
+
+  /** SQ_CANDIDATO dos eleitos do município, para filtrar os arquivos de votos e de bens. */
+  electedIds(): Set<string> {
+    return new Set(this.elected.keys());
   }
 
   row(line: string) {
@@ -114,9 +238,45 @@ export class TseCandidateCollector {
       string
     >;
     this.elected.set(get("SQ_CANDIDATO"), rec);
+    if (this.numberIndex >= 0) {
+      this.numbers.set(get("SQ_CANDIDATO"), (f[this.numberIndex] ?? "").trim());
+    }
   }
 
-  result(): { data: LegislativeImportInput; summary: Record<string, number> } {
+  private election(
+    r: Record<Col, string>,
+    office: "MAYOR" | "VICE_MAYOR" | "COUNCILOR",
+    party: string,
+    extras: TseElectionExtras,
+  ) {
+    const id = r.SQ_CANDIDATO;
+    const number = this.numbers.get(id);
+    const v = extras.votes?.get(id);
+    const a = extras.assets?.get(id);
+    return {
+      year: this.opts.year,
+      office,
+      turn: v?.turn ?? 1,
+      ...(number && /^\d{2,5}$/.test(number) ? { candidateNumber: number } : {}),
+      party,
+      result: tseResultLabel(r.DS_SIT_TOT_TURNO),
+      ...(v ? { votes: v.votes, votesSourceUrl: extras.votesSourceUrl } : {}),
+      ...(/^\d{1,20}$/.test(id) ? { tseCandidateId: id } : {}),
+      ...(a
+        ? {
+            declaredAssetsTotal: a.total,
+            declaredAssetsCount: a.count,
+            assetsSourceUrl: extras.assetsSourceUrl,
+          }
+        : {}),
+      sourceUrl: this.opts.sourceUrl,
+    };
+  }
+
+  result(extras: TseElectionExtras = {}): {
+    data: LegislativeImportInput;
+    summary: Record<string, number>;
+  } {
     const parties = new Map<string, { acronym: string; name: string; tseNumber?: number }>();
     const reps: NonNullable<LegislativeImportInput["representatives"]> = [];
     const usedSlugs = new Set<string>();
@@ -149,10 +309,12 @@ export class TseCandidateCollector {
             startDate: this.opts.termStart,
             endDate: this.opts.termEnd,
             isActive: true,
-            note: `Eleito(a) em ${this.opts.year} (${r.DS_SIT_TOT_TURNO.toLowerCase()}, TSE). Confirmar exercício na Câmara/Prefeitura antes de publicar.`,
+            // A nota aparece na página pública: só o fato. A conferência do exercício é feita na revisão.
+            note: `Eleito(a) em ${this.opts.year}`,
             sourceUrl: this.opts.sourceUrl,
           },
         ],
+        elections: [this.election(r, office, acronym, extras)],
       });
     }
     return {

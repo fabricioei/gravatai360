@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+/**
+ * Cabeçalho de página: rótulo técnico, título de vitrine e descrição em coluna de leitura.
+ * Sem faixa de fundo: um fio fino separa do conteúdo.
+ */
 export function PageHeader({
   eyebrow,
   title,
@@ -12,17 +16,24 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-b border-border bg-surface">
-      <div className="container-page pb-10 pt-10 sm:pb-14 sm:pt-16">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="mt-2 max-w-4xl text-[2rem] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-5xl">
-          {title}
-        </h1>
-        {description && (
-          <div className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {description}
-          </div>
+    <div className="container-page">
+      <div className="border-b border-foreground/15 pb-10 pt-10 sm:pb-14 sm:pt-20">
+        {eyebrow && (
+          <p className="label-mono flex items-center gap-2.5 text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-accent-strong" aria-hidden="true" />
+            {eyebrow}
+          </p>
         )}
+        <div className="mt-5 grid gap-x-10 gap-y-5 sm:mt-7 lg:grid-cols-12 lg:items-end">
+          <h1 className="enter display-2 max-w-[18ch] text-balance lg:col-span-7 lg:text-[3.75rem]">
+            {title}
+          </h1>
+          {description && (
+            <div className="max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg lg:col-span-5 lg:pb-1.5">
+              {description}
+            </div>
+          )}
+        </div>
         {children}
       </div>
     </div>

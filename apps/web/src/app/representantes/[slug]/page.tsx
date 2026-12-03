@@ -20,6 +20,7 @@ import {
   VoteBadge,
   projectTitle,
 } from "@/components/legislative";
+import { ElectionFacts } from "@/components/election";
 import { getViewer } from "@/lib/authz";
 import {
   getRepresentativeProfile,
@@ -142,6 +143,19 @@ export default async function RepresentativePage({
           )}
         </section>
 
+        {rep.elections.map((e) => (
+          <section key={e.id} aria-labelledby={`eleicao-${e.year}`}>
+            <Card>
+              <CardHeader>
+                <CardTitle id={`eleicao-${e.year}`}>Eleição de {e.year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ElectionFacts election={e} />
+              </CardContent>
+            </Card>
+          </section>
+        ))}
+
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader>
@@ -211,7 +225,7 @@ export default async function RepresentativePage({
 
         {rep.bio && (
           <section aria-labelledby="bio" className="max-w-3xl space-y-2">
-            <h2 id="bio" className="text-xl font-semibold">
+            <h2 id="bio" className="section-title">
               Sobre
             </h2>
             <p className="whitespace-pre-line text-muted-foreground">{rep.bio}</p>
@@ -220,7 +234,7 @@ export default async function RepresentativePage({
         )}
 
         <section aria-labelledby="votos-title" id="votos" className="scroll-mt-20 space-y-4">
-          <h2 id="votos-title" className="text-xl font-semibold">
+          <h2 id="votos-title" className="section-title">
             Como votou
           </h2>
           <nav aria-label="Filtrar votos" className="flex flex-wrap gap-2 text-sm">
@@ -276,7 +290,7 @@ export default async function RepresentativePage({
                 : "Nenhum voto com esses filtros."}
             </p>
           ) : (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            <ul className="row-list">
               {votes.rows.map((v) => (
                 <li key={v.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
@@ -314,7 +328,7 @@ export default async function RepresentativePage({
         </section>
 
         <section aria-labelledby="autoria" className="space-y-3">
-          <h2 id="autoria" className="text-xl font-semibold">
+          <h2 id="autoria" className="section-title">
             Projetos de sua autoria
           </h2>
           {authored.length === 0 ? (

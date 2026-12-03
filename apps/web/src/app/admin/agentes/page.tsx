@@ -33,7 +33,7 @@ export default async function AgentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Agentes e filas</h1>
+        <h1 className="page-title">Agentes e filas</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Os agentes rodam no worker permanente (BullMQ + Redis). Cada tarefa nasce desligada: ligue
           depois de validar a coleta de teste no VPS (comando <code>pnpm coletar</code>). O worker
@@ -41,13 +41,13 @@ export default async function AgentsPage() {
         </p>
       </div>
       <div
-        className="overflow-x-auto rounded-xl border border-border bg-surface"
+        className="data-frame"
         role="region"
         aria-label="Tabela com rolagem horizontal"
         tabIndex={0}
       >
         <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+          <thead className="data-head">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">
                 Agente / tarefa

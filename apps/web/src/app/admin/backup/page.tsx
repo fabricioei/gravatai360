@@ -65,7 +65,7 @@ export default async function AdminBackupPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Backup</h1>
+      <h1 className="page-title">Backup</h1>
       {!configured ? (
         <p className="rounded-xl border border-border bg-surface p-4 text-sm">
           Este ambiente não recebe a situação do backup (variável BACKUP_STATUS_FILE ausente). Em

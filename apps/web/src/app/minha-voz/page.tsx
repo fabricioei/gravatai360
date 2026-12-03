@@ -41,7 +41,7 @@ export default async function MinhaVozPage({
       />
       <div className="container-page grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby="perguntar" className="space-y-4">
-          <h2 id="perguntar" className="text-xl font-semibold">
+          <h2 id="perguntar" className="section-title">
             Fazer uma pergunta
           </h2>
           {!viewer ? (
@@ -61,7 +61,7 @@ export default async function MinhaVozPage({
           )}
         </section>
         <section aria-labelledby="publicas" className="space-y-4">
-          <h2 id="publicas" className="text-xl font-semibold">
+          <h2 id="publicas" className="section-title">
             Perguntas públicas
           </h2>
           <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -70,7 +70,7 @@ export default async function MinhaVozPage({
           {data.total === 0 && (
             <p className="text-muted-foreground">Nenhuma pergunta pública aprovada até agora.</p>
           )}
-          <ul className="space-y-3">
+          <ul className="record-list">
             {data.rows.map((q) => (
               <li key={q.id}>
                 <Link href={`/minha-voz/${q.protocol}`} className="group block">

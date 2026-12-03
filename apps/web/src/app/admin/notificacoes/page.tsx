@@ -41,7 +41,7 @@ export default async function AdminNotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Notificações</h1>
+      <h1 className="page-title">Notificações</h1>
 
       <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-surface sm:grid-cols-4">
         {[
@@ -61,7 +61,7 @@ export default async function AdminNotificationsPage() {
         <h2 id="canais" className="text-lg font-semibold">
           Canais
         </h2>
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+        <ul className="row-list text-sm">
           <li className="flex flex-wrap justify-between gap-2 p-3">
             <span>No site (sino do perfil)</span>
             <span className="font-medium text-success">Ligado</span>
@@ -84,7 +84,7 @@ export default async function AdminNotificationsPage() {
         {follows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Ninguém acompanha nada ainda.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+          <ul className="row-list text-sm">
             {follows
               .sort((a, b) => b._count._all - a._count._all)
               .map((f) => (
@@ -108,7 +108,7 @@ export default async function AdminNotificationsPage() {
         {recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum aviso no período.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+          <ul className="row-list text-sm">
             {recent.map((r) => (
               <li key={`${r.title}|${r.url}`} className="space-y-1 p-3">
                 <p className="font-medium">{r.title}</p>

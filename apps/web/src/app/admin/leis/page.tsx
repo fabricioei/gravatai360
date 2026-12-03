@@ -41,7 +41,7 @@ export default async function AdminLawsPage({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Leis e decretos</h1>
+        <h1 className="page-title">Leis e decretos</h1>
         <Link href="/admin/importacao" className="text-sm font-medium text-accent-strong underline">
           Importar arquivo
         </Link>
@@ -68,7 +68,7 @@ export default async function AdminLawsPage({
             Nenhuma lei {filter ? "com esse filtro" : "importada"}.
           </p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+          <ul className="row-list">
             {laws.map((l) => {
               const label = `${l.kind} nº ${l.number}/${l.year}`;
               return (
@@ -109,7 +109,7 @@ export default async function AdminLawsPage({
             Nenhum decreto {filter ? "com esse filtro" : "importado"}.
           </p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+          <ul className="row-list">
             {decrees.map((d) => {
               const label = `Decreto nº ${d.number}/${d.year}`;
               return (

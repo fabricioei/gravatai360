@@ -97,7 +97,7 @@ export default async function AdminProcurementPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Licitações e contratos</h1>
+      <h1 className="page-title">Licitações e contratos</h1>
       <p className="text-sm text-muted-foreground">
         Dados do PNCP e do LicitaCon aparecem no site quando passam nas verificações automáticas
         (“Validado”). Aqui você confirma, tira do ar para revisar ou arquiva. Toda mudança fica na
@@ -156,7 +156,7 @@ export default async function AdminProcurementPage({
         procurements.length === 0 ? (
           <p className="text-muted-foreground">Nenhuma licitação com esses filtros.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+          <ul className="row-list">
             {procurements.map((p) => {
               const label =
                 `${MODALITY_LABEL[p.modality] ?? p.modality} ${p.processNumber ?? ""}`.trim();
@@ -194,7 +194,7 @@ export default async function AdminProcurementPage({
       ) : contracts.length === 0 ? (
         <p className="text-muted-foreground">Nenhum contrato com esses filtros.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="row-list">
           {contracts.map((c) => {
             const label = `Contrato ${c.number}`;
             return (

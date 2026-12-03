@@ -73,7 +73,7 @@ export default async function ModerationAdmin() {
   return (
     <div className="space-y-10">
       <section className="space-y-4" aria-labelledby="fila">
-        <h1 id="fila" className="text-2xl font-semibold tracking-tight">
+        <h1 id="fila" className="page-title">
           Moderação
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -200,7 +200,7 @@ export default async function ModerationAdmin() {
       </section>
 
       <section className="space-y-4" aria-labelledby="andamento">
-        <h2 id="andamento" className="text-xl font-semibold">
+        <h2 id="andamento" className="section-title">
           Perguntas em andamento
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -269,7 +269,7 @@ export default async function ModerationAdmin() {
       </section>
 
       <section className="space-y-4" aria-labelledby="problemas">
-        <h2 id="problemas" className="text-xl font-semibold">
+        <h2 id="problemas" className="section-title">
           Problemas publicados
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -335,7 +335,7 @@ export default async function ModerationAdmin() {
       </section>
 
       <section className="space-y-4" aria-labelledby="ideias">
-        <h2 id="ideias" className="text-xl font-semibold">
+        <h2 id="ideias" className="section-title">
           Ideias publicadas
         </h2>
         {published.length === 0 && (

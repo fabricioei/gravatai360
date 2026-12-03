@@ -16,7 +16,7 @@ export default async function ConsultationsAdmin() {
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Consultas públicas</h1>
+        <h1 className="page-title">Consultas públicas</h1>
         <p className="text-sm text-muted-foreground">
           Consultas são consultivas. Escreva a descrição de forma neutra e cite as fontes; a criação
           fica registrada na auditoria.
@@ -24,7 +24,7 @@ export default async function ConsultationsAdmin() {
       </div>
       <ConsultationForm />
       <section className="space-y-3" aria-labelledby="criadas">
-        <h2 id="criadas" className="text-xl font-semibold">
+        <h2 id="criadas" className="section-title">
           Criadas
         </h2>
         {rows.length === 0 && <p className="text-muted-foreground">Nenhuma consulta criada.</p>}

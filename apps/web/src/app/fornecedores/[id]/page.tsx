@@ -43,7 +43,7 @@ export default async function SupplierPage({
         description={`${isPerson ? "Pessoa física (CPF parcialmente oculto)" : `CNPJ ${formatDocument(s.document)}`} · ${s.contracts} ${s.contracts === 1 ? "contrato" : "contratos"} · ${formatBRL(s.totalValue)} no total`}
       />
       <div className="container-page space-y-4 py-8">
-        <ul className="space-y-3">
+        <ul className="record-list">
           {data.rows.map((c) => (
             <li key={c.id}>
               <Card className="space-y-1 p-4">

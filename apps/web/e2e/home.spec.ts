@@ -27,9 +27,21 @@ test.describe("página inicial", () => {
         page.locator("#atalhos + ul").getByRole("link", { name: new RegExp(`^${label}`) }),
       ).toBeVisible();
     }
-    // Sem integrações validadas, nenhum valor é exibido: só o estado honesto.
-    await expect(page.getByText("Aguardando integração validada")).toHaveCount(9);
-    await expect(page.getByText("Nenhum acontecimento publicado ainda")).toBeVisible();
+    // A manchete de dados é a receita do relatório oficial (fixture), com período e fonte.
+    await expect(
+      page.getByRole("heading", { name: "Receita da Prefeitura · até o 2º bimestre de 2026" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ver por categoria" })).toHaveAttribute(
+      "href",
+      "/transparencia/receitas",
+    );
+    // Indicadores sem integração validada não ganham valor: só o aviso honesto, numa linha.
+    await expect(page.getByText("9 indicadores aguardam integração validada.")).toBeVisible();
+    // Sem itens no feed editorial, a linha do tempo mostra os registros oficiais da central.
+    await expect(page.getByRole("link", { name: "Ver todas as atualizações" })).toHaveAttribute(
+      "href",
+      "/noticias",
+    );
   });
 
   test("sem violações de acessibilidade (WCAG 2.2 AA, axe)", async ({ page }) => {
@@ -38,6 +50,14 @@ test.describe("página inicial", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test("com movimento ligado, a entrada termina com tudo visível e clicável", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("searchbox")).toBeEditable();
   });
 
   test("sem rolagem horizontal", async ({ page }) => {
@@ -57,7 +77,9 @@ test.describe("página inicial", () => {
   });
 
   test("filtros do feed geram URL compartilhável", async ({ page }) => {
-    await page.goto("/");
+    // Os filtros aparecem quando há itens no feed ou um filtro ativo.
+    await page.goto("/?tipo=LAW");
+    await expect(page.getByText("Nenhum acontecimento publicado ainda")).toBeVisible();
     await page.getByLabel("Tipo de evento").selectOption("VOTE");
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page).toHaveURL(/tipo=VOTE/);
@@ -173,8 +195,11 @@ test.describe("acessibilidade pessoal", () => {
     const size = () =>
       page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     const before = await size();
-    await page.getByRole("button", { name: /Aumentar tamanho das letras/ }).click();
-    expect(await size()).toBeGreaterThan(before);
+    // O botão só responde depois da hidratação: repete o clique até surtir efeito.
+    await expect(async () => {
+      await page.getByRole("button", { name: /Aumentar tamanho das letras/ }).click();
+      expect(await size()).toBeGreaterThan(before);
+    }).toPass();
     await page.getByRole("button", { name: "Ativar modo escuro" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.reload();

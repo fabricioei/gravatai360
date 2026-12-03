@@ -87,7 +87,7 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
           </dl>
           <AttentionFlags flags={flags} detailed />
           <section aria-labelledby="contratos" className="space-y-3">
-            <h2 id="contratos" className="text-xl font-semibold">
+            <h2 id="contratos" className="section-title">
               Contratos desta licitação
             </h2>
             {p.contracts.length === 0 ? (

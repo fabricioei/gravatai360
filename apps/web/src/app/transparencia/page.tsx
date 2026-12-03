@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Badge, Card } from "@g360/ui";
+import { Badge } from "@g360/ui";
+import { IndexList } from "@/components/index-list";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = {
@@ -62,26 +62,13 @@ export default function TransparencyPage() {
         title="Transparência financeira"
         description="Para onde vai o dinheiro público de Gravataí. Cada número leva à fonte oficial, e diferenciamos previsto, empenhado, liquidado e pago."
       />
-      <div className="container-page py-8">
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {SECTIONS.map((s) => (
-            <li key={s.href}>
-              <Link href={s.href} className="group block h-full">
-                <Card className="h-full space-y-2 p-4 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{s.title}</span>
-                    {s.ready ? (
-                      <Badge tone="success">Disponível</Badge>
-                    ) : (
-                      <Badge>Em preparação</Badge>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">{s.text}</p>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <div className="container-page py-8 sm:py-12">
+        <IndexList
+          items={SECTIONS.map((s) => ({
+            ...s,
+            badge: s.ready ? undefined : <Badge>Em preparação</Badge>,
+          }))}
+        />
       </div>
     </>
   );

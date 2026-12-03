@@ -35,7 +35,7 @@ export default async function IptuPage() {
         ) : (
           <>
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold">Exercício {published.fiscalYear}</h2>
+              <h2 className="section-title">Exercício {published.fiscalYear}</h2>
               <p className="text-sm text-muted-foreground">
                 {published.rule.name} · vigente desde{" "}
                 {formatDay(new Date(`${published.rule.effectiveFrom}T00:00:00Z`))}
@@ -62,13 +62,13 @@ export default async function IptuPage() {
                 )
               </h2>
               <div
-                className="overflow-x-auto rounded-xl border border-border"
+                className="data-frame"
                 role="region"
                 aria-label="Tabela de alíquotas"
                 tabIndex={0}
               >
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
+                  <thead className="data-head">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
                         Uso
@@ -120,7 +120,7 @@ export default async function IptuPage() {
                 tabIndex={0}
               >
                 <table className="w-full text-left text-sm">
-                  <thead className="sticky top-0 bg-muted text-muted-foreground">
+                  <thead className="data-head sticky top-0 bg-background">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
                         Zona

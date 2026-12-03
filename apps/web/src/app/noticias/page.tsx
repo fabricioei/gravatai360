@@ -69,13 +69,11 @@ export default async function UpdatesPage({
           </div>
         ) : (
           [...groups.entries()].map(([month, list]) => (
-            <section key={month} aria-label={month} className="space-y-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                {month}
-              </h2>
-              <ol className="divide-y divide-border rounded-xl border border-border bg-surface">
+            <section key={month} aria-label={month} className="space-y-3">
+              <h2 className="label-mono text-muted-foreground first-letter:uppercase">{month}</h2>
+              <ol className="divide-y divide-border border-y border-foreground/15">
                 {list.map((it) => (
-                  <li key={it.key} className="space-y-1 p-4">
+                  <li key={it.key} className="space-y-1 py-5">
                     <p className="text-xs text-muted-foreground">
                       <time dateTime={it.date.toISOString()}>
                         {it.dateMeaning === "coleta"
@@ -84,7 +82,7 @@ export default async function UpdatesPage({
                       </time>{" "}
                       · {it.kind}
                     </p>
-                    <h3 className="font-medium">
+                    <h3 className="text-lg font-medium leading-snug tracking-[-0.015em]">
                       <Link href={it.href} className="hover:underline">
                         {it.title}
                       </Link>

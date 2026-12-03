@@ -77,7 +77,7 @@ export default async function AiUsagePage() {
   return (
     <div className="space-y-10">
       <section className="space-y-3" aria-labelledby="ia">
-        <h1 id="ia" className="text-2xl font-semibold tracking-tight">
+        <h1 id="ia" className="page-title">
           Uso da IA
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -124,17 +124,17 @@ export default async function AiUsagePage() {
       </section>
 
       <section className="space-y-4" aria-labelledby="uso">
-        <h2 id="uso" className="text-xl font-semibold">
+        <h2 id="uso" className="section-title">
           Chamadas e tokens
         </h2>
         <div
-          className="overflow-x-auto rounded-xl border border-border bg-surface"
+          className="data-frame"
           role="region"
           aria-label="Tabela de uso com rolagem horizontal"
           tabIndex={0}
         >
           <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+            <thead className="data-head">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Situação
@@ -212,10 +212,10 @@ export default async function AiUsagePage() {
 
       {coverage && (
         <section className="space-y-4" aria-labelledby="indice">
-          <h2 id="indice" className="text-xl font-semibold">
+          <h2 id="indice" className="section-title">
             Índice da busca por significado
           </h2>
-          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+          <ul className="row-list">
             {coverage.map((c) => (
               <li key={c.kind} className="flex justify-between gap-3 p-4 text-sm">
                 <span>{SEARCH_KINDS[c.kind]}</span>
