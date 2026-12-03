@@ -347,10 +347,16 @@
 
 /* Título de página das áreas de trabalho (painel): mesma família dos títulos públicos, em escala menor. */
 @utility page-title {
-  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.125rem);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
   font-weight: 600;
+  text-wrap: balance;
+}
+
+/* Painel: subtítulos um degrau abaixo dos das páginas públicas, para caber mais informação por tela. */
+.admin-area .section-title {
+  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
 }
 
 /* ——— Direção "Luz" ——— */
