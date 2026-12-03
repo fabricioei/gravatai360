@@ -88,6 +88,72 @@ export const getRepresentativeProfile = cache(async (slug: string) => {
   };
 });
 
+export interface AttendanceSummary {
+  sessions: number;
+  present: number;
+  /** Ausências com justificativa registrada pela Câmara. */
+  justified: number;
+  /** Ausências sem justificativa registrada na fonte. */
+  unjustified: number;
+  from: Date | null;
+  to: Date | null;
+}
+
+function summarizeAttendance(
+  rows: { present: boolean; justification: string | null; session: { date: Date } }[],
+): AttendanceSummary {
+  const s: AttendanceSummary = {
+    sessions: rows.length,
+    present: 0,
+    justified: 0,
+    unjustified: 0,
+    from: null,
+    to: null,
+  };
+  for (const r of rows) {
+    if (r.present) s.present++;
+    else if (r.justification) s.justified++;
+    else s.unjustified++;
+    if (!s.from || r.session.date < s.from) s.from = r.session.date;
+    if (!s.to || r.session.date > s.to) s.to = r.session.date;
+  }
+  return s;
+}
+
+const attendanceSession = {
+  select: { id: true, kind: true, number: true, date: true, sourceUrl: true },
+} as const;
+
+/** Presença do representante em cada sessão com lista de presença importada, da mais recente à mais antiga. */
+export async function listRepresentativeAttendance(representativeId: string) {
+  const rows = await prisma.sessionAttendance.findMany({
+    where: { representativeId },
+    select: { present: true, justification: true, session: attendanceSession },
+    orderBy: { session: { date: "desc" } },
+  });
+  return { summary: summarizeAttendance(rows), rows };
+}
+
+/** Resumo de presença de vários representantes de uma vez (comparativo da página de vereadores). */
+export async function getAttendanceSummaries(representativeIds: string[]) {
+  const out = new Map<string, AttendanceSummary>();
+  if (representativeIds.length === 0) return out;
+  const rows = await prisma.sessionAttendance.findMany({
+    where: { representativeId: { in: representativeIds } },
+    select: {
+      representativeId: true,
+      present: true,
+      justification: true,
+      session: { select: { date: true } },
+    },
+  });
+  const byRep = new Map<string, typeof rows>();
+  for (const r of rows)
+    byRep.set(r.representativeId, [...(byRep.get(r.representativeId) ?? []), r]);
+  for (const [id, list] of byRep) out.set(id, summarizeAttendance(list));
+  return out;
+}
+
 export async function listRepresentativeVotes(
   representativeId: string,
   filter: { choice?: string; topic?: string; page: number },

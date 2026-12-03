@@ -55,7 +55,17 @@ test.describe("páginas legislativas públicas", () => {
     ).toBeVisible();
     await expect(page.getByText("alfa@example.org")).toBeVisible();
     await expect(page.getByText(/Verificado em 30 de novembro de 2026/)).toBeVisible();
-    await expect(page.getByText("100%")).toBeVisible(); // presença em 1 de 1 sessão
+    // Comparecimento: presente em 1 de 2 sessões, com a ausência justificada separada e a fonte de cada sessão
+    const presenca = page.locator("#comparecimento");
+    await expect(presenca.getByText("50%")).toBeVisible();
+    await expect(presenca.getByText("1 de 2")).toBeVisible();
+    await expect(
+      presenca.getByText(/Período coberto: de 10 de março de 2026 a 17 de março de 2026/),
+    ).toBeVisible();
+    await expect(presenca.getByText("Ausência justificada", { exact: true })).toBeVisible();
+    await expect(
+      presenca.getByRole("link", { name: /Registro da sessão/ }).first(),
+    ).toHaveAttribute("href", "https://example.org/e2e/sessao-2");
     const votes = page.locator("#votos");
     await expect(votes.getByRole("link", { name: "PL 10/2026" })).toBeVisible();
     await expect(votes.getByText("Favorável", { exact: true })).toBeVisible();
@@ -75,6 +85,28 @@ test.describe("páginas legislativas públicas", () => {
     await expect(page.getByText("Favorável: 1 · Contrário: 1 · Resultado: Aprovado")).toBeVisible();
     await expect(page.getByRole("link", { name: "Vereador Teste Beta" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Texto do projeto" })).toBeVisible();
+  });
+
+  test("vereadores: comparativo de presença com período e ausências separadas", async ({
+    page,
+  }) => {
+    await page.goto("/vereadores");
+    const tabela = page.locator("#presenca");
+    await expect(
+      tabela.getByText(/Período coberto: de 10 de março de 2026 a 17 de março de 2026/),
+    ).toBeVisible();
+    const alfa = tabela.getByRole("row", { name: /Vereadora Teste Alfa/ });
+    await expect(alfa.getByRole("cell").nth(0)).toHaveText("50%");
+    await expect(alfa.getByRole("cell").nth(1)).toHaveText("1 de 2");
+    await expect(alfa.getByRole("cell").nth(2)).toHaveText("1");
+    await expect(alfa.getByRole("cell").nth(3)).toHaveText("0");
+    const beta = tabela.getByRole("row", { name: /Vereador Teste Beta/ });
+    await expect(beta.getByRole("cell").nth(3)).toHaveText("1");
+    await beta.getByRole("link", { name: "Vereador Teste Beta" }).click();
+    await expect(page).toHaveURL(/\/representantes\/vereador-teste-beta#comparecimento$/);
+    await expect(
+      page.locator("#comparecimento").getByText("Ausente, sem justificativa registrada"),
+    ).toBeVisible();
   });
 
   test("vereadores: contratações da Câmara na legislatura, por órgão e período", async ({
