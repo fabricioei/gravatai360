@@ -2,7 +2,7 @@
  * Sondagem das fontes municipais. Rodar no VPS (o ambiente de desenvolvimento em nuvem não
  * alcança os portais Atende.Net):
  *
- *   docker compose -f docker-compose.prod.yml run --rm --no-deps -T worker pnpm probe > relatorio-fontes.md
+ *   docker compose -f docker-compose.prod.yml run --rm --no-deps -T worker pnpm -s probe > relatorio-fontes.md
  *
  * Progresso vai para stderr; o relatório (Markdown + JSON completo) vai para stdout.
  * Argumentos opcionais: URLs extras a sondar (ex.: pnpm probe https://exemplo.gov.br/).
