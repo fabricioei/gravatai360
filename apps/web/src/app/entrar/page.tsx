@@ -4,15 +4,16 @@ import { Card, CardContent } from "@g360/ui";
 import { SignInForm } from "@/components/auth-forms";
 import { enabledSocialProviders } from "@/lib/auth";
 import { getSession, safeReturnTo } from "@/lib/authz";
+import { mailEnabled } from "@/lib/mail";
 
 export const metadata: Metadata = { title: "Entrar", robots: { index: false } };
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ retorno?: string }>;
+  searchParams: Promise<{ retorno?: string; senha?: string }>;
 }) {
-  const { retorno } = await searchParams;
+  const { retorno, senha } = await searchParams;
   if (await getSession()) redirect(safeReturnTo(retorno, "/perfil"));
   return (
     <div className="container-page grid min-h-[70dvh] place-items-center py-10">
@@ -25,7 +26,19 @@ export default async function SignInPage({
               acompanhar temas.
             </p>
           </div>
-          <SignInForm returnTo={retorno} providers={enabledSocialProviders} />
+          {senha === "trocada" && (
+            <p
+              role="status"
+              className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm"
+            >
+              Senha trocada. Entre com a nova senha.
+            </p>
+          )}
+          <SignInForm
+            returnTo={retorno}
+            providers={enabledSocialProviders}
+            canReset={mailEnabled()}
+          />
         </CardContent>
       </Card>
     </div>

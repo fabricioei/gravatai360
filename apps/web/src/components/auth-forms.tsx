@@ -20,7 +20,15 @@ function ErrorBox({ message }: { message: string | null }) {
   );
 }
 
-export function SignInForm({ returnTo, providers }: { returnTo?: string; providers: string[] }) {
+export function SignInForm({
+  returnTo,
+  providers,
+  canReset = false,
+}: {
+  returnTo?: string;
+  providers: string[];
+  canReset?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -36,7 +44,9 @@ export function SignInForm({ returnTo, providers }: { returnTo?: string; provide
         return setError(
           error.status === 429
             ? "Muitas tentativas. Aguarde um minuto."
-            : "E-mail ou senha incorretos.",
+            : error.code === "EMAIL_NOT_VERIFIED"
+              ? "Confirme seu e-mail antes de entrar. Mandamos o link de novo; veja também o spam."
+              : "E-mail ou senha incorretos.",
         );
       if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
         router.push(`/entrar/verificacao?retorno=${encodeURIComponent(target)}`);
@@ -63,6 +73,14 @@ export function SignInForm({ returnTo, providers }: { returnTo?: string; provide
           autoComplete="current-password"
           required
         />
+        {canReset && (
+          <Link
+            href="/entrar/esqueci"
+            className="justify-self-start text-sm text-accent-strong underline underline-offset-4"
+          >
+            Esqueci minha senha
+          </Link>
+        )}
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Entrar
@@ -105,6 +123,7 @@ export function SignInForm({ returnTo, providers }: { returnTo?: string; provide
 export function SignUpForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function onSubmit(fd: FormData) {
@@ -117,10 +136,11 @@ export function SignUpForm() {
     });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Dados inválidos.");
     start(async () => {
-      const { error } = await authClient.signUp.email({
+      const { data, error } = await authClient.signUp.email({
         name: parsed.data.name,
         email: parsed.data.email,
         password: parsed.data.password,
+        callbackURL: "/perfil",
       });
       if (error) {
         return setError(
@@ -131,10 +151,23 @@ export function SignUpForm() {
               : "Não foi possível concluir o cadastro.",
         );
       }
+      // Com confirmação de e-mail obrigatória, o cadastro não abre sessão: falta clicar no link.
+      if (data && !data.token) return setSentTo(parsed.data.email);
       router.push("/perfil");
       router.refresh();
     });
   }
+
+  if (sentTo)
+    return (
+      <div role="status" className="space-y-2">
+        <p className="text-lg font-semibold">Confira seu e-mail</p>
+        <p className="text-sm text-muted-foreground">
+          Mandamos um link para <strong className="text-foreground">{sentTo}</strong>. Abra-o para
+          ativar a conta. Ele vale por 24 horas. Não chegou? Veja a pasta de spam.
+        </p>
+      </div>
+    );
 
   return (
     <form action={onSubmit} className="space-y-4" noValidate>
@@ -219,6 +252,98 @@ export function TotpVerifyForm({ returnTo }: { returnTo?: string }) {
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Verificar
+      </Button>
+    </form>
+  );
+}
+
+/** Pede o link de troca de senha. A resposta é sempre a mesma: não revela se o e-mail tem conta. */
+export function ForgotPasswordForm() {
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [pending, start] = useTransition();
+  function onSubmit(fd: FormData) {
+    setError(null);
+    const email = String(fd.get("email") ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Informe um e-mail válido.");
+    start(async () => {
+      const { error } = await authClient.requestPasswordReset({
+        email,
+        redirectTo: "/entrar/nova-senha",
+      });
+      if (error?.status === 429) return setError("Muitos pedidos. Aguarde alguns minutos.");
+      setSent(true);
+    });
+  }
+  if (sent)
+    return (
+      <p role="status" className="rounded-xl border border-border bg-muted/50 p-3 text-sm">
+        Se houver uma conta com este e-mail, mandamos um link para criar uma nova senha. Ele vale
+        por 1 hora. Não chegou? Veja a pasta de spam.
+      </p>
+    );
+  return (
+    <form action={onSubmit} className="space-y-4" noValidate>
+      <ErrorBox message={error} />
+      <div className="grid gap-1.5">
+        <Label htmlFor="email">E-mail da conta</Label>
+        <Input id="email" name="email" type="email" autoComplete="email" required />
+      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Enviar link
+      </Button>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  function onSubmit(fd: FormData) {
+    setError(null);
+    const password = String(fd.get("password") ?? "");
+    if (password.length < 10) return setError("A senha precisa ter pelo menos 10 caracteres.");
+    if (password !== String(fd.get("confirm") ?? "")) return setError("As senhas não são iguais.");
+    start(async () => {
+      const { error } = await authClient.resetPassword({ newPassword: password, token });
+      if (error)
+        return setError(
+          error.status === 429
+            ? "Muitas tentativas. Aguarde um minuto."
+            : "O link venceu ou já foi usado. Peça outro.",
+        );
+      router.push("/entrar?senha=trocada");
+    });
+  }
+  return (
+    <form action={onSubmit} className="space-y-4" noValidate>
+      <ErrorBox message={error} />
+      <div className="grid gap-1.5">
+        <Label htmlFor="password">Nova senha</Label>
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          required
+        />
+        <p className="text-xs text-muted-foreground">Mínimo de 10 caracteres.</p>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="confirm">Repita a nova senha</Label>
+        <Input
+          id="confirm"
+          name="confirm"
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          required
+        />
+      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Salvar nova senha
       </Button>
     </form>
   );

@@ -17,7 +17,8 @@
 ## Pendente (Fases 5 e 7)
 
 Feito na Fase 7: CSP com nonce, exportação e exclusão de conta pelo perfil, prazos de guarda automáticos, IP da
-sessão só em hash. Pendente: antivírus no upload, verificação de e-mail obrigatória (depende de SMTP), passkeys,
+sessão só em hash. Também: confirmação de e-mail e troca de senha por link de uso único (ligam com SMTP). Pendente: antivírus no
+upload, passkeys,
 revisão jurídica de privacidade e termos, teste de intrusão.
 
 ## Relatar vulnerabilidade

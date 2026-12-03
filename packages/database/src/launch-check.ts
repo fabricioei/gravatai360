@@ -169,6 +169,17 @@ export function environmentLaunchChecks(env: Env = process.env): LaunchCheck[] {
       detail: `NODE_ENV=${env.NODE_ENV ?? "(vazio)"}`,
     },
     {
+      id: "email",
+      label: "Envio de e-mails (confirmação de cadastro e troca de senha)",
+      ok: Boolean(env.SMTP_HOST?.trim()) && env.EMAIL_VERIFICATION !== "off",
+      level: "bloqueia",
+      detail: !env.SMTP_HOST?.trim()
+        ? "SMTP_* vazio: ninguém consegue recuperar a senha e os e-mails não são confirmados."
+        : env.EMAIL_VERIFICATION === "off"
+          ? "SMTP configurado, mas a confirmação de e-mail está desligada (EMAIL_VERIFICATION=off)."
+          : `SMTP configurado (${env.SMTP_HOST}); confirmação de e-mail obrigatória.`,
+    },
+    {
       id: "armazenamento-fotos",
       label: "Armazenamento de fotos (MinIO/S3)",
       ok: Boolean(env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY),

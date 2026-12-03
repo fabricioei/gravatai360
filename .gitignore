@@ -14,3 +14,4 @@ test-results/
 apps/web/public/sw.js.map
 .DS_Store
 .uploads/
+.e2e-outbox/
