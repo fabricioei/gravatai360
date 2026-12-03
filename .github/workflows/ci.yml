@@ -62,6 +62,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Backup (banco, fotos, cópia S3 com assinatura conferida, restauração, aviso)
+        run: |
+          python3 -m venv /tmp/moto && /tmp/moto/bin/pip install -q "moto[server]==5.1.4"
+          PGHOST=localhost PGUSER=gravatai PGPASSWORD=gravatai_dev PGDATABASE=gravatai360_test \
+            PYTHON=/tmp/moto/bin/python BACKUP_TEST_IMAGE=g360-postgres sh infra/backup/test/backup-test.sh
 
       - name: Playwright (Chromium)
         run: pnpm --filter @g360/web exec playwright install --with-deps chromium

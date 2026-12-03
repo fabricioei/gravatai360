@@ -8,7 +8,8 @@
 - [ ] `.env.production` preenchido com segredos fortes, `chmod 600`
 - [ ] `docker compose up` sem erros; `migrate` concluído; certificado HTTPS emitido
 - [x] Rotação de logs do Docker configurada (no `docker-compose.prod.yml`)
-- [ ] Backups copiados para fora do VPS; restauração testada
+- [ ] Backups copiados para fora do VPS (`OFFSITE_S3_*`), `backup --now` sem erro; restauração testada
+- [ ] Aviso de backup (`BACKUP_HEARTBEAT_URL`) ligado a um monitor que manda e-mail
 
 ## Aplicação
 
