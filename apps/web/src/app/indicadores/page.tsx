@@ -88,7 +88,7 @@ export default async function IndicatorsPage() {
         title="Indicadores"
         description="Como Gravataí evoluiu ano a ano em população, receita, impostos, saúde, educação e dívida. Todos os números são os publicados pela Prefeitura no Tesouro Nacional."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         {series.length === 0 ? (
           <AwaitingCollection what="indicadores" source="SICONFI (Tesouro Nacional)" />
         ) : (

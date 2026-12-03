@@ -39,7 +39,14 @@ export function BillOpinion({
           Qual é a sua opinião?
         </h2>
         <p className="text-sm text-muted-foreground">
-          Espaço dos moradores, separado da votação oficial da Câmara.
+          Espaço dos moradores, separado da votação oficial da Câmara.{" "}
+          <a
+            href="#o-que-muda"
+            className="font-medium text-accent-strong underline underline-offset-2"
+          >
+            Antes, veja o que muda no seu dia a dia
+          </a>
+          .
         </p>
       </div>
 

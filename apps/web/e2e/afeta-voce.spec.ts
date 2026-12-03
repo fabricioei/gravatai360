@@ -25,6 +25,7 @@ test("requerimento explica que não muda regras e liga ao projeto citado", async
   const box = await openProject(page, "e2e-req-11-2026");
   await expect(page.getByText(/^Câmara › Requerimento$/)).toBeVisible();
   await expect(box).toContainText("Não cria lei nem muda regras");
+  await expect(page.locator("#o-que-muda")).toContainText("Não cria lei nem muda regras");
   await expect(box).toContainText("está no projeto citado abaixo");
   await expect(box).toContainText("Não há votação de lei");
   await box.getByRole("link", { name: "PL 10/2026" }).click();
@@ -45,7 +46,8 @@ test("projeto de lei: situação sempre, efeito só depois da revisão humana", 
   const url = page.url();
   await expect(box).toContainText("É uma proposta de lei");
   await expect(box).toContainText("Foi aprovado pela Câmara, mas ainda não está valendo");
-  await expect(box.getByText("O que pode mudar, se virar lei?")).toHaveCount(0);
+  await expect(page.getByText("O que pode mudar, se virar lei?")).toHaveCount(0);
+  await expect(page.locator("#o-que-muda")).toContainText("ainda está sendo revisada");
   await expect(box).toContainText("Seguir para as etapas finais");
 
   await signUpAdminWithMfa(page, context, "Rui Revisor");
@@ -77,8 +79,9 @@ test("projeto de lei: situação sempre, efeito só depois da revisão humana", 
   box = page.locator("section", {
     has: page.getByRole("heading", { name: "Entenda em 30 segundos" }),
   });
-  await expect(box.getByText("O que pode mudar, se virar lei?")).toBeVisible();
-  await expect(box.getByRole("listitem")).toHaveText([
+  const daily = page.getByRole("region", { name: "O que muda no seu dia a dia" });
+  await expect(daily.getByText("O que pode mudar, se virar lei?")).toBeVisible();
+  await expect(daily.getByRole("listitem")).toHaveText([
     /Afeta quem usa as praças da cidade\./,
     /as praças devem ganhar iluminação\./,
   ]);

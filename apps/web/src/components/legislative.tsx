@@ -12,10 +12,16 @@ export function RepresentativeAvatar({
 }: {
   name: string;
   photoUrl?: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }) {
   const cls =
-    size === "lg" ? "size-24 text-2xl" : size === "sm" ? "size-9 text-xs" : "size-14 text-lg";
+    size === "xl"
+      ? "size-28 text-3xl sm:size-36 sm:text-4xl"
+      : size === "lg"
+        ? "size-24 text-2xl"
+        : size === "sm"
+          ? "size-9 text-xs"
+          : "size-14 text-lg";
   if (photoUrl)
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -133,7 +139,9 @@ export function AwaitingData({ what, source }: { what: string; source: string })
       <CardContent className="max-w-2xl space-y-3 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <FileSearch className="size-5 text-muted-foreground" aria-hidden="true" />
-          <h2 className="section-title">Ainda não há {what} publicados</h2>
+          <h2 className="text-2xl font-semibold tracking-[-0.035em]">
+            Ainda não há {what} publicados
+          </h2>
         </div>
         <p className="text-muted-foreground">
           Só exibimos informações conferidas na fonte oficial ({source}) e revisadas pela equipe.

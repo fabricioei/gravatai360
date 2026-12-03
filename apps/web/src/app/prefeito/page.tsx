@@ -36,7 +36,7 @@ export default async function MayorPage() {
         title="Prefeito"
         description="Quem governa a cidade agora, por qual partido e até quando. Compromissos, decretos e leis sancionadas serão ligados a este perfil, sempre com o documento oficial."
       />
-      <div className="container-page space-y-10 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {ordered.length === 0 ? (
           <AwaitingData
             what="dados do Executivo"

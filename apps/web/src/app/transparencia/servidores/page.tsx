@@ -30,7 +30,7 @@ export default async function ServidoresPage({
         title="Servidores"
         description="Quanto a Prefeitura gasta com pessoal (ativos, aposentados e pensionistas) e como isso se compara aos limites da Lei de Responsabilidade Fiscal. Números do Relatório de Gestão Fiscal (RGF) entregue ao Tesouro Nacional, sem cálculos nossos."
       />
-      <div className="container-page space-y-8 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {!doc || !s ? (
           <AwaitingCollection what="relatórios de pessoal" source="SICONFI, do Tesouro Nacional" />
         ) : (

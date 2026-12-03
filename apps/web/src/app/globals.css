@@ -233,34 +233,33 @@
 
 /* Título de seção dentro das páginas de dados. */
 @utility section-title {
-  font-size: 1.625rem;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
   font-weight: 600;
+  text-wrap: balance;
 }
 
 /* Faixa de números de destaque: painel com borda suave; cada número em tamanho de leitura à distância. */
+/* Faixa de números de destaque (visual Luz): bloco cinza-claro com cada número num cartão branco. */
 @utility stat-row {
   display: grid;
-  border: 1px solid var(--border);
-  border-radius: 1.5rem;
-  background: var(--surface);
-  overflow: hidden;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 1.75rem;
+  background: var(--muted);
   & > * {
     padding: 1.25rem;
-  }
-  & > * + * {
-    border-top: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--surface);
+    box-shadow: var(--shadow-soft);
   }
   @media (width >= 40rem) {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    padding: 1rem;
     & > * {
       padding: 1.5rem;
-    }
-    & > * + * {
-      border-top: 0;
-      border-left: 1px solid var(--border);
     }
   }
 }
@@ -277,7 +276,7 @@
 @utility data-frame {
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: 1.5rem;
+  border-radius: 1.75rem;
   background: var(--surface);
   & th:first-child,
   & td:first-child {
@@ -307,7 +306,7 @@
  */
 @utility record-list {
   border: 1px solid var(--border);
-  border-radius: 1.5rem;
+  border-radius: 1.75rem;
   background: var(--surface);
   overflow: hidden;
   & > li + li {
@@ -330,7 +329,7 @@
 /* Lista em linhas dentro de um painel: cartão com borda suave e fios entre os itens. */
 @utility row-list {
   border: 1px solid var(--border);
-  border-radius: 1.5rem;
+  border-radius: 1.75rem;
   background: var(--surface);
   overflow: hidden;
   & > li + li {

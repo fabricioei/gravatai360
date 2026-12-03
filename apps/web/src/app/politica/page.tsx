@@ -75,7 +75,7 @@ export default async function PoliticsPage() {
         title="Prefeito, vereadores e Câmara"
         description="Quem governa e quem legisla em Gravataí, o que está em discussão, como foi votado e o que virou lei. Cada informação leva à fonte oficial."
       />
-      <div className="container-page space-y-10 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         <dl className="grid grid-cols-2 overflow-hidden rounded-3xl border border-border bg-surface sm:grid-cols-4">
           {[
             ["Vereadores em exercício", o.councilors, "/vereadores"],

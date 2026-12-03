@@ -66,7 +66,7 @@ export default async function CompararCidadesPage({
         title="Comparar cidades"
         description="Gravataí ao lado de Cachoeirinha, Canoas, Portão, Novo Hamburgo, São Leopoldo e Viamão, com o fechamento do ano que cada prefeitura entregou ao Tesouro Nacional (SICONFI)."
       />
-      <div className="container-page space-y-8 py-8">
+      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
         {rows.length === 0 || !year ? (
           <AwaitingCollection what="fechamentos anuais" source="SICONFI, do Tesouro Nacional" />
         ) : (

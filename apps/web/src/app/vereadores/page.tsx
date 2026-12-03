@@ -59,12 +59,12 @@ export default async function CouncilorsPage({
         title="Vereadores"
         description="Quem está em exercício na Câmara Municipal, com partido, mandato e o que cada um votou. Cada informação traz a fonte oficial."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         {all.length === 0 ? (
           <AwaitingData what="perfis de vereadores" source="Câmara Municipal de Gravataí" />
         ) : (
           <>
-            <form method="get" className="flex flex-wrap gap-2" role="search">
+            <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
               <label htmlFor="q" className="sr-only">
                 Buscar vereador
               </label>
@@ -73,7 +73,7 @@ export default async function CouncilorsPage({
                 name="q"
                 defaultValue={q}
                 placeholder="Buscar por nome"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-xs"
+                className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-xs"
               />
               <label htmlFor="partido" className="sr-only">
                 Partido
@@ -82,7 +82,7 @@ export default async function CouncilorsPage({
                 id="partido"
                 name="partido"
                 defaultValue={partido ?? ""}
-                className="h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+                className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
               >
                 <option value="">Todos os partidos</option>
                 {parties.map((p) => (
@@ -98,7 +98,7 @@ export default async function CouncilorsPage({
                     id="ordem"
                     name="ordem"
                     defaultValue={byVotes ? "votos" : ""}
-                    className="h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+                    className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
                   >
                     <option value="">Ordem alfabética</option>
                     <option value="votos">Mais votados na eleição</option>
@@ -107,7 +107,7 @@ export default async function CouncilorsPage({
               )}
               <button
                 type="submit"
-                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
               >
                 Filtrar
               </button>

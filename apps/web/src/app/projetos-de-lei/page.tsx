@@ -35,7 +35,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     const s = u.toString();
     return s ? `/projetos-de-lei?${s}` : "/projetos-de-lei";
   };
-  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+  const select =
+    "h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm";
 
   return (
     <>
@@ -44,12 +45,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         title="Projetos de lei"
         description="O que está em discussão na Câmara: quem propôs, em que etapa está, como cada vereador votou e o link para o documento oficial."
       />
-      <div className="container-page space-y-6 py-8">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         {data.total === 0 && !hasFilters ? (
           <AwaitingData what="projetos" source="Câmara Municipal de Gravataí" />
         ) : (
           <>
-            <form method="get" className="flex flex-wrap gap-2" role="search">
+            <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
               <label htmlFor="q" className="sr-only">
                 Buscar projeto
               </label>
@@ -58,7 +59,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                 name="q"
                 defaultValue={q}
                 placeholder="Ementa, número ou autor"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-sm"
+                className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-sm"
               />
               <label htmlFor="situacao" className="sr-only">
                 Situação
@@ -100,7 +101,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               )}
               <button
                 type="submit"
-                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
               >
                 Filtrar
               </button>

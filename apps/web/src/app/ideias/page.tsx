@@ -36,7 +36,8 @@ export default async function IdeasPage({
     const s = u.toString();
     return s ? `/ideias?${s}` : "/ideias";
   };
-  const select = "h-11 rounded-xl border border-border bg-surface px-3 text-sm";
+  const select =
+    "h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm";
   return (
     <>
       <PageHeader
@@ -51,8 +52,8 @@ export default async function IdeasPage({
           Enviar uma ideia
         </Link>
       </PageHeader>
-      <div className="container-page space-y-6 py-8">
-        <form method="get" className="flex flex-wrap gap-2">
+      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
+        <form method="get" className="panel flex flex-wrap gap-2 p-3">
           <label htmlFor="categoria" className="sr-only">
             Categoria
           </label>
@@ -71,7 +72,7 @@ export default async function IdeasPage({
           </select>
           <button
             type="submit"
-            className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+            className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
           >
             Filtrar
           </button>

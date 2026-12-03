@@ -116,7 +116,7 @@ export default async function ParticipationPage({
               </a>
               <a
                 href="#mural"
-                className="press inline-flex h-12 items-center rounded-xl border border-border px-5 font-medium transition-colors hover:border-foreground/40"
+                className="press inline-flex h-12 items-center rounded-full border border-border px-5 font-medium transition-colors hover:border-foreground/40"
               >
                 Ler o mural
                 {all > 0 && <span className="label-mono ml-2 text-muted-foreground">{all}</span>}
@@ -280,7 +280,7 @@ export default async function ParticipationPage({
                   </Link>
                   <Link
                     href="/cadastrar"
-                    className="press inline-flex h-12 items-center rounded-xl border border-border px-5 font-medium hover:border-foreground/40"
+                    className="press inline-flex h-12 items-center rounded-full border border-border px-5 font-medium hover:border-foreground/40"
                   >
                     Criar conta
                   </Link>

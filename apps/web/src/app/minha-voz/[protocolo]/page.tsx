@@ -115,7 +115,7 @@ export default async function QuestionPage({
             <p className="text-muted-foreground">Ainda não há resposta publicada.</p>
           ) : (
             q.responses.map((r) => (
-              <article key={r.id} className="rounded-xl border border-border p-4">
+              <article key={r.id} className="rounded-2xl border border-border p-5">
                 <p className="text-xs text-muted-foreground">
                   {q.representative?.ballotName ?? "Representante"} · {formatDate(r.createdAt)}
                 </p>

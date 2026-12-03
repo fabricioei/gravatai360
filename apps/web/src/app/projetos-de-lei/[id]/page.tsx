@@ -13,7 +13,7 @@ import {
   formatDateTime,
   tallyVotes,
 } from "@g360/shared";
-import { BillImpact } from "@/components/bill-impact";
+import { BillDailyImpact, BillImpact } from "@/components/bill-impact";
 import { VoteScoreboard, type VoteRound } from "@/components/bill/scoreboard";
 import { BillTimeline } from "@/components/bill/timeline";
 import { ShareButton } from "@/components/bill/share-button";
@@ -251,6 +251,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </a>
         </div>
       </header>
+
+      <BillDailyImpact project={p} />
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-8">
