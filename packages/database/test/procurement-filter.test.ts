@@ -120,7 +120,7 @@ describe("filtro por órgão e ano", () => {
 
   it("nomes da Câmara para o Prisma dão o mesmo recorte do filtro em SQL", async () => {
     const names = await camaraAgencyNames(prisma, municipalityId);
-    expect(names).toEqual(["CM DE GRAVATAI", "CÂMARA MUNICIPAL DE GRAVATAÍ"]);
+    expect(names).toEqual(["CM DE GRAVATAI", "CÂMARA MUNICIPAL DE GRAVATAÍ"].sort());
     const visible = { municipalityId, editorial: "VALIDATED" as const };
     expect(
       await prisma.contract.count({ where: { ...visible, ...agencyGroupWhere("camara", names) } }),

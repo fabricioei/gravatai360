@@ -82,11 +82,11 @@ export async function camaraAgencyNames(
        UNION SELECT agency, "municipalityId" FROM procurements
      ) t
      WHERE t."municipalityId" = $1 AND t.agency IS NOT NULL
-       AND unaccent(upper(t.agency)) ~ '${CAMARA_AGENCY_REGEX}'
-     ORDER BY 1`,
+       AND unaccent(upper(t.agency)) ~ '${CAMARA_AGENCY_REGEX}'`,
     municipalityId,
   );
-  return rows.map((r) => r.agency);
+  // Ordena aqui: a ordem do banco depende da collation.
+  return rows.map((r) => r.agency).sort();
 }
 
 /**
