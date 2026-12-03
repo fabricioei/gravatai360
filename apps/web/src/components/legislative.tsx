@@ -129,8 +129,8 @@ export function FollowButton({
 /** Estado vazio honesto: explica por que não há dados e como eles chegam. */
 export function AwaitingData({ what, source }: { what: string; source: string }) {
   return (
-    <Card className="rounded-none border-x-0 border-y-foreground/15 bg-transparent">
-      <CardContent className="max-w-2xl space-y-3 px-0 py-8">
+    <Card>
+      <CardContent className="max-w-2xl space-y-3 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <FileSearch className="size-5 text-muted-foreground" aria-hidden="true" />
           <h2 className="section-title">Ainda não há {what} publicados</h2>

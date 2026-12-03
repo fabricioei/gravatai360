@@ -312,12 +312,12 @@ export default async function ParticipationPage({
               />
             </Link>
           </div>
-          <ol className="mt-6 divide-y divide-border border-y border-border">
+          <ol className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
             {topIdeas.map((i, n) => (
               <li key={i.id} className="reveal">
                 <Link
                   href={`/ideias/${i.id}`}
-                  className="group flex items-baseline gap-4 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group flex items-baseline gap-4 p-5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <span
                     className="label-mono w-6 shrink-0 text-muted-foreground"
@@ -325,7 +325,7 @@ export default async function ParticipationPage({
                   >
                     {String(n + 1).padStart(2, "0")}
                   </span>
-                  <span className="min-w-0 flex-1 transition-transform duration-300 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:translate-x-1.5">
+                  <span className="min-w-0 flex-1">
                     <span className="block text-xl font-medium tracking-[-0.02em]">{i.title}</span>
                     <span className="mt-1 block text-sm text-muted-foreground">
                       {i.category} · {i._count.supports}{" "}

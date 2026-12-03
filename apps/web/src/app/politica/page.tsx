@@ -76,7 +76,7 @@ export default async function PoliticsPage() {
         description="Quem governa e quem legisla em Gravataí, o que está em discussão, como foi votado e o que virou lei. Cada informação leva à fonte oficial."
       />
       <div className="container-page space-y-10 py-8">
-        <dl className="grid grid-cols-2 gap-x-8 border-y border-foreground/15 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface sm:grid-cols-4">
           {[
             ["Vereadores em exercício", o.councilors, "/vereadores"],
             ["Projetos de lei", o.projectCount, "/projetos-de-lei"],
@@ -85,7 +85,7 @@ export default async function PoliticsPage() {
           ].map(([label, value, href]) => (
             <div
               key={label as string}
-              className="border-border py-5 [&:nth-child(-n+2)]:border-b sm:[&:nth-child(-n+2)]:border-b-0"
+              className="border-border p-5 [&:nth-child(-n+2)]:border-b [&:nth-child(even)]:border-l sm:border-l sm:first:border-l-0 sm:[&:nth-child(-n+2)]:border-b-0"
             >
               <dt className="text-xs text-muted-foreground">{label}</dt>
               <dd className="stat-value">

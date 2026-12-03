@@ -10,20 +10,20 @@ export interface IndexItem {
   badge?: ReactNode;
 }
 
-/** Índice numerado em linhas com fio fino: o padrão do portal para listas de seções. */
+/** Índice numerado em cartões: o padrão do portal para listas de seções. */
 export function IndexList({ items, className = "" }: { items: IndexItem[]; className?: string }) {
   return (
-    <ul className={`grid border-t border-foreground/15 sm:grid-cols-2 sm:gap-x-10 ${className}`}>
+    <ul className={`grid gap-3 sm:grid-cols-2 ${className}`}>
       {items.map((s, i) => (
-        <li key={s.href} className="border-b border-border">
+        <li key={s.href}>
           <Link
             href={s.href}
-            className="group flex min-h-16 items-baseline gap-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-6"
+            className="group flex h-full min-h-16 items-baseline gap-4 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
           >
             <span className="label-mono w-6 shrink-0 text-muted-foreground" aria-hidden="true">
               {String(i + 1).padStart(2, "0")}
             </span>
-            <span className="min-w-0 flex-1 transition-transform duration-300 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:translate-x-1.5">
+            <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-xl font-medium tracking-[-0.02em] sm:text-2xl">
                   {s.title}

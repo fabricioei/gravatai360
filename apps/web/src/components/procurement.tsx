@@ -66,8 +66,8 @@ export function OfficialDataNote({ source, collectedAt }: { source: string; coll
 /** Estado vazio de dados coletados automaticamente (ainda não houve coleta). */
 export function AwaitingCollection({ what, source }: { what: string; source: string }) {
   return (
-    <Card className="rounded-none border-x-0 border-y-foreground/15 bg-transparent">
-      <CardContent className="max-w-2xl space-y-3 px-0 py-8">
+    <Card>
+      <CardContent className="max-w-2xl space-y-3 p-6 sm:p-8">
         <h2 className="section-title">Ainda não há {what} coletados</h2>
         <p className="text-muted-foreground">
           Estes dados vêm do {source}, por coleta automática. A coleta é ligada depois de um teste

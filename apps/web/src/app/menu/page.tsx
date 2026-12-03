@@ -37,12 +37,12 @@ export default function MenuPage() {
             <h2 id={`grupo-${gi}`} className="mt-2 text-2xl font-semibold tracking-[-0.02em]">
               {g.title}
             </h2>
-            <ul className="mt-4 divide-y divide-border border-y border-border">
+            <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
               {g.links.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="group flex min-h-14 items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <span className="min-w-0 flex-1 transition-transform duration-300 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:translate-x-1">
                       <span className="block font-medium">{l.label}</span>
