@@ -13,6 +13,44 @@ import { slugify, type LegislativeImportInput } from "@g360/shared";
  */
 export const CAMARA_BASE_URL = "https://www.cmgravatai.rs.gov.br";
 
+/**
+ * Nome usado pela Câmara → slug do representante no portal, quando o nome parlamentar da Câmara
+ * difere do nome de urna do TSE (que dá origem ao slug). Identidade conferida em 03/12/2026 na
+ * página de cada vereador no site da Câmara (partido, e-mail institucional e histórico).
+ */
+export const CAMARA_SLUG_ALIASES: Record<string, string> = {
+  tedesco: "aureo-tedesco-agropecuaria",
+  "sargento-claudecir-lemes": "claudecir-lemes",
+  "airton-leal-vasconcelos": "tio-airton",
+};
+
+type ImportRepresentative = NonNullable<LegislativeImportInput["representatives"]>[number];
+
+/**
+ * Vereadores em exercício que não estão no arquivo de eleitos do TSE (suplentes que assumiram).
+ * Entram no arquivo só quando aparecem nas sessões, com o nome como a Câmara publica. Sem mandato:
+ * a data de posse não consta das páginas lidas e não é presumida.
+ */
+export const CAMARA_EXTRA_REPRESENTATIVES: Record<string, ImportRepresentative> = {
+  "claudio-avila": {
+    slug: "claudio-avila",
+    fullName: "Cláudio Roberto Pereira Ávila",
+    ballotName: "Cláudio Ávila",
+  },
+  "beto-bacamarte": {
+    slug: "beto-bacamarte",
+    // A página da Câmara não traz o nome civil; fica o nome parlamentar até haver fonte.
+    fullName: "Beto Bacamarte",
+    ballotName: "Beto Bacamarte",
+  },
+};
+
+/** Slug do representante no portal para um nome publicado pela Câmara. */
+export function camaraPersonSlug(name: string): string {
+  const slug = slugify((name ?? "").replace(/\s+/g, " ").trim());
+  return CAMARA_SLUG_ALIASES[slug] ?? slug;
+}
+
 /** Uma matéria como aparece na página da sessão. */
 export interface CamaraRawItem {
   /** Ex.: "Projeto De Lei 88/2026" ou "Emenda Modificativa 1/2026 do Projeto De Lei 88/2026". */
@@ -110,8 +148,8 @@ export function camaraSessionsToImport(
   // "Poder Executivo", "Mesa Diretora" e outras origens ficam só como nome do autor.
   const people = new Set<string>();
   for (const s of raw) {
-    for (const [name] of s.pres) people.add(slugify(clean(name)));
-    for (const it of s.vt) for (const [name] of it.votes ?? []) people.add(slugify(clean(name)));
+    for (const [name] of s.pres) people.add(camaraPersonSlug(name));
+    for (const it of s.vt) for (const [name] of it.votes ?? []) people.add(camaraPersonSlug(name));
   }
   people.delete("");
 
@@ -144,7 +182,7 @@ export function camaraSessionsToImport(
       stage,
       sourceUrl: `${CAMARA_BASE_URL}${it.doc}`,
       authors: [...new Set(it.authors.map(clean).filter(Boolean))].map((name) => {
-        const slug = slugify(name);
+        const slug = camaraPersonSlug(name);
         return people.has(slug) ? { name, representative: slug } : { name };
       }),
     });
@@ -163,7 +201,7 @@ export function camaraSessionsToImport(
     const absent = new Set<string>();
     const attendance: NonNullable<Session["attendance"]> = [];
     for (const [nameRaw, statusRaw] of s.pres) {
-      const slug = slugify(clean(nameRaw));
+      const slug = camaraPersonSlug(nameRaw);
       const status = clean(statusRaw);
       if (!slug || !status) {
         warnings.push(`${where}: presença de "${clean(nameRaw)}" sem situação; não entrou.`);
@@ -185,7 +223,7 @@ export function camaraSessionsToImport(
       const pid = project(it, where);
       if (!pid) continue;
       for (const [nameRaw, label] of it.votes ?? []) {
-        const slug = slugify(clean(nameRaw));
+        const slug = camaraPersonSlug(nameRaw);
         const choice = parseCamaraVote(label, absent.has(slug));
         if (!slug || !choice) {
           warnings.push(
@@ -223,6 +261,9 @@ export function camaraSessionsToImport(
         url: `${CAMARA_BASE_URL}/sessoes`,
         retrievedAt,
       },
+      representatives: Object.entries(CAMARA_EXTRA_REPRESENTATIVES)
+        .filter(([slug]) => people.has(slug))
+        .map(([, r]) => r),
       projects: [...projects.values()],
       sessions,
       votes,

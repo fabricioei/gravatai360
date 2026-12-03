@@ -89,7 +89,7 @@ describe("sessões da Câmara → importação", () => {
         date: "2026-11-24",
         sourceUrl: "https://www.cmgravatai.rs.gov.br/sessao/reuniao-ordinaria-de-24-11-2026-4071",
         attendance: [
-          { representative: "airton-leal-vasconcelos", present: true },
+          { representative: "tio-airton", present: true }, // nome completo na Câmara, nome de urna no portal
           { representative: "marcia-becker", present: true },
           {
             representative: "paulinho-da-farmacia",
@@ -123,6 +123,33 @@ describe("sessões da Câmara → importação", () => {
     ]);
     expect(warnings).toEqual([
       'Sessão de 2026-11-24: voto "Voto estranho" de "Beltrano" em Requerimento 1082/2026 não reconhecido; não entrou.',
+    ]);
+  });
+
+  it("usa o slug do portal para nomes diferentes do TSE e inclui suplente em exercício", () => {
+    const s: CamaraRawSession = {
+      ...session,
+      pres: [
+        ["Tedesco", "Presente"],
+        ["Sargento Claudecir Lemes", "Presente"],
+        ["Cláudio Ávila", "Presente"],
+      ],
+      ap: [],
+      vt: [{ ...session.vt[1]!, authors: ["Tedesco"], votes: [["Beto Bacamarte", "Favorável"]] }],
+    };
+    const { data } = camaraSessionsToImport([s], "2026-12-03");
+    expect(parseLegislativeImport(data).ok).toBe(true);
+    expect(data.sessions![0]!.attendance!.map((a) => a.representative)).toEqual([
+      "aureo-tedesco-agropecuaria",
+      "claudecir-lemes",
+      "claudio-avila",
+    ]);
+    expect(data.projects![0]!.authors).toEqual([
+      { name: "Tedesco", representative: "aureo-tedesco-agropecuaria" },
+    ]);
+    expect(data.representatives!.map((r) => [r.slug, r.fullName])).toEqual([
+      ["claudio-avila", "Cláudio Roberto Pereira Ávila"],
+      ["beto-bacamarte", "Beto Bacamarte"],
     ]);
   });
 
