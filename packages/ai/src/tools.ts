@@ -10,6 +10,15 @@ export interface GraviDeps {
   ): Promise<{ kind: string; title: string; snippet: string; url: string; date: string | null }[]>;
   procurement(id: string): Promise<(Record<string, unknown> & { url: string }) | null>;
   contract(id: string): Promise<(Record<string, unknown> & { url: string }) | null>;
+  /**
+   * Contratos ou licitações filtrados por órgão (Câmara/Prefeitura) e ano, sem IA.
+   * Devolve o total que passa no filtro e os mais recentes (já detalhados).
+   */
+  filter?(f: {
+    kind: "contract" | "procurement";
+    agency: "camara" | "prefeitura" | null;
+    years: number[];
+  }): Promise<{ total: number; itens: (Record<string, unknown> & { url: string })[] }>;
 }
 
 export interface FinalAnswer {
@@ -87,6 +96,22 @@ export function graviTools(deps: GraviDeps, evidence: Evidence, out: { final?: F
       run: async ({ id }) =>
         json((await deps.contract(id)) ?? { erro: "Contrato não encontrado." }),
     }),
+    ...(deps.filter
+      ? [
+          betaZodTool({
+            name: "filtrar_contratos_licitacoes",
+            description:
+              "Contratos ou licitações filtrados por órgão (camara = Câmara Municipal, que nas fontes aparece como 'CM DE GRAVATAI'; prefeitura = Prefeitura e secretarias) e por ano. Devolve o total e os mais recentes. Use quando a pergunta citar órgão ou ano.",
+            inputSchema: z.object({
+              tipo: z.enum(["contract", "procurement"]),
+              orgao: z.enum(["camara", "prefeitura"]).nullable().optional(),
+              anos: z.array(z.number().int().min(1990).max(2100)).max(11).optional(),
+            }),
+            run: async ({ tipo, orgao, anos }) =>
+              json(await deps.filter!({ kind: tipo, agency: orgao ?? null, years: anos ?? [] })),
+          }),
+        ]
+      : []),
     betaZodTool({
       name: "somar_valores",
       description:

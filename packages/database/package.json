@@ -10,7 +10,8 @@
     "./licitacon-projection": "./src/licitacon-projection.ts",
     "./search": "./src/search.ts",
     "./semantic": "./src/semantic.ts",
-    "./plain-summary": "./src/plain-summary.ts"
+    "./plain-summary": "./src/plain-summary.ts",
+    "./procurement-filter": "./src/procurement-filter.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

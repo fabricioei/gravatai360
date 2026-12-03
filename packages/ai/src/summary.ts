@@ -1,4 +1,4 @@
-import { OPENAI_DEFAULT_MODEL, OpenAIHttpError } from "./openai";
+import { OPENAI_DEFAULT_MODEL, OpenAIHttpError, reasoningParams } from "./openai";
 import { evidenceKeys, extractFigures } from "./verifier";
 
 /**
@@ -59,6 +59,7 @@ export async function draftPlainSummaryOpenAI(
   config: {
     apiKey: string;
     model?: string;
+    reasoningEffort?: string | null;
     baseURL?: string;
     timeoutMs?: number;
     fetchImpl?: typeof fetch;
@@ -73,6 +74,7 @@ export async function draftPlainSummaryOpenAI(
     headers: { "content-type": "application/json", authorization: `Bearer ${config.apiKey}` },
     body: JSON.stringify({
       model,
+      ...reasoningParams(model, config.reasoningEffort),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: PLAIN_SUMMARY_PROMPT },
