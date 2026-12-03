@@ -113,10 +113,10 @@ export async function BillImpact({
   return (
     <section
       aria-labelledby={headingId}
-      className={`rounded-2xl border border-border bg-surface ${className ?? ""}`}
+      className={`rounded-3xl border border-border bg-surface ${className ?? ""}`}
     >
       <div className="p-5 pb-2 sm:p-6 sm:pb-2">
-        <h2 id={headingId} className="label-mono text-muted-foreground">
+        <h2 id={headingId} className="section-title">
           Entenda em 30 segundos
         </h2>
       </div>

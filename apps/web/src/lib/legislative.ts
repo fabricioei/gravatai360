@@ -641,3 +641,34 @@ export async function getBillOpinions(projectId: string, userId?: string) {
     mine: (mine?.option ?? null) as "FAVOR" | "AGAINST" | "NEED_INFO" | null,
   };
 }
+
+/**
+ * Votação nominal mais recente de uma matéria publicada, com todos os votos dela (para o placar da
+ * página inicial). null quando não há nenhuma votação publicada.
+ */
+export async function getLatestVote() {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const last = await prisma.legislativeVote.findFirst({
+    where: { project: { municipalityId: m.id, ...publishedProject }, representative: publishedRep },
+    orderBy: { votedAt: "desc" },
+    select: {
+      projectId: true,
+      votedAt: true,
+      roundLabel: true,
+      result: true,
+      project: { select: { id: true, kind: true, number: true, year: true, summary: true } },
+    },
+  });
+  if (!last) return null;
+  const votes = await prisma.legislativeVote.findMany({
+    where: {
+      projectId: last.projectId,
+      votedAt: last.votedAt,
+      roundLabel: last.roundLabel,
+      representative: publishedRep,
+    },
+    select: { choice: true },
+  });
+  return { ...last, choices: votes.map((v) => v.choice) };
+}

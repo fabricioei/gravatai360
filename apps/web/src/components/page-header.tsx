@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * Cabeçalho de página em cartão: rótulo técnico, título e descrição logo abaixo, e ações/selos.
- * Mesmo desenho do cabeçalho das matérias da Câmara, para todas as páginas terem a mesma hierarquia.
+ * Cabeçalho de página aberto, sobre o branco: selo curto, título grande e apertado, descrição em cinza
+ * e, abaixo, ações e selos. Mesmo desenho em todas as páginas públicas.
  */
 export function PageHeader({
   eyebrow,
@@ -16,26 +16,20 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="container-page pt-6 sm:pt-10">
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
-        {eyebrow && (
-          <p className="label-mono flex items-center gap-2.5 text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-accent-strong" aria-hidden="true" />
-            {eyebrow}
-          </p>
-        )}
-        <h1
-          className={`enter max-w-[24ch] text-balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl ${eyebrow ? "mt-4" : ""}`}
-        >
-          {title}
-        </h1>
-        {description && (
-          <div className="mt-3 max-w-3xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {description}
-          </div>
-        )}
-        {children}
-      </div>
+    <div className="container-page pb-2 pt-8 sm:pt-14">
+      {eyebrow && <p className="pill">{eyebrow}</p>}
+      <h1
+        data-reveal
+        className={`max-w-[22ch] text-balance text-[2.375rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem] ${eyebrow ? "mt-5" : ""}`}
+      >
+        {title}
+      </h1>
+      {description && (
+        <div className="mt-4 max-w-[54ch] text-pretty text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-xl">
+          {description}
+        </div>
+      )}
+      {children}
     </div>
   );
 }

@@ -16,9 +16,8 @@ export function NavLinks() {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative inline-flex h-16 items-center px-3 text-sm text-muted-foreground transition-colors hover:text-foreground",
-                "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent after:transition-colors",
-                active && "font-medium text-foreground after:bg-accent",
+                "inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+                active && "bg-muted text-foreground",
               )}
             >
               {item.label}

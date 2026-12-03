@@ -30,11 +30,11 @@ export function SmartSearch({
           defaultValue={defaultValue}
           autoFocus={autoFocus}
           placeholder="O que você quer saber?"
-          className="h-14 w-full rounded-xl border border-border bg-surface pl-12 pr-16 text-base sm:pr-32 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-14 w-full rounded-full border border-border bg-surface pl-12 pr-16 text-base sm:pr-32 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <button
           type="submit"
-          className="absolute right-2 top-1/2 inline-flex h-10 -translate-y-1/2 items-center gap-1.5 rounded-lg bg-accent px-3 sm:px-4 text-sm font-semibold text-accent-foreground hover:bg-accent-strong hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-2 top-1/2 inline-flex h-10 -translate-y-1/2 items-center gap-1.5 rounded-full bg-foreground px-3 sm:px-4 text-sm font-semibold text-background hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Sparkles className="size-4" aria-hidden="true" />
           <span className="sr-only sm:not-sr-only">Buscar</span>

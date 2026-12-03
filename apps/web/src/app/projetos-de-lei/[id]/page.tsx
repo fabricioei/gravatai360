@@ -137,17 +137,23 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const latestTally = latest ? tallyVotes(latest.choices) : null;
 
   return (
-    <div className="container-page space-y-6 py-6 sm:py-10">
+    <div className="container-page space-y-4 py-8 sm:space-y-6 sm:py-14">
       {/* Cabeçalho */}
-      <header className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
-        <p className="label-mono flex items-center gap-2.5 text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-accent-strong" aria-hidden="true" />
-          {family ? BILL_FAMILY[family].label : "Matéria da Câmara"} · Câmara de Vereadores
+      <header className="pb-6 sm:pb-10">
+        <p className="text-sm text-muted-foreground">
+          <Link href="/projetos-de-lei" className="hover:text-foreground hover:underline">
+            Câmara
+          </Link>{" "}
+          <span aria-hidden="true">›</span>{" "}
+          {family ? BILL_FAMILY[family].label : "Matéria da Câmara"}
         </p>
-        <h1 className="enter mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+        <h1
+          data-reveal
+          className="mt-4 max-w-[18ch] text-balance text-[2.75rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-[4.75rem]"
+        >
           {title}
         </h1>
-        <p className="mt-3 max-w-3xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+        <p className="mt-5 max-w-[60ch] text-pretty text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-xl">
           {p.summary}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -161,7 +167,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         {latest && latestTally && (
           <a
             href="#placar-oficial"
-            className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3 text-sm lg:hidden"
+            className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3 text-sm lg:hidden"
           >
             <span>
               <span className="font-semibold text-success">{latestTally.counts.YES}</span>{" "}
@@ -172,7 +178,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </a>
         )}
 
-        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 text-sm lg:grid-cols-4">
+        <dl className="mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-4 text-sm lg:grid-cols-4">
           <div className="col-span-2">
             <dt className="text-muted-foreground">Autoria</dt>
             <dd className="mt-1.5 space-y-2">
@@ -221,7 +227,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </div>
         </dl>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="mt-8 flex flex-wrap items-center gap-2">
           <FollowButton
             targetType="BILL"
             targetId={p.id}
@@ -246,16 +252,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="min-w-0 space-y-6 lg:col-span-8">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-8">
           <VoteScoreboard rounds={rounds} />
           <BillImpact project={p} related={related} />
           {explorerRounds.length > 0 && (
             <section
               aria-labelledby="votacoes"
-              className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+              className="space-y-4 rounded-3xl border border-border bg-surface p-5 sm:p-7"
             >
-              <h2 id="votacoes" className="label-mono text-muted-foreground">
+              <h2 id="votacoes" className="section-title">
                 Como cada vereador votou
               </h2>
               <VotesExplorer rounds={explorerRounds} />
@@ -263,13 +269,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           )}
         </div>
 
-        <aside className="min-w-0 space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-4">
           <BillTimeline steps={steps} />
           <section
             aria-labelledby="fontes"
-            className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+            className="space-y-4 rounded-3xl border border-border bg-surface p-5 sm:p-7"
           >
-            <h2 id="fontes" className="label-mono text-muted-foreground">
+            <h2 id="fontes" className="text-xl font-semibold tracking-[-0.03em]">
               Documentos e fontes oficiais
             </h2>
             <ul className="space-y-3 text-sm">
@@ -341,11 +347,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </aside>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <BillOpinion projectId={p.id} opinions={opinions} signedIn={Boolean(viewer)} />
         </div>
-        <div className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6 lg:col-span-7">
+        <div className="min-w-0 rounded-3xl border border-border bg-surface p-5 sm:p-6 lg:col-span-7">
           <CommentThread
             targetType="bill"
             targetId={p.id}
@@ -364,7 +370,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {citing.map((r) => (
-              <li key={r.id} className="rounded-2xl border border-border bg-surface p-4">
+              <li key={r.id} className="rounded-3xl border border-border bg-surface p-4">
                 <Link
                   href={`/projetos-de-lei/${r.id}`}
                   className="font-medium underline-offset-2 hover:underline"

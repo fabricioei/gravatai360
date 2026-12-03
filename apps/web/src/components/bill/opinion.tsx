@@ -32,7 +32,7 @@ export function BillOpinion({
     <section
       id="opiniao"
       aria-labelledby="opiniao-titulo"
-      className="scroll-mt-20 space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+      className="scroll-mt-20 space-y-5 rounded-3xl border border-border bg-surface p-5 sm:p-6"
     >
       <div className="space-y-1">
         <h2 id="opiniao-titulo" className="text-xl font-semibold tracking-tight">

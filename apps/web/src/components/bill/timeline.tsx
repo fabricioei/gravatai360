@@ -13,9 +13,9 @@ export function BillTimeline({ steps }: { steps: TimelineStep[] }) {
   return (
     <section
       aria-labelledby="tramitacao"
-      className="rounded-2xl border border-border bg-surface p-5 sm:p-6"
+      className="rounded-3xl border border-border bg-surface p-5 sm:p-6"
     >
-      <h2 id="tramitacao" className="label-mono text-muted-foreground">
+      <h2 id="tramitacao" className="text-xl font-semibold tracking-[-0.03em]">
         Tramitação
       </h2>
       {steps.length === 0 ? (

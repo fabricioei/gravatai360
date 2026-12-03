@@ -5,6 +5,7 @@ import { GeistMono } from "geist/font/mono";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MobileNav } from "@/components/mobile-nav";
+import { Motion } from "@/components/motion";
 import { THEME_INIT_SCRIPT } from "@/components/a11y-controls";
 import { SITE } from "@/lib/site";
 import "./globals.css";
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F1F5F9" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
     { media: "(prefers-color-scheme: dark)", color: "#0B192C" },
   ],
   width: "device-width",
@@ -54,6 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </main>
         <SiteFooter />
         <MobileNav />
+        <Motion />
       </body>
     </html>
   );

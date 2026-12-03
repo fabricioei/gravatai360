@@ -37,7 +37,7 @@ export default function MenuPage() {
             <h2 id={`grupo-${gi}`} className="mt-2 text-2xl font-semibold tracking-[-0.02em]">
               {g.title}
             </h2>
-            <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+            <ul className="mt-4 divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface">
               {g.links.map((l) => (
                 <li key={l.href}>
                   <Link
