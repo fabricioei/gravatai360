@@ -1,9 +1,11 @@
 import type { Queue } from "bullmq";
 import type { Redis } from "ioredis";
 import { prisma } from "@g360/database";
+import { purgeExpiredPersonalData, type RetentionReport } from "@g360/database/retention";
+import { RETENTION_DAYS } from "@g360/shared";
 import { logger } from "../logger";
 
-export const AI_QUERY_RETENTION_DAYS = 90;
+export const AI_QUERY_RETENTION_DAYS = RETENTION_DAYS.aiQueries;
 
 export interface InfraReport {
   db: "ok" | "error";
@@ -11,6 +13,8 @@ export interface InfraReport {
   queues: Record<string, { waiting: number; active: number; failed: number; delayed: number }>;
   /** Perguntas ao Gravi apagadas por passarem do prazo de guarda. */
   aiQueriesPurged?: number;
+  /** Tudo o que foi apagado pelos prazos de guarda publicados em /privacidade. */
+  retention?: RetentionReport;
   checkedAt: string;
 }
 
@@ -49,10 +53,9 @@ export async function runInfraCheck(
     }
   }
   if (report.db === "ok") {
-    // Perguntas ao Gravi ficam guardadas por 90 dias (prazo informado na página /ia).
-    const cutoff = new Date(Date.now() - AI_QUERY_RETENTION_DAYS * 86_400_000);
-    const purged = await prisma.aiQuery.deleteMany({ where: { createdAt: { lt: cutoff } } });
-    report.aiQueriesPurged = purged.count;
+    // Prazos de guarda (Gravi 90 dias, segurança e avisos lidos 180 dias, sessões vencidas na hora).
+    report.retention = await purgeExpiredPersonalData(prisma);
+    report.aiQueriesPurged = report.retention.aiQueries;
   }
   const level = report.db === "ok" && report.redis === "ok" ? "info" : "error";
   logger[level]({ report }, "Verificação de infraestrutura");

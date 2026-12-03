@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const BASE = `http://localhost:${PORT}`;
+const MAIL_OUTBOX = ".e2e-outbox";
 const DB =
   process.env.TEST_DATABASE_URL ??
   "postgresql://gravatai:gravatai_dev@localhost:5432/gravatai360_test";
@@ -68,6 +69,9 @@ export default defineConfig({
         AUTH_SIGNUP_MAX_PER_5MIN: "200",
         AUTH_SIGNIN_MAX_PER_MIN: "50",
         AUTH_TOTP_MAX_PER_MIN: "50",
+        AUTH_RESET_MAX_PER_5MIN: "100",
+        // E-mails viram arquivos .json nesta pasta (lidos pelo teste de troca de senha).
+        MAIL_OUTBOX_DIR: MAIL_OUTBOX,
         AUTH_RATE_MAX_PER_MIN: "600",
         OPENBOT_GRAVI_URL: "http://localhost:3199/gravi",
         OPENBOT_GRAVI_TOKEN: "e2e-token",

@@ -15,3 +15,4 @@ export * from "./compare";
 export * from "./dca";
 export * from "./price-reference";
 export * from "./bill-impact";
+export * from "./account";

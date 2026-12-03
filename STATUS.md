@@ -1,4 +1,48 @@
-# Status — 03/12/2026 (Fase 6: IA concluída no código)
+# Status — 03/12/2026 (Fase 7: produção, código quase todo pronto)
+
+## Fase 7 — e-mail: confirmação de cadastro e "esqueci minha senha" (03/12/2026)
+
+- **Esqueci minha senha** (`/entrar/esqueci` → link por e-mail → `/entrar/nova-senha`): link de uso único que
+  vale 1 hora; ao trocar, todas as sessões da conta caem. A resposta é a mesma com ou sem conta (não revela quem
+  está cadastrado). Limite de 3 pedidos a cada 5 minutos por IP. Registrado em segurança.
+- **Confirmação de e-mail no cadastro**: obrigatória quando o SMTP estiver configurado. Quem se cadastra vê
+  "Confira seu e-mail"; quem tenta entrar sem confirmar recebe o link de novo. O link vale 24 horas e já entra na
+  conta. `EMAIL_VERIFICATION=off` desliga (não recomendado).
+- Sem SMTP em produção, o link "Esqueci minha senha" não aparece e a página explica que o envio está desligado.
+- Novas variáveis `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` no Compose de produção;
+  `/admin/configuracoes` mostra se está configurado e `/admin/lancamento` passa a exigir o SMTP.
+- **Atenção ao ligar o SMTP:** contas criadas antes (inclusive a sua) ainda não têm e-mail confirmado; no
+  próximo login chega o link de confirmação.
+- **Testado:** unidades da escolha do modo de envio; E2E nos 5 tamanhos de tela com os e-mails gravados em pasta
+  (pedido sem conta não gera e-mail, link funciona uma vez, senha antiga deixa de valer, nova entra, axe).
+  **Não testado:** envio por um provedor SMTP real.
+- **Fica com você:** escolher o provedor de e-mail transacional, criar a conta, preencher `SMTP_*` no
+  `.env.production` e configurar SPF e DKIM do domínio.
+
+## Fase 7 — direitos do titular, prazos de guarda e "pronto para lançar?" (03/12/2026)
+
+- **Seus dados** (`/perfil/dados`): a pessoa baixa um JSON com tudo o que guardamos sobre ela (conta, preferências,
+  acompanhamentos, avisos, ideias, perguntas, problemas do bairro, comentários, apoios, votos, perguntas ao Gravi).
+  Senha, tokens e segredo do MFA ficam fora. Rota `GET /api/conta/exportar`.
+- **Excluir minha conta** (mesma página): pede a senha (ou login nos últimos 15 minutos para quem entra com
+  Google/Apple) e a palavra EXCLUIR; 5 senhas erradas por hora bloqueiam. Exclusão = anonimização numa transação:
+  apaga nome, e-mail, bairro, formas de entrar, sessões, papéis, acompanhamentos, avisos, apoios, votos, perguntas ao
+  Gravi, comentários e tudo o que nunca foi publicado (fotos incluídas). Ideias, perguntas e problemas já publicados
+  ficam no ar como "Conta excluída". O último superadministrador não consegue se excluir. Fica na auditoria.
+- **Prazos de guarda** automáticos no agente de infraestrutura: Gravi 90 dias, registros de segurança 180 dias,
+  avisos lidos 180 dias, sessões e códigos vencidos na hora. Publicados em `/privacidade`.
+- **IP da sessão em hash**: o Better Auth gravava o IP da sessão em claro; agora grava só o hash, como o resto.
+- **Pronto para lançar?** (`/admin/lancamento` e `pnpm verificar-lancamento` no container `migrate`): confere
+  dados de demonstração, superadministrador com MFA, equipe com MFA, representantes publicados, dados
+  legislativos, coleta financeira e de licitações, segredo de login, HTTPS, modo produção, fotos no S3 e (na
+  página) backup diário, cópia fora do VPS e teste de restauração. Só lê; o comando sai com erro se algo bloqueia.
+- **Testado:** unidades contra Postgres real (exportação sem segredos, exclusão com o que some e o que fica,
+  repetição sem erro, último superadmin, prazos de guarda, verificação de lançamento); E2E nos 5 tamanhos de tela
+  (baixar, confirmação errada, senha errada, exclusão, perfil pede login, senha antiga não entra, axe, sem rolagem
+  horizontal) e `/admin/lancamento` no painel.
+- **Limite conhecido:** em outro aparelho já logado, o cache de sessão do navegador pode durar até 5 minutos depois
+  da exclusão; no banco a sessão já não existe.
+- **Fica com você:** rodar `pnpm verificar-lancamento` no VPS depois do deploy e resolver o que ele apontar.
 
 ## Prefeito, vereadores e contratações (03/12/2026)
 

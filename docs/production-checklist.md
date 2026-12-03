@@ -17,8 +17,12 @@
 - [ ] Nenhum registro com `origin = DEMO` no banco de produção
 - [ ] Todas as informações públicas exibidas têm fonte e data
 - [ ] Pelo menos uma integração legislativa e uma financeira validadas (critério do MVP)
-- [ ] SMTP configurado e verificação de e-mail obrigatória
+- [x] Confirmação de e-mail e troca de senha por e-mail (código; ligam com `SMTP_*`)
+- [ ] SMTP configurado (`SMTP_*`), SPF e DKIM no DNS
 - [x] CSP com nonce (código, `apps/web/src/proxy.ts`)
+- [x] Exportação e exclusão de conta pelo perfil (`/perfil/dados`)
+- [x] Prazos de guarda automáticos (publicados em `/privacidade`)
+- [ ] `pnpm verificar-lancamento` sem itens bloqueando (também em `/admin/lancamento`)
 - [ ] Teste de intrusão básico
 - [ ] Privacidade, termos e diretrizes revisados juridicamente; contatos publicados em `/sobre`
 - [ ] Fotografia licenciada de Gravataí com crédito
