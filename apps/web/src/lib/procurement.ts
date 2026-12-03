@@ -353,3 +353,152 @@ export async function contractingSince(agency: AgencyGroup, since: string) {
     procurements,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Preço dos itens comparado à referência (mediana do mesmo item em outros órgãos do RS, LicitaCon).
+// Só aparece o que passou nos critérios (priceStatus ABOVE) e não foi ocultado na revisão humana.
+// ---------------------------------------------------------------------------------------------
+
+export interface PriceSampleView {
+  agencyCode: string;
+  agencyName?: string | null;
+  year: number;
+  procurement: string;
+  unitPrice: number;
+  quantity?: number | null;
+  url?: string | null;
+}
+
+const priceAlertWhere = (
+  municipalityId: string,
+  extra: Prisma.ProcurementWhereInput[] = [],
+): Prisma.ProcurementItemWhereInput => ({
+  priceStatus: "ABOVE",
+  OR: [{ priceReview: null }, { priceReview: { not: "DISMISSED" } }],
+  procurement: { municipalityId, ...visible, AND: extra },
+});
+
+const referenceSelect = {
+  id: true,
+  year: true,
+  description: true,
+  unit: true,
+  sampleCount: true,
+  agencyCount: true,
+  median: true,
+  q1: true,
+  q3: true,
+  sourceYears: true,
+  sourceUrl: true,
+  computedAt: true,
+} as const;
+
+function referenceView<
+  T extends {
+    median: Prisma.Decimal;
+    q1: Prisma.Decimal;
+    q3: Prisma.Decimal;
+  },
+>(r: T) {
+  return { ...r, median: Number(r.median), q1: Number(r.q1), q3: Number(r.q3) };
+}
+
+export async function listPriceAlerts(f: { agency?: AgencyGroup; year?: number; page: number }) {
+  const m = await getMunicipality();
+  if (!m) return { rows: [], total: 0, pages: 1, years: [] as number[] };
+  const extra: Prisma.ProcurementWhereInput[] = [];
+  if (f.agency) extra.push(agencyGroupWhere(f.agency, await camaraNames(m.id)));
+  const where: Prisma.ProcurementItemWhereInput = {
+    ...priceAlertWhere(m.id, extra),
+    ...(f.year ? { year: f.year } : {}),
+  };
+  const [rows, total, yearsRaw] = await Promise.all([
+    prisma.procurementItem.findMany({
+      where,
+      orderBy: [{ pricePct: "desc" }, { id: "asc" }],
+      skip: (f.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        lot: true,
+        number: true,
+        description: true,
+        unit: true,
+        quantity: true,
+        awardedUnit: true,
+        pricePct: true,
+        year: true,
+        priceReference: { select: referenceSelect },
+        procurement: {
+          select: { id: true, modality: true, processNumber: true, agency: true, object: true },
+        },
+      },
+    }),
+    prisma.procurementItem.count({ where }),
+    prisma.procurementItem.groupBy({
+      by: ["year"],
+      where: priceAlertWhere(m.id),
+      _count: { _all: true },
+    }),
+  ]);
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      quantity: num(r.quantity),
+      awardedUnit: num(r.awardedUnit),
+      pricePct: num(r.pricePct),
+      priceReference: r.priceReference ? referenceView(r.priceReference) : null,
+    })),
+    total,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    years: yearsRaw
+      .map((y) => y.year)
+      .filter((y): y is number => y !== null)
+      .sort((a, b) => b - a),
+  };
+}
+
+/** Quantos itens estão acima da referência (aviso no topo de /licitacoes). */
+export async function countPriceAlerts() {
+  const m = await getMunicipality();
+  if (!m) return 0;
+  return prisma.procurementItem.count({ where: priceAlertWhere(m.id) });
+}
+
+/** Itens de uma licitação, com a comparação de preço e as compras usadas como base. */
+export async function getProcurementItems(procurementId: string) {
+  const items = await prisma.procurementItem.findMany({
+    where: { procurementId },
+    orderBy: [{ lot: "asc" }, { number: "asc" }],
+    select: {
+      id: true,
+      lot: true,
+      number: true,
+      description: true,
+      unit: true,
+      quantity: true,
+      estimatedUnit: true,
+      awardedUnit: true,
+      result: true,
+      priceStatus: true,
+      pricePct: true,
+      priceReview: true,
+      priceReviewNote: true,
+      priceReference: { select: { ...referenceSelect, samples: true } },
+    },
+  });
+  return items.map((i) => ({
+    ...i,
+    quantity: num(i.quantity),
+    estimatedUnit: num(i.estimatedUnit),
+    awardedUnit: num(i.awardedUnit),
+    pricePct: num(i.pricePct),
+    alert: i.priceStatus === "ABOVE" && i.priceReview !== "DISMISSED",
+    priceReference: i.priceReference
+      ? {
+          ...referenceView(i.priceReference),
+          samples: (i.priceReference.samples as unknown as PriceSampleView[]) ?? [],
+        }
+      : null,
+  }));
+}

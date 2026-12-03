@@ -8,6 +8,7 @@ import { parseIptuRule } from "@g360/shared";
 import { createPrismaClient } from "../src/client";
 import { projectPncpDocument } from "../src/pncp-projection";
 import { projectLicitaconContrato, projectLicitaconDocument } from "../src/licitacon-projection";
+import { projectPriceReference } from "../src/price-projection";
 
 const url = process.env.DATABASE_URL ?? "";
 const dbName = new URL(url).pathname.replace(/^\//, "");
@@ -121,9 +122,65 @@ const lic = await projectLicitaconDocument(prisma, {
   sourceId: tce.id,
   externalId: "licitacon:99901:2026:CCE:900",
   url: "https://example.org/e2e/tce-rs/licitacoes",
-  data: { orgao: orgaoTce, row: licRow },
+  data: {
+    orgao: orgaoTce,
+    row: licRow,
+    // Itens fictícios: o 1º fica acima da referência; o 2º, dentro; o 3º é de obra (sem comparação).
+    itens: [
+      ["1", "Tinta acrílica fosca branca 18 litros (teste)", "LATA", "40.00", "560.00", ""],
+      ["2", "Massa corrida PVA 25 kg (teste)", "UN", "20.00", "95.00", ""],
+      ["3", "Execução de reforma da cobertura (teste)", "M2", "300.00", "48.00", "22.50"],
+    ].map(([n, d, u, q, v, bdi]) => ({
+      lote: "1",
+      item: n!,
+      descricao: d!,
+      quantidade: q!,
+      unidade: u!,
+      estimado: v!,
+      homologado: v!,
+      resultado: "A",
+      bdiEstimado: "",
+      bdiHomologado: bdi!,
+    })),
+  },
 });
 if (lic.outcome === "skipped") throw new Error(lic.issue);
+// Referências fictícias (formato do coletor tcers.licitacon.precos), com compras de outros órgãos.
+const refSample = (code: string, name: string, price: number) => ({
+  agencyCode: code,
+  agencyName: name,
+  year: 2026,
+  procurement: `PCE ${code}/2026`,
+  unitPrice: price,
+  quantity: 30,
+  url: `https://example.org/e2e/licitacon-cidadao/${code}`,
+});
+for (const [key, desc, unit, prices] of [
+  [
+    "tinta acrilica fosca branca 18 litros teste|LATA",
+    "Tinta acrílica fosca branca 18 litros",
+    "LATA",
+    [380, 395, 400, 410, 420],
+  ],
+  ["massa corrida pva 25 kg teste|UN", "Massa corrida PVA 25 kg", "UN", [88, 90, 92, 96, 100]],
+] as const) {
+  const ref = await projectPriceReference(prisma, {
+    municipalityId: m.id,
+    sourceId: tce.id,
+    externalId: `licitacon-preco:2026:e2e-${unit}`,
+    url: "https://example.org/e2e/tce-rs/consolidado-2026",
+    data: {
+      priceKey: key,
+      year: 2026,
+      description: desc,
+      unit,
+      samples: prices.map((p, i) => refSample(`E2E${i + 1}`, `PM FICTÍCIA ${i + 1}`, p)),
+      sourceYears: [2025, 2026],
+      method: "licitacon-mediana-v1",
+    },
+  });
+  if (ref.outcome === "skipped") throw new Error(ref.issue);
+}
 const con = await projectLicitaconContrato(prisma, {
   municipalityId: m.id,
   sourceId: tce.id,

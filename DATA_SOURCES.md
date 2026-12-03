@@ -47,6 +47,19 @@ oficial do dado.
   redução e novo prazo). O contrato é ligado à licitação do LicitaCon pela chave
   `NR_LICITACAO + ANO_LICITACAO + CD_TIPO_MODALIDADE`, então convém coletar as licitações antes. Contrato que já
   veio do PNCP (mesmo fornecedor, valor e data de assinatura) não é duplicado.
+- Itens das licitações: `item.csv` do mesmo ZIP do órgão. Colunas conferidas no arquivo real do órgão 49100
+  (PM de Gravataí) pelo navegador em 03/12/2026: `NR_LOTE`, `NR_ITEM`, `DS_ITEM`, `QT_ITENS`, `SG_UNIDADE_MEDIDA`,
+  `VL_UNITARIO_ESTIMADO`, `VL_UNITARIO_HOMOLOGADO`, `TP_RESULTADO_ITEM`, `PC_BDI_ESTIMADO`, `PC_BDI_HOMOLOGADO`
+  (ponto decimal; `TP_DOCUMENTO`/`NR_DOCUMENTO` aparecem duas vezes no cabeçalho e não são guardados).
+- Referência de preço (`tcers.licitacon.precos`): conjuntos "Licitações Consolidado <ano>"
+  (`/dataset/licitacoes-consolidado-<ano>`, ZIP `/dados/licitacon/licitacao/ano/<ano>.csv.zip`, ~300 MB, mesmas
+  14 tabelas). O servidor aceita `Range`, então o coletor lê só `item.csv` (~90 MB compactado) e
+  `licitacao.csv` (~25 MB, nome do órgão e `LINK_LICITACON_CIDADAO` de cada compra usada). Conferido em
+  03/12/2026. Metodologia: mediana do preço homologado do mesmo item (descrição e unidade normalizadas) em
+  outros órgãos do RS, no ano da licitação e no anterior; alerta a partir de +25% com ao menos 5 compras de
+  3 órgãos e dispersão q3/q1 ≤ 3 (`packages/shared/src/price-reference.ts`, página `/licitacoes/precos`).
+  Teste com o consolidado 2025 real: 1,4 milhão de itens lidos; dos 3.193 itens comparáveis de Gravataí em
+  2025, 123 tinham base suficiente e 12 ficaram acima da referência.
 
 ## Limitação encontrada na Fase 1
 

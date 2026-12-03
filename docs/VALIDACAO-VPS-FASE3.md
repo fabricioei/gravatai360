@@ -149,3 +149,19 @@ $C pnpm -s coletar tcers.licitacon.contratos --gravar
 
 Traz contratos, contratado (só nome e CNPJ; CPF mascarado) e aditivos. Endereço, telefone e e-mail das pessoas
 não são guardados. Ligue a tarefa em **/admin/agentes** depois de conferir.
+
+### Preços acima da referência (LicitaCon consolidado)
+
+Depois das licitações (os itens de Gravataí precisam estar gravados; a primeira coleta das licitações após esta
+versão grava os itens de todas elas):
+
+```bash
+$C pnpm coletar tcers.licitacon.licitacoes --gravar
+$C pnpm coletar tcers.licitacon.precos > simulacao-licitacon-precos.json
+$C pnpm coletar tcers.licitacon.precos --gravar
+```
+
+Lê ~460 MB dos consolidados (só `item.csv` e `licitacao.csv`, por leitura parcial) e leva alguns minutos. Os
+itens acima da referência aparecem em `/licitacoes/precos` e com alerta vermelho em `/licitacoes`. Revise em
+**/admin/licitacoes → Preços acima da referência** (dá para ocultar um alerta com uma nota pública). Ligue a
+tarefa em **/admin/agentes** (padrão: semanal).

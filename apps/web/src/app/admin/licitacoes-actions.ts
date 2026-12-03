@@ -43,3 +43,42 @@ export async function setProcurementEditorial(fd: FormData) {
   revalidatePath(kind === "procurement" ? `/licitacoes/${id}` : `/contratos/${id}`);
   revalidatePath("/noticias");
 }
+
+const priceSchema = z.object({
+  id: z.string().min(1).max(64),
+  review: z.enum(["DISMISSED", "RESTORED"]),
+  note: z.string().trim().max(300).optional(),
+});
+
+/**
+ * Revisão humana do alerta de preço de um item: ocultar quando a comparação não é justa (especificação
+ * diferente apesar da mesma descrição, por exemplo) ou restaurar. A nota aparece no site e fica na auditoria.
+ */
+export async function setPriceReview(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const { id, review, note } = priceSchema.parse(Object.fromEntries(fd));
+  if (review === "DISMISSED" && !note)
+    throw new Error("Explique por que a comparação não vale para este item.");
+  const before = await prisma.procurementItem.findUniqueOrThrow({
+    where: { id },
+    select: { procurementId: true, priceReview: true, priceReviewNote: true },
+  });
+  const data =
+    review === "DISMISSED"
+      ? { priceReview: "DISMISSED", priceReviewNote: note!, priceReviewedAt: new Date() }
+      : { priceReview: null, priceReviewNote: null, priceReviewedAt: new Date() };
+  await prisma.procurementItem.update({ where: { id }, data });
+  await recordAudit({
+    actorId: viewer.user.id,
+    action: `procurement.item.price.${review.toLowerCase()}`,
+    entityType: "procurement_item",
+    entityId: id,
+    before: { priceReview: before.priceReview, note: before.priceReviewNote },
+    after: { priceReview: data.priceReview, note: data.priceReviewNote },
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/licitacoes");
+  revalidatePath("/licitacoes");
+  revalidatePath("/licitacoes/precos");
+  revalidatePath(`/licitacoes/${before.procurementId}`);
+}

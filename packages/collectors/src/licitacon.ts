@@ -37,6 +37,59 @@ export interface LicitaconLicitacao {
   orgao: { code: string; name: string };
   /** Linha da tabela LICITACAO, com CPF mascarado. */
   row: Record<string, string>;
+  /** Itens da licitação (item.csv). Sem documento do vencedor. Ausente em coletas antigas. */
+  itens?: LicitaconItem[];
+}
+
+/**
+ * Item da tabela ITEM (item.csv). Colunas conferidas no arquivo real do órgão 49100 (PM de Gravataí)
+ * em 03/12/2026: NR_LOTE, NR_ITEM, DS_ITEM, QT_ITENS, SG_UNIDADE_MEDIDA, VL_UNITARIO_ESTIMADO,
+ * VL_UNITARIO_HOMOLOGADO, TP_RESULTADO_ITEM, PC_BDI_ESTIMADO, PC_BDI_HOMOLOGADO (valores com ponto decimal).
+ */
+export interface LicitaconItem {
+  lote: string;
+  item: string;
+  descricao: string;
+  quantidade: string;
+  unidade: string;
+  estimado: string;
+  homologado: string;
+  resultado: string;
+  bdiEstimado: string;
+  bdiHomologado: string;
+}
+
+export const licitacaoKey = (r: Record<string, string>) =>
+  `${r.NR_LICITACAO}|${r.ANO_LICITACAO}|${r.CD_TIPO_MODALIDADE}`;
+
+export function toItem(r: Record<string, string>): LicitaconItem {
+  return {
+    lote: r.NR_LOTE ?? "",
+    item: r.NR_ITEM ?? "",
+    descricao: (r.DS_ITEM ?? "").trim(),
+    quantidade: r.QT_ITENS ?? "",
+    unidade: (r.SG_UNIDADE_MEDIDA ?? "").trim(),
+    estimado: r.VL_UNITARIO_ESTIMADO ?? "",
+    homologado: r.VL_UNITARIO_HOMOLOGADO ?? "",
+    resultado: r.TP_RESULTADO_ITEM ?? "",
+    bdiEstimado: r.PC_BDI_ESTIMADO ?? "",
+    bdiHomologado: r.PC_BDI_HOMOLOGADO ?? "",
+  };
+}
+
+/** Itens do ZIP do órgão, agrupados pela licitação (número|ano|modalidade). */
+export function readItemsByLicitacao(files: Record<string, Uint8Array>) {
+  const out = new Map<string, LicitaconItem[]>();
+  const table = findTable(files, ["ITEM", "ITENS"]);
+  if (!table) return out;
+  for (const r of parseTable(decodeText(table.bytes), "DS_ITEM")) {
+    if (!r.NR_LICITACAO || !r.NR_ITEM) continue;
+    const k = licitacaoKey(r);
+    const list = out.get(k) ?? [];
+    list.push(toItem(r));
+    out.set(k, list);
+  }
+  return out;
 }
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
@@ -190,6 +243,7 @@ export async function readLicitacoes(
     );
   }
   const rows = parseTable(text, "NR_LICITACAO");
+  const items = readItemsByLicitacao(files);
   const records: CollectedRecord<LicitaconLicitacao>[] = [];
   for (const raw of rows) {
     const ano = Number(raw.ANO_LICITACAO);
@@ -200,7 +254,11 @@ export async function readLicitacoes(
       externalId: `licitacon:${row.CD_ORGAO || orgao.code}:${ano}:${mod}:${row.NR_LICITACAO}`,
       url: orgao.datasetUrl,
       title: `${mod} ${row.NR_LICITACAO}/${ano} · ${orgao.name}`,
-      data: { orgao: { code: orgao.code, name: orgao.name }, row },
+      data: {
+        orgao: { code: orgao.code, name: orgao.name },
+        row,
+        itens: items.get(licitacaoKey(row)) ?? [],
+      },
     });
   }
   return { records, files: Object.keys(files) };

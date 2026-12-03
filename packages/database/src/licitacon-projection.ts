@@ -8,6 +8,7 @@ import type { LicitaconContrato, LicitaconLicitacao } from "@g360/collectors";
 import { contentHash } from "@g360/shared";
 import type { Prisma, PrismaClient } from "./generated/prisma/client";
 import { supplierKey, type ProjectionInput, type ProjectionResult } from "./pncp-projection";
+import { syncProcurementItems } from "./price-projection";
 
 type Modality =
   | "PREGAO"
@@ -95,13 +96,13 @@ export function processKey(text: string | null | undefined, year?: string | null
   return y ? `${Number(m[1])}/${y}` : null;
 }
 
-type Db = Pick<PrismaClient, "procurement">;
+type Db = Pick<PrismaClient, "procurement" | "procurementItem" | "priceReference">;
 
 export async function projectLicitaconDocument(
   db: Db,
   input: ProjectionInput,
 ): Promise<ProjectionResult> {
-  const { orgao, row } = input.data as LicitaconLicitacao;
+  const { orgao, row, itens } = input.data as LicitaconLicitacao;
   if (!row?.NR_LICITACAO || !row.ANO_LICITACAO) {
     return { outcome: "skipped", issue: `LicitaCon: linha sem número/ano (${input.externalId}).` };
   }
@@ -119,8 +120,10 @@ export async function projectLicitaconDocument(
     where: { sourceId_externalId: { sourceId: input.sourceId, externalId: input.externalId } },
     select: { id: true, contentHash: true, version: true },
   });
-  const hash = contentHash(row);
+  // Coletas antigas não traziam itens: o hash só os inclui quando vêm, para não reprocessar tudo à toa.
+  const hash = itens ? contentHash({ row, itens }) : contentHash(row);
   if (existing?.contentHash === hash) return { outcome: "unchanged" };
+  const year = Number(row.ANO_LICITACAO) || null;
 
   if (!existing) {
     // Mesma licitação já publicada pelo PNCP (outra fonte, mesmo município)?
@@ -133,10 +136,13 @@ export async function projectLicitaconDocument(
           modality: mod?.modality ?? "OTHER",
           processNumber: { contains: key.split("/")[0]! },
         },
-        select: { processNumber: true },
+        select: { id: true, processNumber: true },
         take: 20,
       });
-      if (candidates.some((c) => processKey(c.processNumber) === key)) {
+      const same = candidates.find((c) => processKey(c.processNumber) === key);
+      if (same) {
+        // O PNCP não traz os itens com preço homologado: ficam os do LicitaCon na licitação do PNCP.
+        if (itens?.length) await syncProcurementItems(db, same.id, year, itens);
         return { outcome: "duplicate" };
       }
     }
@@ -168,20 +174,23 @@ export async function projectLicitaconDocument(
     collectedAt: new Date(),
   };
   if (!existing) {
-    await db.procurement.create({
+    const created = await db.procurement.create({
       data: {
         municipalityId: input.municipalityId,
         sourceId: input.sourceId,
         externalId: input.externalId,
         ...fields,
       },
+      select: { id: true },
     });
+    if (itens) await syncProcurementItems(db, created.id, year, itens);
     return { outcome: "created" };
   }
   await db.procurement.update({
     where: { id: existing.id },
     data: { ...fields, version: existing.version + 1 },
   });
+  if (itens) await syncProcurementItems(db, existing.id, year, itens);
   return { outcome: "updated" };
 }
 
