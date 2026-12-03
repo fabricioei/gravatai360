@@ -20,6 +20,7 @@ docker compose -f docker-compose.prod.yml logs --tail 20 migrate   # termina com
 C="docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps -T worker"
 $C pnpm coletar pncp.contratacoes > simulacao-pncp.json
 $C pnpm coletar siconfi.rreo > simulacao-siconfi.json
+$C pnpm coletar siconfi.rgf > simulacao-rgf.json
 ```
 
 - O PNCP exige uma consulta por modalidade (13) e por janela de 30 dias, a partir de 01/01/2025, com 1 segundo
@@ -37,6 +38,7 @@ depois do passo 3.
 $C pnpm coletar pncp.contratacoes --gravar
 $C pnpm coletar pncp.contratos --gravar
 $C pnpm coletar siconfi.rreo --gravar
+$C pnpm coletar siconfi.rgf --gravar
 ```
 
 O que acontece:

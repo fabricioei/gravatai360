@@ -121,3 +121,24 @@ conteúdo em texto. Base e paginação foram confirmadas no código do pacote R 
     quando aparecem.
 - Páginas: `/transparencia/receitas` (Anexo 01) e `/transparencia/despesas` (Anexo 02). Funções reconhecidas
   pela lista oficial da Portaria MOG nº 42/1999; nada é somado nem recalculado.
+
+### SICONFI (`siconfi.rgf`)
+
+Relatório de Gestão Fiscal do Poder Executivo, conferido em 03/12/2026 na resposta real de Gravataí (2025, 3º
+quadrimestre), lido pelo navegador:
+
+- `GET /rgf` com `an_exercicio`, `in_periodicidade` (`Q`; municípios pequenos podem usar `S`), `nr_periodo`,
+  `co_tipo_demonstrativo=RGF`, `no_anexo`, `co_esfera=M`, `co_poder=E`, `id_ente=4309209`. Paginação ORDS igual
+  à do RREO (`items`, `hasMore`, `limit` 5000, `offset`).
+- Campos: exercicio, periodo, periodicidade, instituicao, cod_ibge, uf, co_poder, populacao, anexo, esfera,
+  rotulo, coluna, cod_conta, conta, valor.
+- Anexo 01 (pessoal): colunas mensais `<MR-11>` … `<MR>`, `TOTAL (ÚLTIMOS 12 MESES) (a)` e `Valor` (receita e
+  limites). Contas usadas: `DespesaComPessoalBruta`, `DespesaComPessoalAtivoBruta`,
+  `DespesaComPessoalInativoEPensionistasBruta`, `DespesaComPessoalLiquida`, `ReceitaCorrenteLiquidaLimiteLegal`.
+  As linhas finais de limites (percentual sobre a RCL, máximo, prudencial, alerta) não foram lidas por inteiro;
+  a página mostra essas linhas exatamente com as colunas que vierem.
+- Anexo 02 (dívida): colunas `SALDO DO EXERCÍCIO ANTERIOR` e `Até o 1º/2º/3º Quadrimestre`. Contas usadas:
+  `DividaConsolidada`, `DividaConsolidadaLiquida`, `PercentualDaDCLSobreARCL`,
+  `LimiteDefinidoPorResolucaoDoSenadoFederal`, `LimiteDeAlerta`.
+- Páginas: `/transparencia/dividas` (Anexo 02) e `/transparencia/servidores` (Anexo 01). Só totais; nenhum dado
+  individual de servidor.
