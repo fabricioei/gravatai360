@@ -68,6 +68,8 @@ describe("sessões da Câmara → importação", () => {
   it("não presume voto: rótulo desconhecido não vira opção", () => {
     expect(parseCamaraVote("Favorável", false)).toBe("YES");
     expect(parseCamaraVote("Contrário", false)).toBe("NO");
+    expect(parseCamaraVote("Contra", false)).toBe("NO"); // como publicado em 26/11/2026
+    expect(parseCamaraVote("Não Votou", false)).toBe("UNAVAILABLE");
     expect(parseCamaraVote("Abstenção", false)).toBe("ABSTENTION");
     expect(parseCamaraVote("não votou", true)).toBe("ABSENT");
     expect(parseCamaraVote("não votou", false)).toBe("UNAVAILABLE");

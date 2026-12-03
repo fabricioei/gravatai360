@@ -85,7 +85,7 @@ function stageOf(res: string): Project["stage"] {
 export function parseCamaraVote(label: string, absent: boolean): Vote["choice"] | null {
   const l = clean(label).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   if (l === "favoravel") return "YES";
-  if (l === "contrario") return "NO";
+  if (l === "contrario" || l === "contra") return "NO";
   if (l === "abstencao") return "ABSTENTION";
   if (l === "impedido") return "IMPEDED";
   if (l === "ausente") return "ABSENT";
