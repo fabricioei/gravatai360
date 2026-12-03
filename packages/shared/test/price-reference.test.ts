@@ -6,6 +6,7 @@ import {
   normalizeUnit,
   priceKey,
   priceStats,
+  summarizePriceExcess,
 } from "../src/price-reference";
 
 const s = (agencyCode: string, unitPrice: number) => ({ agencyCode, unitPrice });
@@ -59,5 +60,34 @@ describe("referência de preço", () => {
     const spread = priceStats([s("1", 1), s("2", 2), s("3", 10), s("4", 50), s("5", 100)]);
     expect(comparePrice(200, spread).status).toBe("NOT_COMPARABLE");
     expect(comparePrice(null, st)).toEqual({ status: "INSUFFICIENT", pct: null });
+  });
+});
+
+describe("diferença estimada sobre a mediana", () => {
+  it("soma (preço − mediana) × quantidade e deixa de fora item sem quantidade", () => {
+    const r = summarizePriceExcess([
+      { quantity: 40, awardedUnit: 560, median: 400, year: 2026 },
+      { quantity: 1000, awardedUnit: 0.588, median: 0.3745, year: 2025 },
+      { quantity: null, awardedUnit: 90, median: 50, year: 2025 },
+      { quantity: 0, awardedUnit: 90, median: 50, year: 2024 },
+    ]);
+    expect(r.excess).toBe(6400 + 213.5);
+    expect(r.paid).toBe(22400 + 588);
+    expect(r.counted).toBe(2);
+    expect(r.missingQuantity).toBe(2);
+    expect(r.years).toEqual([2025, 2026]);
+  });
+
+  it("lista vazia ou sem diferença positiva dá zero", () => {
+    expect(summarizePriceExcess([])).toEqual({
+      excess: 0,
+      paid: 0,
+      counted: 0,
+      missingQuantity: 0,
+      years: [],
+    });
+    expect(
+      summarizePriceExcess([{ quantity: 5, awardedUnit: 10, median: 10, year: 2026 }]).counted,
+    ).toBe(0);
   });
 });

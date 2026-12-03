@@ -310,6 +310,21 @@ test("preços acima da referência: alerta vermelho, base de comparação e meto
   await expect(
     page.getByRole("heading", { level: 1, name: "Preços acima da referência" }),
   ).toBeVisible();
+  // Destaque do topo: (560 − 400) × 40 latas = R$ 6.400 acima da mediana, rotulado como estimativa.
+  const custo = page.getByRole("region", { name: /podem custar a mais aos cofres de Gravataí/ });
+  await expect(custo).toBeVisible();
+  await expect(custo.getByText("R$ 6.400", { exact: true })).toBeVisible();
+  await expect(custo.getByText("R$ 22.400")).toBeVisible();
+  await expect(custo.getByText("R$ 16.000")).toBeVisible();
+  await expect(custo.getByText("1 de 1")).toBeVisible();
+  await expect(custo.getByText("Estimativa", { exact: true })).toBeVisible();
+  await expect(custo.getByText(/não um prejuízo comprovado/)).toBeVisible();
+  await expect(custo.getByText(/quantidade da licitação/)).toBeVisible();
+  await expect(page.getByText(/Diferença estimada\./)).toBeVisible();
+  // Filtro sem itens: o destaque some.
+  await page.goto("/licitacoes/precos?orgao=camara");
+  await expect(page.getByRole("region", { name: /custar a mais/ })).toHaveCount(0);
+  await page.goto("/licitacoes/precos");
   await expect(page.getByText("Tinta acrílica fosca branca 18 litros (teste)")).toBeVisible();
   await expect(page.getByText("+40% acima da referência")).toBeVisible();
   await expect(page.getByText("5 compras de 5 órgãos")).toBeVisible();

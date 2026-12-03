@@ -204,3 +204,66 @@ export const PRICE_SOURCE = {
 
 export const PRICE_DISCLAIMER =
   "O alerta mostra uma diferença entre o preço pago e a mediana de compras do mesmo item por outros órgãos do RS. Não é prova nem indício de irregularidade: quantidade, marca, especificação, prazo e local de entrega mudam o preço. Confira o processo na fonte oficial.";
+
+/** Item acima da referência, com o que entra na estimativa da diferença total. */
+export type PriceExcessInput = {
+  quantity: number | null;
+  awardedUnit: number | null;
+  median: number | null;
+  year: number | null;
+};
+
+export type PriceExcessSummary = {
+  /** Soma de (preço homologado − mediana) × quantidade dos itens que têm quantidade. */
+  excess: number;
+  /** Soma de preço homologado × quantidade, dos mesmos itens. */
+  paid: number;
+  /** Itens que entraram na soma. */
+  counted: number;
+  /** Itens acima da referência que ficaram fora por não terem quantidade (ou preço) na fonte. */
+  missingQuantity: number;
+  /** Anos das licitações que entraram na soma, em ordem crescente. */
+  years: number[];
+};
+
+/**
+ * Diferença estimada entre o valor homologado e o que custariam os mesmos itens pela mediana regional.
+ * Só usa a quantidade informada na fonte: item sem quantidade positiva (ou sem preço/mediana) fica fora da
+ * soma e é contado em `missingQuantity`. Itens com preço não acima da mediana não somam (nem descontam).
+ * Valores em reais, arredondados ao centavo.
+ */
+export function summarizePriceExcess(items: PriceExcessInput[]): PriceExcessSummary {
+  let excess = 0;
+  let paid = 0;
+  let counted = 0;
+  let missingQuantity = 0;
+  const years = new Set<number>();
+  for (const it of items) {
+    const ok =
+      it.quantity !== null &&
+      Number.isFinite(it.quantity) &&
+      it.quantity > 0 &&
+      it.awardedUnit !== null &&
+      Number.isFinite(it.awardedUnit) &&
+      it.median !== null &&
+      Number.isFinite(it.median);
+    if (!ok) {
+      missingQuantity++;
+      continue;
+    }
+    const diff = it.awardedUnit! - it.median!;
+    if (diff <= 0) continue;
+    excess += diff * it.quantity!;
+    paid += it.awardedUnit! * it.quantity!;
+    counted++;
+    if (it.year !== null) years.add(it.year);
+  }
+  const cents = (v: number) => Math.round(v * 100) / 100;
+  return {
+    excess: cents(excess),
+    paid: cents(paid),
+    counted,
+    missingQuantity,
+    years: [...years].sort((a, b) => a - b),
+  };
+}

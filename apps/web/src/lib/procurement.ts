@@ -7,6 +7,7 @@ import {
   type AgencyGroup,
 } from "@g360/database/procurement-filter";
 import { getMunicipality } from "./data";
+import { summarizePriceExcess } from "@g360/shared";
 
 /**
  * Leitura pública de licitações, contratos e fornecedores.
@@ -456,6 +457,34 @@ export async function listPriceAlerts(f: { agency?: AgencyGroup; year?: number; 
       .filter((y): y is number => y !== null)
       .sort((a, b) => b - a),
   };
+}
+
+/**
+ * Diferença estimada dos itens acima da referência (destaque no topo de /licitacoes/precos), com os mesmos
+ * filtros da lista. Soma (preço homologado − mediana) × quantidade licitada; item sem quantidade fica fora.
+ */
+export async function summarizePriceAlerts(f: { agency?: AgencyGroup; year?: number }) {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const extra: Prisma.ProcurementWhereInput[] = [];
+  if (f.agency) extra.push(agencyGroupWhere(f.agency, await camaraNames(m.id)));
+  const items = await prisma.procurementItem.findMany({
+    where: { ...priceAlertWhere(m.id, extra), ...(f.year ? { year: f.year } : {}) },
+    select: {
+      quantity: true,
+      awardedUnit: true,
+      year: true,
+      priceReference: { select: { median: true } },
+    },
+  });
+  return summarizePriceExcess(
+    items.map((i) => ({
+      quantity: num(i.quantity),
+      awardedUnit: num(i.awardedUnit),
+      median: num(i.priceReference?.median),
+      year: i.year,
+    })),
+  );
 }
 
 /** Quantos itens estão acima da referência (aviso no topo de /licitacoes). */
