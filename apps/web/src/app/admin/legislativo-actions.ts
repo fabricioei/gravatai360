@@ -201,3 +201,45 @@ export async function importLegislative(_prev: ImportState, fd: FormData): Promi
   }
   return { kind: "result", result };
 }
+
+const bioSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    bio: z.string().trim().max(1500, "A apresentação passa de 1.500 caracteres."),
+    bioSourceUrl: z.string().trim().max(500),
+  })
+  .refine((v) => !v.bio || /^https:\/\/\S+$/.test(v.bioSourceUrl), {
+    message: "Informe o endereço https da fonte da apresentação.",
+  });
+
+/**
+ * Grava a apresentação (dados factuais) com a fonte. A fonte é obrigatória e aparece no perfil;
+ * quando não é oficial (ex.: Wikipédia), o perfil diz isso. Perfil publicado volta para revisão.
+ * Apresentação vazia apaga o texto e a fonte.
+ */
+export async function setRepresentativeBio(fd: FormData) {
+  const viewer = await authorizeAction("representatives.manage");
+  const { id, bio, bioSourceUrl } = bioSchema.parse(Object.fromEntries(fd));
+  const before = await prisma.representative.findUniqueOrThrow({
+    where: { id },
+    select: { bio: true, bioSourceUrl: true, status: true, slug: true },
+  });
+  const after = { bio: bio || null, bioSourceUrl: bio ? bioSourceUrl : null };
+  if (before.bio === after.bio && before.bioSourceUrl === after.bioSourceUrl) return;
+  const backToReview = before.status === "PUBLISHED";
+  await prisma.representative.update({
+    where: { id },
+    data: { ...after, ...(backToReview ? { status: "AWAITING_REVIEW" as const } : {}) },
+  });
+  await recordAudit({
+    actorId: viewer.user.id,
+    action: "representative.bio.update",
+    entityType: "representative",
+    entityId: id,
+    before: { bio: before.bio, bioSourceUrl: before.bioSourceUrl, status: before.status },
+    after: { ...after, status: backToReview ? "AWAITING_REVIEW" : before.status },
+    ip: await clientIp(),
+  });
+  revalidatePath(`/admin/representantes/${id}`);
+  revalidatePath(`/representantes/${before.slug}`);
+}

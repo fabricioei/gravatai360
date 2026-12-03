@@ -99,6 +99,10 @@ test.describe("páginas legislativas públicas", () => {
     await page.goto("/representantes/vereadora-teste-alfa");
     const photo = page.getByRole("img", { name: "Foto oficial de Vereadora Teste Alfa" });
     await expect(photo).toBeVisible();
+    // A imagem é decodificada de fato pelo navegador (não basta a resposta 200).
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     await expect(page.getByRole("link", { name: /Origem da foto/ })).toHaveAttribute(
       "href",
       "https://example.org/e2e/fotos",
@@ -244,4 +248,43 @@ test("editor importa arquivo (simulação, aplicação) e publica projeto com au
   });
   await page.getByRole("button", { name: "1. Simular" }).click();
   await expect(page.getByText("O arquivo tem problemas")).toBeVisible();
+});
+
+test("editor grava apresentação com fonte da Wikipédia: volta para revisão e o perfil diz que não é oficial", async ({
+  page,
+  context,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 640,
+    "fluxo administrativo validado em telas ≥ 640px",
+  );
+  await signUpAdminWithMfa(page, context);
+  const [rep] = await sql<{ id: string }>(
+    `SELECT id FROM representatives WHERE slug = 'ex-vereador-teste-gama'`,
+  );
+  const text = `Texto fictício de apresentação ${Date.now()}.`;
+  await page.goto(`/admin/representantes/${rep!.id}`);
+  await page.getByLabel("Apresentação").fill(text);
+  await page.getByLabel("Endereço da fonte").fill("https://pt.wikipedia.org/wiki/Exemplo");
+  await page.getByRole("button", { name: "Salvar apresentação" }).click();
+  await expect(page.getByText(text).first()).toBeVisible();
+  const [row] = await sql<{ status: string }>(`SELECT status FROM representatives WHERE id = $1`, [
+    rep!.id,
+  ]);
+  expect(row!.status).toBe("AWAITING_REVIEW");
+  expect(
+    await sql(
+      `SELECT 1 FROM audit_logs WHERE action = 'representative.bio.update' AND "entityId" = $1`,
+      [rep!.id],
+    ),
+  ).not.toHaveLength(0);
+
+  // Fora do ar até a revisão; depois de publicar, o perfil mostra o texto e o aviso da fonte.
+  expect((await page.request.get("/representantes/ex-vereador-teste-gama")).status()).toBe(404);
+  await sql(`UPDATE representatives SET status = 'PUBLISHED' WHERE id = $1`, [rep!.id]);
+  await page.goto("/representantes/ex-vereador-teste-gama");
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Fonte: Wikipédia \(não oficial\)/ }),
+  ).toHaveAttribute("href", "https://pt.wikipedia.org/wiki/Exemplo");
 });
