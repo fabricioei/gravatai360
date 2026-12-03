@@ -1,28 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText } from "lucide-react";
-import { Badge, Card, CardContent, CardHeader, CardTitle } from "@g360/ui";
+import { ExternalLink, FileText, Flag } from "lucide-react";
+import { Badge, buttonVariants } from "@g360/ui";
 import {
   BILL_FAMILY,
-  VOTE_CHOICE,
+  BILL_STAGE,
   billFamily,
+  buildTimeline,
   formatDate,
   formatDay,
-  type VoteChoice,
+  formatDateTime,
+  tallyVotes,
 } from "@g360/shared";
 import { BillImpact } from "@/components/bill-impact";
-import { PageHeader } from "@/components/page-header";
-import { PlainSummary } from "@/components/plain-summary";
+import { VoteScoreboard, type VoteRound } from "@/components/bill/scoreboard";
+import { BillTimeline } from "@/components/bill/timeline";
+import { ShareButton } from "@/components/bill/share-button";
+import { VotesExplorer, type ExplorerRound } from "@/components/bill/votes-explorer";
 import {
   FollowButton,
+  RepresentativeAvatar,
   SourceLink,
   StageBadge,
-  VoteBadge,
   projectTitle,
 } from "@/components/legislative";
 import { getViewer } from "@/lib/authz";
-import { getProject, isFollowing } from "@/lib/legislative";
+import { getProject, getRelatedProjects, isFollowing, partyAt } from "@/lib/legislative";
+import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +39,14 @@ export async function generateMetadata({
   const { id } = await params;
   const p = await getProject(id).catch(() => null);
   if (!p) return { title: "Projeto não encontrado" };
-  return { title: projectTitle(p), description: p.summary.slice(0, 200) };
+  const title = projectTitle(p);
+  const description = p.summary.slice(0, 200);
+  return {
+    title,
+    description,
+    alternates: { canonical: `/projetos-de-lei/${p.id}` },
+    openGraph: { title, description, type: "article", url: `/projetos-de-lei/${p.id}` },
+  };
 }
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,181 +54,289 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const p = await getProject(id);
   if (!p) notFound();
   const viewer = await getViewer();
-  const following = await isFollowing(viewer?.user.id, "BILL", p.id);
+  const [following, related] = await Promise.all([
+    isFollowing(viewer?.user.id, "BILL", p.id),
+    getRelatedProjects(p).catch(() => []),
+  ]);
   const family = billFamily(p.kind);
+  const title = projectTitle(p);
+  const url = `${SITE.url.replace(/\/+$/, "")}/projetos-de-lei/${p.id}`;
 
   // Agrupa votos por votação (data + turno)
-  const rounds = new Map<string, typeof p.votes>();
+  const groups = new Map<string, typeof p.votes>();
   for (const v of p.votes) {
     const key = `${v.votedAt.toISOString()}|${v.roundLabel}`;
-    rounds.set(key, [...(rounds.get(key) ?? []), v]);
+    groups.set(key, [...(groups.get(key) ?? []), v]);
   }
+  const rounds: VoteRound[] = [...groups.entries()].map(([key, votes]) => {
+    const first = votes[0]!;
+    return {
+      key,
+      votedAt: first.votedAt,
+      roundLabel: first.roundLabel,
+      sessionLabel: first.session
+        ? `Sessão ${first.session.kind.toLowerCase()}${first.session.number ? ` nº ${first.session.number}` : ""}`
+        : null,
+      result: first.result,
+      sourceUrl: first.sourceUrl,
+      choices: votes.map((v) => v.choice),
+    };
+  });
+  const explorerRounds: ExplorerRound[] = [...groups.entries()]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([key, votes]) => {
+      const first = votes[0]!;
+      return {
+        key,
+        label: `${formatDate(first.votedAt)}${first.roundLabel ? ` · ${first.roundLabel}` : ""}`,
+        votes: votes
+          .map((v) => ({
+            slug: v.representative.slug,
+            name: v.representative.ballotName,
+            photoUrl: v.representative.photoUrl,
+            party: partyAt(v.representative.terms, v.votedAt),
+            choice: v.choice,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+      };
+    });
+  const steps = buildTimeline({
+    filedAt: p.filedAt,
+    sourceUrl: p.sourceUrl,
+    documents: p.documents,
+    votes: p.votes,
+    law: p.law?.status === "PUBLISHED" ? p.law : null,
+  });
+  const sessions = [
+    ...new Map(
+      p.votes.filter((v) => v.session).map((v) => [v.session!.sourceUrl, v.session!]),
+    ).values(),
+  ];
+  const citing = related.filter((r) => !r.citedHere);
+  const latest = [...rounds].sort((a, b) => b.votedAt.getTime() - a.votedAt.getTime())[0];
+  const latestTally = latest ? tallyVotes(latest.choices) : null;
 
   return (
-    <>
-      <PageHeader
-        eyebrow={family ? BILL_FAMILY[family].label : "Matéria da Câmara"}
-        title={projectTitle(p)}
-        description={p.summary}
-      >
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+    <div className="container-page space-y-6 py-6 sm:py-10">
+      {/* Cabeçalho */}
+      <header className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
+        <p className="label-mono flex items-center gap-2.5 text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-accent-strong" aria-hidden="true" />
+          {family ? BILL_FAMILY[family].label : "Matéria da Câmara"} · Câmara de Vereadores
+        </p>
+        <h1 className="enter mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+          {title}
+        </h1>
+        <p className="mt-3 max-w-3xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+          {p.summary}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <StageBadge stage={p.stage} />
           {p.affectsTaxes && <Badge tone="warning">Mexe com impostos ou taxas</Badge>}
           {p.topics.map((t) => (
             <Badge key={t}>{t}</Badge>
           ))}
+        </div>
+
+        {latest && latestTally && (
+          <a
+            href="#placar-oficial"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3 text-sm lg:hidden"
+          >
+            <span>
+              <span className="font-semibold text-success">{latestTally.counts.YES}</span>{" "}
+              favoráveis ·{" "}
+              <span className="font-semibold text-danger">{latestTally.counts.NO}</span> contrários
+            </span>
+            {latest.result && <span className="font-semibold">{latest.result}</span>}
+          </a>
+        )}
+
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 text-sm lg:grid-cols-4">
+          <div className="col-span-2">
+            <dt className="text-muted-foreground">Autoria</dt>
+            <dd className="mt-1.5 space-y-2">
+              {p.authors.length === 0 && <span>Não informada</span>}
+              {p.authors.map((a) => {
+                const rep = a.representative?.status === "PUBLISHED" ? a.representative : null;
+                const party = rep ? partyAt(rep.terms, p.filedAt ?? undefined) : null;
+                return (
+                  <div key={a.authorName} className="flex items-center gap-2.5">
+                    {rep && (
+                      <RepresentativeAvatar
+                        name={rep.ballotName}
+                        photoUrl={rep.photoUrl}
+                        size="sm"
+                      />
+                    )}
+                    <span className="min-w-0">
+                      {rep ? (
+                        <Link
+                          href={`/representantes/${rep.slug}`}
+                          className="font-medium underline-offset-2 hover:underline"
+                        >
+                          {a.authorName}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{a.authorName}</span>
+                      )}
+                      {party && (
+                        <span className="block text-xs text-muted-foreground">{party}</span>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Apresentado em</dt>
+            <dd className="mt-1.5 font-medium">
+              {p.filedAt ? formatDay(p.filedAt) : "Não informado"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Última atualização</dt>
+            <dd className="mt-1.5 font-medium">{formatDate(p.updatedAt)}</dd>
+          </div>
+        </dl>
+
+        <div className="mt-6 flex flex-wrap items-center gap-2">
           <FollowButton
             targetType="BILL"
             targetId={p.id}
             following={following}
             returnTo={`/projetos-de-lei/${p.id}`}
-            label={projectTitle(p)}
+            label={title}
           />
+          <ShareButton url={url} title={title} text={`${title}: ${p.summary.slice(0, 140)}`} />
+          <a
+            href={p.fullTextUrl ?? p.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: "outline", size: "md" })}
+          >
+            <ExternalLink aria-hidden="true" /> Ver documento oficial
+          </a>
         </div>
-      </PageHeader>
+      </header>
 
-      <PlainSummary kind="bill" id={p.id} className="container-page max-w-3xl pt-8" />
-      <BillImpact project={p} className="container-page max-w-3xl pt-8" />
-      <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section aria-labelledby="votacoes" className="space-y-4">
-          <h2 id="votacoes" className="section-title">
-            Votações
-          </h2>
-          {rounds.size === 0 && (
-            <p className="text-muted-foreground">Ainda não há votação nominal publicada.</p>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
+          <VoteScoreboard rounds={rounds} />
+          <BillImpact project={p} related={related} />
+          {explorerRounds.length > 0 && (
+            <section
+              aria-labelledby="votacoes"
+              className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+            >
+              <h2 id="votacoes" className="label-mono text-muted-foreground">
+                Como cada vereador votou
+              </h2>
+              <VotesExplorer rounds={explorerRounds} />
+            </section>
           )}
-          {[...rounds.values()].map((votes) => {
-            const first = votes[0]!;
-            const tally = votes.reduce<Partial<Record<VoteChoice, number>>>(
-              (acc, v) => ({ ...acc, [v.choice]: (acc[v.choice] ?? 0) + 1 }),
-              {},
-            );
-            return (
-              <Card key={`${first.votedAt.toISOString()}${first.roundLabel}`}>
-                <CardHeader>
-                  <CardTitle className="text-base">
-                    {formatDate(first.votedAt)}
-                    {first.roundLabel ? ` · ${first.roundLabel}` : ""}
-                    {first.session
-                      ? ` · Sessão ${first.session.kind.toLowerCase()}${first.session.number ? ` nº ${first.session.number}` : ""}`
-                      : ""}
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    {(Object.keys(VOTE_CHOICE) as VoteChoice[])
-                      .filter((k) => tally[k])
-                      .map((k) => `${VOTE_CHOICE[k]}: ${tally[k]}`)
-                      .join(" · ")}
-                    {first.result ? ` · Resultado: ${first.result}` : ""}
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <ul className="divide-y divide-border">
-                    {votes.map((v) => (
-                      <li key={v.id} className="flex items-center justify-between gap-3 py-2">
-                        <Link
-                          href={`/representantes/${v.representative.slug}`}
-                          className="font-medium hover:underline"
-                        >
-                          {v.representative.ballotName}
-                        </Link>
-                        <VoteBadge choice={v.choice} />
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-3">
-                    <SourceLink href={first.sourceUrl} label="Registro oficial da votação" />
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </section>
+        </div>
 
-        <aside className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Ficha</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div>
-                <p className="text-muted-foreground">Autoria</p>
-                <ul>
-                  {p.authors.length === 0 && <li>Não informada</li>}
-                  {p.authors.map((a) => (
-                    <li key={a.authorName}>
-                      {a.representative?.status === "PUBLISHED" ? (
-                        <Link
-                          href={`/representantes/${a.representative.slug}`}
-                          className="text-accent-strong underline"
-                        >
-                          {a.authorName}
-                        </Link>
-                      ) : (
-                        a.authorName
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              {p.filedAt && (
-                <div>
-                  <p className="text-muted-foreground">Apresentado em</p>
-                  <p>{formatDay(p.filedAt)}</p>
-                </div>
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
+          <BillTimeline steps={steps} />
+          <section
+            aria-labelledby="fontes"
+            className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+          >
+            <h2 id="fontes" className="label-mono text-muted-foreground">
+              Documentos e fontes oficiais
+            </h2>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <SourceLink href={p.sourceUrl} label="Página oficial na Câmara" />
+              </li>
+              {p.fullTextUrl && (
+                <li>
+                  <SourceLink href={p.fullTextUrl} label="Texto integral" />
+                </li>
               )}
+              {p.documents.map((d) => (
+                <li key={d.id} className="flex gap-2">
+                  <FileText
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <a
+                      href={d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-strong underline"
+                    >
+                      {d.title}
+                    </a>
+                    <span className="block text-xs text-muted-foreground">
+                      {d.kind}
+                      {d.date ? ` · ${formatDay(d.date)}` : ""}
+                    </span>
+                  </span>
+                </li>
+              ))}
+              {sessions.map((s) => (
+                <li key={s.sourceUrl} className="space-y-1">
+                  <SourceLink
+                    href={s.sourceUrl}
+                    label={`Sessão ${s.kind.toLowerCase()} de ${formatDay(s.date)}`}
+                  />
+                  {s.minutesUrl && (
+                    <span className="block">
+                      <SourceLink href={s.minutesUrl} label="Ata da sessão" />
+                    </span>
+                  )}
+                </li>
+              ))}
               {p.law?.status === "PUBLISHED" && (
-                <div>
-                  <p className="text-muted-foreground">Virou lei</p>
+                <li>
                   <SourceLink
                     href={p.law.officialUrl}
                     label={`${p.law.kind} ${p.law.number}/${p.law.year}`}
                   />
-                </div>
+                </li>
               )}
-              <div className="flex flex-col gap-1">
-                <SourceLink href={p.sourceUrl} label="Página oficial do projeto" />
-                {p.fullTextUrl && <SourceLink href={p.fullTextUrl} label="Texto integral" />}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Atualizado em {formatDate(p.updatedAt)} · versão {p.version}
+            </ul>
+            <div className="space-y-3 border-t border-border pt-4 text-xs text-muted-foreground">
+              <p>
+                Coletado em {formatDateTime(p.collectedAt)} · atualizado em{" "}
+                {formatDateTime(p.updatedAt)} · versão {p.version}
               </p>
-            </CardContent>
-          </Card>
-          {p.documents.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Documentos</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2 text-sm">
-                  {p.documents.map((d) => (
-                    <li key={d.id} className="flex gap-2">
-                      <FileText
-                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <a
-                          href={d.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-accent-strong underline"
-                        >
-                          {d.title}
-                        </a>
-                        <span className="block text-xs text-muted-foreground">
-                          {d.kind}
-                          {d.date ? ` · ${formatDay(d.date)}` : ""}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
+              <Link
+                href="/correcoes"
+                className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}
+              >
+                <Flag aria-hidden="true" /> Solicitar correção
+              </Link>
+            </div>
+          </section>
         </aside>
       </div>
-    </>
+
+      {citing.length > 0 && (
+        <section aria-labelledby="relacionados" className="space-y-4">
+          <h2 id="relacionados" className="section-title">
+            Matérias relacionadas
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {citing.map((r) => (
+              <li key={r.id} className="rounded-2xl border border-border bg-surface p-4">
+                <Link
+                  href={`/projetos-de-lei/${r.id}`}
+                  className="font-medium underline-offset-2 hover:underline"
+                >
+                  {r.kind} {r.number}/{r.year}
+                </Link>
+                <p className="mt-1 text-xs text-muted-foreground">{BILL_STAGE[r.stage]}</p>
+                <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{r.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

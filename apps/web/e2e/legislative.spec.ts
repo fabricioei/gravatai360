@@ -89,8 +89,32 @@ test.describe("páginas legislativas públicas", () => {
     await expect(page.getByText("1 projeto")).toBeVisible();
     await page.getByRole("link", { name: /PL 10\/2026/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "PL 10/2026" })).toBeVisible();
-    await expect(page.getByText("Favorável: 1 · Contrário: 1 · Resultado: Aprovado")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Vereador Teste Beta" })).toBeVisible();
+    const placar = page.locator("section", {
+      has: page.getByRole("heading", { name: "Placar oficial" }),
+    });
+    await expect(placar).toContainText("Resultado: Aprovado");
+    await expect(placar.getByRole("img", { name: /Favorável 1, Contrário 1/ })).toBeVisible();
+    const votos = page.locator("section", {
+      has: page.getByRole("heading", { name: "Como cada vereador votou" }),
+    });
+    await expect(
+      votos.getByRole("link", { name: "Vereador Teste Beta", exact: true }),
+    ).toBeVisible();
+    // Filtro por voto e busca por nome, sem recarregar a página.
+    await votos.getByRole("button", { name: /Contrários/ }).click();
+    await expect(votos.getByText("1 de 2 vereadores")).toBeVisible();
+    await votos.getByRole("button", { name: /Todos/ }).click();
+    await votos.getByLabel("Buscar vereador pelo nome").fill("alfa");
+    await expect(votos.getByRole("link", { name: "Vereador Teste Beta", exact: true })).toHaveCount(
+      0,
+    );
+    await votos.getByRole("button", { name: "Lista" }).click();
+    await expect(
+      votos.getByRole("link", { name: "Vereadora Teste Alfa", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Tramitação" }).getByText("Votado em plenário"),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Texto do projeto" })).toBeVisible();
   });
 
@@ -109,7 +133,7 @@ test.describe("páginas legislativas públicas", () => {
     await expect(alfa.getByRole("cell").nth(3)).toHaveText("0");
     const beta = tabela.getByRole("row", { name: /Vereador Teste Beta/ });
     await expect(beta.getByRole("cell").nth(3)).toHaveText("1");
-    await beta.getByRole("link", { name: "Vereador Teste Beta" }).click();
+    await beta.getByRole("link", { name: "Vereador Teste Beta", exact: true }).click();
     await expect(page).toHaveURL(/\/representantes\/vereador-teste-beta#comparecimento$/);
     await expect(
       page.locator("#comparecimento").getByText("Ausente, sem justificativa registrada"),
@@ -202,7 +226,7 @@ test("cidadão acompanha e deixa de acompanhar um vereador", async ({ page }) =>
   await page.getByRole("button", { name: /^Acompanhar/ }).click();
   await expect(page.getByRole("button", { name: /Deixar de acompanhar/ })).toBeVisible();
   await page.goto("/perfil");
-  await expect(page.getByRole("link", { name: "Vereador Teste Beta" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Vereador Teste Beta", exact: true })).toBeVisible();
   await page.goto("/representantes/vereador-teste-beta");
   await page.getByRole("button", { name: /Deixar de acompanhar/ }).click();
   await expect(page.getByRole("button", { name: /^Acompanhar/ })).toBeVisible();

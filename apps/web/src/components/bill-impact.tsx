@@ -6,139 +6,178 @@ import {
   BILL_FAMILY,
   BILL_STAGE,
   billFamily,
+  billNextStep,
   billStageEffect,
   formatDate,
   type BillStage,
 } from "@g360/shared";
-import { getReferencedProjects } from "@/lib/legislative";
 
 const DONE: BillStage[] = ["SANCTIONED", "PUBLISHED"];
 
+export interface RelatedProject {
+  id: string;
+  kind: string;
+  number: number;
+  year: number;
+  summary: string;
+  stage: BillStage;
+  /** true: citado na ementa desta matéria; false: é outra matéria que cita esta. */
+  citedHere: boolean;
+}
+
 /**
- * "Como isto afeta você" na página de uma matéria da Câmara.
+ * "Entenda em 30 segundos": perguntas simples sobre a matéria.
  *
- * 1. O que este tipo de matéria pode fazer (texto fixo, sem IA) e em que pé está.
- * 2. O que muda na prática: só aparece se a equipe revisou e publicou (rascunho da IA a partir da ementa,
- *    com conferência de números). Se a ementa não basta, aparece a frase padrão dizendo isso.
- * 3. Projetos citados na ementa, com link (ex.: requerimento que pede a votação de um projeto).
+ * - O que é isto, em que pé está e qual o próximo passo: texto fixo pelo tipo e pela etapa (sem IA).
+ * - O que está sendo votado e o que pode mudar: só aparecem se a equipe revisou e publicou o texto
+ *   escrito com ajuda de IA a partir da ementa (com conferência de números). Se a ementa não basta,
+ *   aparece a frase padrão dizendo isso, em vez de um efeito inventado.
  */
 export async function BillImpact({
   project,
+  related,
   className,
 }: {
   project: { id: string; kind: string; summary: string; stage: BillStage; sourceUrl: string };
+  related: RelatedProject[];
   className?: string;
 }) {
   const family = billFamily(project.kind);
-  const [reviewed, related] = await Promise.all([
-    publishedSummary(prisma, "billImpact", project.id, {
-      hideDemo: process.env.NODE_ENV === "production",
-    }).catch(() => null),
-    getReferencedProjects(project).catch(() => []),
+  const hideDemo = process.env.NODE_ENV === "production";
+  const [impact, summary] = await Promise.all([
+    publishedSummary(prisma, "billImpact", project.id, { hideDemo }).catch(() => null),
+    publishedSummary(prisma, "bill", project.id, { hideDemo }).catch(() => null),
   ]);
-  if (!family && !reviewed && related.length === 0) return null;
   const info = family ? BILL_FAMILY[family] : null;
+  const cited = related.filter((r) => r.citedHere);
   const stageEffect = billStageEffect(project.kind, project.stage);
-  const noBasis = reviewed?.text.trim() === IMPACT_NO_BASIS;
-  const points = reviewed && !noBasis ? impactPoints(reviewed.text) : [];
-  const pointsTitle =
+  const nextStep = billNextStep(project.kind, project.stage);
+  const noBasis = impact?.text.trim() === IMPACT_NO_BASIS;
+  const points = impact && !noBasis ? impactPoints(impact.text) : [];
+  const changeTitle =
     family === "amendment"
-      ? "O que a emenda muda"
+      ? "O que a emenda muda?"
       : DONE.includes(project.stage)
-        ? "O que muda na prática"
-        : "O que pode mudar, se virar lei";
-  const headingId = `afeta-${project.id}`;
+        ? "O que muda na prática?"
+        : "O que pode mudar, se virar lei?";
+  const reviewedAt = [impact?.reviewedAt, summary?.reviewedAt]
+    .filter((d): d is Date => !!d)
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+
+  const rows: { q: string; a: React.ReactNode }[] = [];
+  if (info)
+    rows.push({
+      q: "O que é isto?",
+      a: (
+        <>
+          {info.what}
+          {!info.canChangeRules && cited.length > 0
+            ? " O que pode mudar para você está no projeto citado abaixo."
+            : ""}
+        </>
+      ),
+    });
+  if (summary) rows.push({ q: "O que está sendo votado?", a: summary.text });
+  if (impact)
+    rows.push({
+      q: changeTitle,
+      a: noBasis ? (
+        <span className="text-muted-foreground">{IMPACT_NO_BASIS}</span>
+      ) : (
+        <ul className="space-y-1.5">
+          {points.map((p) => (
+            <li key={p} className="flex gap-2.5">
+              <span className="text-muted-foreground" aria-hidden="true">
+                —
+              </span>
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  if (stageEffect)
+    rows.push({
+      q: "Já está valendo?",
+      a: (
+        <>
+          <span className="sr-only">Situação: {BILL_STAGE[project.stage]}. </span>
+          {stageEffect}
+        </>
+      ),
+    });
+  if (nextStep) rows.push({ q: "Qual é o próximo passo?", a: nextStep });
+  if (rows.length === 0 && cited.length === 0) return null;
+  const headingId = `entenda-${project.id}`;
 
   return (
-    <div className={className}>
-      <section
-        aria-labelledby={headingId}
-        className="divide-y divide-border rounded-xl border border-border bg-surface"
-      >
-        <div className="space-y-3 p-5 sm:p-6">
-          <h2 id={headingId} className="label-mono text-muted-foreground">
-            Como isto afeta você
-          </h2>
-          {info && (
-            <p className="text-pretty text-lg leading-relaxed">
-              {info.what}
-              {!info.canChangeRules && related.length > 0
-                ? " O que pode mudar para você está no projeto citado abaixo."
-                : ""}
-            </p>
-          )}
-          {stageEffect && (
-            <p className="flex gap-2.5 text-pretty leading-relaxed">
-              <span
-                className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent-strong"
-                aria-hidden="true"
-              />
-              <span>
-                <span className="sr-only">Situação: {BILL_STAGE[project.stage]}. </span>
-                {stageEffect}
-              </span>
-            </p>
-          )}
-        </div>
-
-        {reviewed && (
-          <div className="space-y-3 p-5 sm:p-6">
-            <h3 className="font-semibold">{pointsTitle}</h3>
-            {noBasis ? (
-              <p className="text-pretty leading-relaxed text-muted-foreground">{IMPACT_NO_BASIS}</p>
-            ) : (
-              <ul className="space-y-2">
-                {points.map((p) => (
-                  <li key={p} className="flex gap-2.5 text-pretty leading-relaxed">
-                    <span className="text-muted-foreground" aria-hidden="true">
-                      —
+    <section
+      aria-labelledby={headingId}
+      className={`rounded-2xl border border-border bg-surface ${className ?? ""}`}
+    >
+      <div className="p-5 pb-2 sm:p-6 sm:pb-2">
+        <h2 id={headingId} className="label-mono text-muted-foreground">
+          Entenda em 30 segundos
+        </h2>
+      </div>
+      <dl className="divide-y divide-border">
+        {rows.map((r) => (
+          <div
+            key={r.q}
+            className="grid gap-1.5 px-5 py-4 sm:grid-cols-[13rem_1fr] sm:gap-6 sm:px-6"
+          >
+            <dt className="font-semibold">{r.q}</dt>
+            <dd className="text-pretty leading-relaxed">{r.a}</dd>
+          </div>
+        ))}
+        {cited.length > 0 && (
+          <div className="grid gap-1.5 px-5 py-4 sm:grid-cols-[13rem_1fr] sm:gap-6 sm:px-6">
+            <dt className="font-semibold">
+              {cited.length === 1 ? "Projeto citado" : "Projetos citados"}
+            </dt>
+            <dd>
+              <ul className="space-y-3">
+                {cited.map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      href={`/projetos-de-lei/${r.id}`}
+                      className="font-medium text-accent-strong underline underline-offset-2"
+                    >
+                      {r.kind} {r.number}/{r.year}
+                    </Link>
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {BILL_STAGE[r.stage]}
                     </span>
-                    <span>{p}</span>
+                    <p className="line-clamp-2 text-sm text-muted-foreground">{r.summary}</p>
                   </li>
                 ))}
               </ul>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Escrito com ajuda de IA a partir da ementa oficial e revisado pela equipe
-              {reviewed.reviewedAt
-                ? ` em ${formatDate(reviewed.reviewedAt, { dateStyle: "short" })}`
-                : ""}
-              . Não é opinião do portal. Em caso de dúvida, vale o{" "}
-              <a
-                href={project.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2"
-              >
-                documento oficial
-              </a>
-              .
-            </p>
+            </dd>
           </div>
         )}
-
-        {related.length > 0 && (
-          <div className="space-y-2 p-5 sm:p-6">
-            <h3 className="text-sm text-muted-foreground">
-              {related.length === 1 ? "Projeto citado" : "Projetos citados"}
-            </h3>
-            <ul className="space-y-3">
-              {related.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={`/projetos-de-lei/${r.id}`}
-                    className="font-medium text-accent-strong underline underline-offset-2"
-                  >
-                    {r.kind} {r.number}/{r.year}
-                  </Link>
-                  <span className="ml-2 text-xs text-muted-foreground">{BILL_STAGE[r.stage]}</span>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{r.summary}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-    </div>
+      </dl>
+      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground sm:px-6">
+        {summary || impact ? (
+          <>
+            Respostas sobre o conteúdo escritas com ajuda de IA a partir da ementa oficial e
+            revisadas pela equipe
+            {reviewedAt ? ` em ${formatDate(reviewedAt, { dateStyle: "short" })}` : ""}. As demais
+            vêm do tipo e da etapa registrados pela Câmara.
+          </>
+        ) : (
+          "Respostas a partir do tipo e da etapa registrados pela Câmara."
+        )}{" "}
+        Não é opinião do portal. Em caso de dúvida, vale o{" "}
+        <a
+          href={project.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2"
+        >
+          documento oficial
+        </a>
+        .
+      </p>
+    </section>
   );
 }

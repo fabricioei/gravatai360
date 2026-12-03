@@ -255,23 +255,70 @@ export async function listProjects(filter: {
   };
 }
 
+/** Mandatos de vereador com partido, do mais recente ao mais antigo (para achar o partido na data). */
+const termWithParty = {
+  where: { office: "COUNCILOR" as const },
+  select: {
+    startDate: true,
+    endDate: true,
+    party: { select: { acronym: true, name: true } },
+  },
+  orderBy: { startDate: "desc" as const },
+};
+
+/** Partido do vereador numa data: o mandato que cobre a data, ou o mais recente. */
+export function partyAt(
+  terms: { startDate: Date; endDate: Date | null; party: { acronym: string } | null }[],
+  at: Date = new Date(),
+) {
+  const t =
+    terms.find((x) => x.startDate <= at && (!x.endDate || x.endDate >= at)) ?? terms[0] ?? null;
+  return t?.party?.acronym ?? null;
+}
+
 export const getProject = cache(async (id: string) => {
   const m = await getMunicipality();
   if (!m) return null;
   return prisma.legislativeProject.findFirst({
     where: { id, municipalityId: m.id, ...publishedProject },
     include: {
-      authors: { include: { representative: { select: { slug: true, status: true } } } },
+      authors: {
+        include: {
+          representative: {
+            select: {
+              slug: true,
+              status: true,
+              ballotName: true,
+              photoUrl: true,
+              terms: termWithParty,
+            },
+          },
+        },
+      },
       documents: { orderBy: [{ date: "asc" }, { title: "asc" }] },
       votes: {
         where: { representative: publishedRep },
         include: {
-          representative: { select: { slug: true, ballotName: true } },
-          session: { select: { kind: true, number: true, date: true } },
+          representative: {
+            select: { slug: true, ballotName: true, photoUrl: true, terms: termWithParty },
+          },
+          session: {
+            select: { kind: true, number: true, date: true, minutesUrl: true, sourceUrl: true },
+          },
         },
         orderBy: [{ votedAt: "asc" }, { roundLabel: "asc" }],
       },
-      law: { select: { kind: true, number: true, year: true, officialUrl: true, status: true } },
+      law: {
+        select: {
+          kind: true,
+          number: true,
+          year: true,
+          officialUrl: true,
+          status: true,
+          sanctionedAt: true,
+          publishedAt: true,
+        },
+      },
     },
   });
 });
@@ -308,6 +355,46 @@ export async function getReferencedProjects(p: { id: string; kind: string; summa
     if (hit && !out.some((o) => o.id === hit.id)) out.push(hit);
   }
   return out;
+}
+
+/**
+ * Matérias relacionadas: as citadas por esta (citedHere) e as que citam esta (ex.: emendas,
+ * requerimentos de votação, pedidos de informação sobre o projeto).
+ */
+export async function getRelatedProjects(p: {
+  id: string;
+  kind: string;
+  number: number;
+  year: number;
+  summary: string;
+}) {
+  const cited = (await getReferencedProjects(p)).map((r) => ({ ...r, citedHere: true }));
+  const m = await getMunicipality();
+  if (!m) return cited;
+  const candidates = await prisma.legislativeProject.findMany({
+    where: {
+      municipalityId: m.id,
+      ...publishedProject,
+      id: { notIn: [p.id, ...cited.map((c) => c.id)] },
+      OR: [
+        { summary: { contains: `${p.number}/${p.year}` } },
+        { kind: { contains: `${p.number}/${p.year}` } },
+      ],
+    },
+    select: { id: true, kind: true, number: true, year: true, summary: true, stage: true },
+    orderBy: [{ year: "desc" }, { number: "desc" }],
+    take: 40,
+  });
+  const citing = candidates.filter((c) =>
+    billReferences(c.kind, c.summary).some(
+      (r) =>
+        r.number === p.number &&
+        r.year === p.year &&
+        (sameBillKind(r.kind, p.kind) ||
+          (sameBillKind(r.kind, "Projeto de Lei") && /^projeto de lei/i.test(expandKind(p.kind)))),
+    ),
+  );
+  return [...cited, ...citing.map((c) => ({ ...c, citedHere: false }))];
 }
 
 export async function isFollowing(

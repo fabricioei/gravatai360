@@ -17,17 +17,19 @@ async function openProject(page: import("@playwright/test").Page, externalId: st
   );
   await page.goto(`/projetos-de-lei/${row!.id}`);
   return page.locator("section", {
-    has: page.getByRole("heading", { name: "Como isto afeta você" }),
+    has: page.getByRole("heading", { name: "Entenda em 30 segundos" }),
   });
 }
 
 test("requerimento explica que não muda regras e liga ao projeto citado", async ({ page }) => {
   const box = await openProject(page, "e2e-req-11-2026");
-  await expect(page.getByText("Requerimento", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/^Requerimento · Câmara de Vereadores$/)).toBeVisible();
   await expect(box).toContainText("Não cria lei nem muda regras");
   await expect(box).toContainText("está no projeto citado abaixo");
+  await expect(box).toContainText("Não há votação de lei");
   await box.getByRole("link", { name: "PL 10/2026" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "PL 10/2026" })).toBeVisible();
+  await expect(page).toHaveTitle(/PL 10\/2026/);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -43,9 +45,8 @@ test("projeto de lei: situação sempre, efeito só depois da revisão humana", 
   const url = page.url();
   await expect(box).toContainText("É uma proposta de lei");
   await expect(box).toContainText("Foi aprovado pela Câmara, mas ainda não está valendo");
-  await expect(page.getByRole("heading", { name: "O que pode mudar, se virar lei" })).toHaveCount(
-    0,
-  );
+  await expect(box.getByText("O que pode mudar, se virar lei?")).toHaveCount(0);
+  await expect(box).toContainText("Seguir para as etapas finais");
 
   await signUpAdminWithMfa(page, context, "Rui Revisor");
   await page.goto("/admin/resumos");
@@ -74,14 +75,14 @@ test("projeto de lei: situação sempre, efeito só depois da revisão humana", 
 
   await page.goto(url);
   box = page.locator("section", {
-    has: page.getByRole("heading", { name: "Como isto afeta você" }),
+    has: page.getByRole("heading", { name: "Entenda em 30 segundos" }),
   });
-  await expect(box.getByRole("heading", { name: "O que pode mudar, se virar lei" })).toBeVisible();
+  await expect(box.getByText("O que pode mudar, se virar lei?")).toBeVisible();
   await expect(box.getByRole("listitem")).toHaveText([
     /Afeta quem usa as praças da cidade\./,
     /as praças devem ganhar iluminação\./,
   ]);
-  await expect(box).toContainText("revisado pela equipe");
+  await expect(box).toContainText("revisadas pela equipe");
   await expect(box.getByRole("link", { name: "documento oficial" })).toHaveAttribute(
     "href",
     /example|http/,
