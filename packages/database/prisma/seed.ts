@@ -133,6 +133,14 @@ const JOBS = [
     intervalSeconds: 7 * 24 * 3600,
     config: { collector: "siconfi.comparativo", ibgeCode: "4309209" },
   },
+  {
+    source: "siconfi",
+    name: "siconfi.dca",
+    agent: "financeiro",
+    // Declaração anual; retificações são raras.
+    intervalSeconds: 7 * 24 * 3600,
+    config: { collector: "siconfi.dca", ibgeCode: "4309209" },
+  },
 ] as const;
 
 async function main() {

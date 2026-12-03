@@ -12,3 +12,4 @@ export * from "./participation";
 export * from "./reports";
 export * from "./rgf";
 export * from "./compare";
+export * from "./dca";

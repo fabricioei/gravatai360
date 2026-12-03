@@ -1,6 +1,14 @@
 import "server-only";
 import { prisma } from "@g360/database";
-import type { RreoRowInput } from "@g360/shared";
+import {
+  DCA_ANEXO_RECEITAS,
+  cityMetrics,
+  dcaPopulation,
+  dcaTax,
+  type CityMetrics,
+  type DcaRowInput,
+  type RreoRowInput,
+} from "@g360/shared";
 import { getMunicipality } from "./data";
 
 /**
@@ -204,4 +212,123 @@ export async function getComparison(wantedYear?: number) {
     byCity.set(k[1]!, city);
   }
   return { years, cities: [...byCity.values()] };
+}
+
+/* DCA (Declaração de Contas Anuais): documentos "dca:<exercício>:<anexo>" do coletor siconfi.dca. */
+export interface DcaDoc {
+  exercicio: number;
+  url: string;
+  collectedAt: Date;
+  rows: DcaRowInput[];
+}
+
+export async function listDca(anexo = DCA_ANEXO_RECEITAS): Promise<DcaDoc[]> {
+  const m = await getMunicipality();
+  if (!m) return [];
+  const docs = await prisma.sourceDocument.findMany({
+    where: {
+      municipalityId: m.id,
+      source: { slug: "siconfi" },
+      externalId: { startsWith: "dca:", endsWith: `:${anexo}` },
+      status: { not: "ARCHIVED" },
+    },
+    select: { externalId: true, url: true, collectedAt: true, rawData: true },
+  });
+  return docs
+    .map((d) => {
+      const k = /^dca:(\d{4}):(.+)$/.exec(d.externalId);
+      if (!k || k[2] !== anexo) return null;
+      const raw = d.rawData as { rows?: DcaRowInput[] } | null;
+      return {
+        exercicio: Number(k[1]),
+        url: d.url,
+        collectedAt: d.collectedAt,
+        rows: Array.isArray(raw?.rows) ? raw.rows : [],
+      };
+    })
+    .filter((d): d is DcaDoc => d !== null)
+    .sort((a, b) => b.exercicio - a.exercicio);
+}
+
+/**
+ * Série anual de Gravataí para /indicadores. Para cada exercício encerrado usa: RREO do 6º bimestre (Anexos 01 e
+ * 02; do coletor siconfi.rreo ou, na falta, do comparativo), RGF do último período (Anexo 02) e DCA Anexo I-C.
+ * Valores nominais, como publicados.
+ */
+export interface IndicatorYear {
+  exercicio: number;
+  metrics: CityMetrics;
+  iss: number | null;
+  iptu: number | null;
+  itbi: number | null;
+  populacao: number | null;
+  sources: { label: string; url: string }[];
+}
+
+export async function getIndicatorSeries(): Promise<IndicatorYear[]> {
+  const m = await getMunicipality();
+  if (!m) return [];
+  const [docs, dca] = await Promise.all([
+    prisma.sourceDocument.findMany({
+      where: {
+        municipalityId: m.id,
+        source: { slug: "siconfi" },
+        status: { not: "ARCHIVED" },
+        OR: [
+          { externalId: { startsWith: "rreo:", contains: ":6:" } },
+          { externalId: { startsWith: "rgf:", endsWith: ":RGF-Anexo 02" } },
+          { externalId: { startsWith: `cmp:${m.ibgeCode}:` } },
+        ],
+      },
+      select: { externalId: true, url: true, rawData: true },
+    }),
+    listDca(),
+  ]);
+  type Slot = { rows: RreoRowInput[]; url: string; periodo?: number };
+  const byYear = new Map<number, { rreo01?: Slot; rreo02?: Slot; rgf02?: Slot }>();
+  const put = (y: number, k: "rreo01" | "rreo02" | "rgf02", s: Slot, prefer: boolean) => {
+    const e = byYear.get(y) ?? {};
+    const cur = e[k];
+    if (!cur || prefer || (s.periodo ?? 0) > (cur.periodo ?? 0)) e[k] = s;
+    byYear.set(y, e);
+  };
+  for (const d of docs) {
+    const raw = d.rawData as { rows?: RreoRowInput[] } | null;
+    const rows = Array.isArray(raw?.rows) ? raw.rows : [];
+    let k: RegExpExecArray | null;
+    if ((k = /^rreo:(\d{4}):6:(RREO-Anexo 0[12])$/.exec(d.externalId))) {
+      put(+k[1]!, k[2] === "RREO-Anexo 01" ? "rreo01" : "rreo02", { rows, url: d.url }, true);
+    } else if ((k = /^rgf:(\d{4}):(\d):RGF-Anexo 02$/.exec(d.externalId))) {
+      put(+k[1]!, "rgf02", { rows, url: d.url, periodo: +k[2]! + 10 }, false);
+    } else if ((k = /^cmp:\d{7}:(\d{4}):(.+)$/.exec(d.externalId))) {
+      const slot = CMP_KEY[k[2]!];
+      if (slot && !byYear.get(+k[1]!)?.[slot]) put(+k[1]!, slot, { rows, url: d.url }, false);
+    }
+  }
+  const years = new Set([...byYear.keys(), ...dca.map((d) => d.exercicio)]);
+  return [...years]
+    .sort((a, b) => b - a)
+    .map((exercicio) => {
+      const e = byYear.get(exercicio) ?? {};
+      const metrics = cityMetrics({
+        rreo01: e.rreo01?.rows,
+        rreo02: e.rreo02?.rows,
+        rgf02: e.rgf02?.rows,
+      });
+      const dDoc = dca.find((d) => d.exercicio === exercicio);
+      const sources: { label: string; url: string }[] = [];
+      if (e.rreo01) sources.push({ label: "RREO Anexo 01", url: e.rreo01.url });
+      if (e.rreo02) sources.push({ label: "RREO Anexo 02", url: e.rreo02.url });
+      if (e.rgf02) sources.push({ label: "RGF Anexo 02", url: e.rgf02.url });
+      if (dDoc) sources.push({ label: "DCA Anexo I-C", url: dDoc.url });
+      return {
+        exercicio,
+        metrics,
+        iss: dDoc ? (dcaTax(dDoc.rows, "iss")?.bruta ?? null) : null,
+        iptu: dDoc ? (dcaTax(dDoc.rows, "iptu")?.bruta ?? null) : null,
+        itbi: dDoc ? (dcaTax(dDoc.rows, "itbi")?.bruta ?? null) : null,
+        populacao: metrics.populacao ?? (dDoc ? dcaPopulation(dDoc.rows) : null),
+        sources,
+      };
+    });
 }
