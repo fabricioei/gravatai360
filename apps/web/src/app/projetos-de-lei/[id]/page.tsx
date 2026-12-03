@@ -54,7 +54,16 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/projetos-de-lei/${p.id}` },
-    openGraph: { title, description, type: "article", url: `/projetos-de-lei/${p.id}` },
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      url: `/projetos-de-lei/${p.id}`,
+      images: [
+        { url: `/projetos-de-lei/${p.id}/imagem?formato=og`, width: 1200, height: 630, alt: title },
+      ],
+    },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -220,7 +229,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             returnTo={`/projetos-de-lei/${p.id}`}
             label={title}
           />
-          <ShareButton url={url} title={title} text={`${title}: ${p.summary.slice(0, 140)}`} />
+          <ShareButton
+            url={url}
+            title={title}
+            text={`${title}: ${p.summary.slice(0, 140)}`}
+            imageBase={`/projetos-de-lei/${p.id}/imagem`}
+          />
           <a
             href={p.fullTextUrl ?? p.sourceUrl}
             target="_blank"

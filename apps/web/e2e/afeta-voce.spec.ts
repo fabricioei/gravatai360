@@ -92,3 +92,47 @@ test("projeto de lei: situação sempre, efeito só depois da revisão humana", 
     .analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
+
+test("imagens de compartilhamento nos três formatos e prévia de link", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Rota de imagem testada uma vez.");
+  const [row] = await sql<{ id: string }>(
+    `SELECT id FROM legislative_projects WHERE "externalId" = 'e2e-pl-10-2026'`,
+  );
+  const base = `/projetos-de-lei/${row!.id}/imagem`;
+  for (const [formato, w, h] of [
+    ["quadrado", 1080, 1080],
+    ["retrato", 1080, 1350],
+    ["story", 1080, 1920],
+    ["og", 1200, 630],
+  ] as const) {
+    const res = await request.get(`${base}?formato=${formato}`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+    const png = await res.body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([w, h]);
+  }
+  const dl = await request.get(`${base}?formato=story&baixar=1`);
+  expect(dl.headers()["content-disposition"]).toMatch(
+    /attachment; filename="gravatai360-.*-1080x1920\.png"/,
+  );
+  expect((await request.get(`/projetos-de-lei/nao-existe/imagem`)).status()).toBe(404);
+
+  await page.goto(`/projetos-de-lei/${row!.id}`);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    new RegExp(`${base}\\?formato=og$`),
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(`/projetos-de-lei/${row!.id}$`),
+  );
+  await page.getByRole("button", { name: "Compartilhar" }).click();
+  await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /wa\.me/);
+  await expect(page.getByRole("link", { name: /Story · 1080 × 1920/ })).toHaveAttribute(
+    "href",
+    `${base}?formato=story&baixar=1`,
+  );
+});

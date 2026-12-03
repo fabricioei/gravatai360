@@ -1,13 +1,24 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Check, Link2, Share2 } from "lucide-react";
+import { Check, Download, Link2, Share2 } from "lucide-react";
 import { Button } from "@g360/ui";
 
 /**
  * Compartilhar: usa o menu do próprio celular quando existe (navigator.share); senão abre opções
  * simples (WhatsApp, Facebook, copiar link). Sem scripts de terceiros: só links de compartilhamento.
  */
-export function ShareButton({ url, title, text }: { url: string; title: string; text: string }) {
+export function ShareButton({
+  url,
+  title,
+  text,
+  imageBase,
+}: {
+  url: string;
+  title: string;
+  text: string;
+  /** Rota das imagens de compartilhamento (?formato=quadrado|retrato|story). */
+  imageBase?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -50,6 +61,26 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
     }
   }
 
+  /** Stories: manda a imagem vertical pelo menu do celular (Instagram aparece lá); senão, baixa. */
+  async function story() {
+    if (!imageBase) return;
+    try {
+      const res = await fetch(`${imageBase}?formato=story`);
+      const blob = await res.blob();
+      const file = new File([blob], "gravatai360-story.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title, text: url });
+        return;
+      }
+    } catch {
+      // segue para o download
+    }
+    const a = document.createElement("a");
+    a.href = `${imageBase}?formato=story&baixar=1`;
+    a.download = "gravatai360-story.png";
+    a.click();
+  }
+
   const message = `${text}\n${url}`;
   const item =
     "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -84,6 +115,27 @@ export function ShareButton({ url, title, text }: { url: string; title: string; 
           >
             Facebook
           </a>
+          {imageBase && (
+            <>
+              <button type="button" className={item} onClick={story}>
+                Instagram Stories
+              </button>
+              <p className="px-3 pb-1 pt-2 text-xs text-muted-foreground">Baixar imagem</p>
+              {(
+                [
+                  ["quadrado", "Quadrada · 1080 × 1080"],
+                  ["retrato", "Retrato · 1080 × 1350"],
+                  ["story", "Story · 1080 × 1920"],
+                ] as const
+              ).map(([f, label]) => (
+                <a key={f} className={item} href={`${imageBase}?formato=${f}&baixar=1`} download>
+                  <Download className="size-4" aria-hidden="true" />
+                  {label}
+                </a>
+              ))}
+              <div className="my-1 border-t border-border" />
+            </>
+          )}
           <button type="button" className={item} onClick={copy}>
             {copied ? (
               <Check className="size-4" aria-hidden="true" />
