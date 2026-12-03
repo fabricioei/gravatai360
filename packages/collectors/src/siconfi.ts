@@ -85,11 +85,13 @@ export function validateRreoRows(rows: unknown[], ibge: string): SiconfiRreoRow[
     const row = r as Partial<SiconfiRreoRow>;
     for (const f of ["exercicio", "periodo", "cod_ibge", "anexo", "coluna", "conta"] as const) {
       if (row[f] === undefined || row[f] === null) {
-        throw new SiconfiFormatError(`Linha ${i + 1} do RREO sem o campo "${f}".`);
+        throw new SiconfiFormatError(`Linha ${i + 1} do relatório sem o campo "${f}".`);
       }
     }
     if (String(row.cod_ibge) !== ibge) {
-      throw new SiconfiFormatError(`Linha ${i + 1} do RREO é de outro ente (${row.cod_ibge}).`);
+      throw new SiconfiFormatError(
+        `Linha ${i + 1} do relatório é de outro ente (${row.cod_ibge}).`,
+      );
     }
     return row as SiconfiRreoRow;
   });
@@ -141,6 +143,74 @@ export const siconfiRreoCollector: Collector<SiconfiRreoDocument> = {
             url: firstUrl,
             title: `RREO ${exercicio}, ${periodo}º bimestre — ${anexo}`,
             data: { ente: ibge, exercicio, periodo, anexo, rows },
+          });
+        }
+      }
+    }
+    return { records, nextCursor: null };
+  },
+};
+
+/*
+ * RGF (Relatório de Gestão Fiscal) do Poder Executivo municipal. Parâmetros e formato conferidos na resposta real
+ * de Gravataí (2025, 3º quadrimestre): GET /rgf com an_exercicio, in_periodicidade (Q = quadrimestral; municípios
+ * pequenos podem optar por S = semestral), nr_periodo, co_tipo_demonstrativo=RGF, no_anexo, co_esfera=M,
+ * co_poder=E e id_ente. Anexo 01 = despesa com pessoal; Anexo 02 = dívida consolidada.
+ */
+export const RGF_DEFAULT_ANEXOS = ["RGF-Anexo 01", "RGF-Anexo 02"];
+
+export interface SiconfiRgfDocument {
+  ente: string;
+  exercicio: number;
+  periodo: number;
+  periodicidade: "Q" | "S";
+  anexo: string;
+  rows: SiconfiRreoRow[];
+}
+
+export const siconfiRgfCollector: Collector<SiconfiRgfDocument> = {
+  key: "siconfi.rgf",
+  sourceSlug: "siconfi",
+  agent: "financeiro",
+  description:
+    "Relatório de Gestão Fiscal (RGF) da Prefeitura no SICONFI: despesa com pessoal e dívida consolidada, por quadrimestre. Guarda as linhas oficiais com versões.",
+  minRequestIntervalMs: 2_000,
+  async run(ctx) {
+    const ibge = String(ctx.config?.ibgeCode ?? "");
+    if (!/^\d{7}$/.test(ibge)) throw new Error("Configuração sem ibgeCode de 7 dígitos.");
+    const periodicidade: "Q" | "S" = ctx.config?.periodicidade === "S" ? "S" : "Q";
+    const months = periodicidade === "Q" ? 4 : 6;
+    const anexos = Array.isArray(ctx.config?.anexos)
+      ? (ctx.config.anexos as unknown[]).map(String)
+      : RGF_DEFAULT_ANEXOS;
+    const now = ctx.now?.() ?? new Date();
+    const year = now.getUTCFullYear();
+    const years = Array.isArray(ctx.config?.exercicios)
+      ? (ctx.config.exercicios as unknown[]).map(Number)
+      : [year - 1, year];
+    const records = [];
+    for (const exercicio of years) {
+      for (let periodo = 1; periodo <= 12 / months; periodo++) {
+        // Só períodos já encerrados no ano corrente.
+        if (exercicio === year && periodo * months > now.getUTCMonth()) break;
+        for (const anexo of anexos) {
+          const { items, firstUrl } = await fetchOrdsAll<unknown>(ctx, `${SICONFI_BASE_URL}/rgf`, {
+            an_exercicio: exercicio,
+            in_periodicidade: periodicidade,
+            nr_periodo: periodo,
+            co_tipo_demonstrativo: "RGF",
+            no_anexo: anexo,
+            co_esfera: "M",
+            co_poder: "E",
+            id_ente: ibge,
+          });
+          if (items.length === 0) continue; // ainda não entregue
+          const rows = validateRreoRows(items, ibge);
+          records.push({
+            externalId: `rgf:${exercicio}:${periodo}:${anexo}`,
+            url: firstUrl,
+            title: `RGF ${exercicio}, ${periodo}º ${periodicidade === "Q" ? "quadrimestre" : "semestre"} — ${anexo}`,
+            data: { ente: ibge, exercicio, periodo, periodicidade, anexo, rows },
           });
         }
       }

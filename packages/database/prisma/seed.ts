@@ -118,6 +118,13 @@ const JOBS = [
     intervalSeconds: 24 * 3600,
     config: { collector: "siconfi.rreo", ibgeCode: "4309209" },
   },
+  {
+    source: "siconfi",
+    name: "siconfi.rgf",
+    agent: "financeiro",
+    intervalSeconds: 24 * 3600,
+    config: { collector: "siconfi.rgf", ibgeCode: "4309209", periodicidade: "Q" },
+  },
 ] as const;
 
 async function main() {

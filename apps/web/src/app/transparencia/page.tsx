@@ -43,14 +43,14 @@ const SECTIONS = [
   {
     href: "/transparencia/servidores",
     title: "Servidores",
-    text: "Quadro e folha, conforme o portal municipal. Aguarda validação da fonte.",
-    ready: false,
+    text: "Gasto com pessoal e o limite da Lei de Responsabilidade Fiscal (RGF).",
+    ready: true,
   },
   {
     href: "/transparencia/dividas",
     title: "Dívida",
-    text: "Endividamento e limites fiscais (RGF). Aguarda coletor.",
-    ready: false,
+    text: "Dívida consolidada, quanto ela pesa na receita e os limites fiscais (RGF).",
+    ready: true,
   },
 ];
 

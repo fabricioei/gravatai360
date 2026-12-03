@@ -79,3 +79,76 @@ export async function pickRreo(anexo: string, wanted?: string) {
   const doc = current ? await getRreo(current.exercicio, current.periodo, anexo) : null;
   return { periods, doc };
 }
+
+/* RGF (Relatório de Gestão Fiscal): documentos "rgf:<exercício>:<período>:<anexo>". */
+export const RGF_ANEXO_PESSOAL = "RGF-Anexo 01";
+export const RGF_ANEXO_DIVIDA = "RGF-Anexo 02";
+
+export interface RgfDoc extends RreoDoc {
+  /** "Q" = quadrimestre, "S" = semestre. */
+  periodicidade: "Q" | "S";
+}
+
+export async function listRgfPeriods(anexo: string) {
+  const m = await getMunicipality();
+  if (!m) return [];
+  const docs = await prisma.sourceDocument.findMany({
+    where: {
+      municipalityId: m.id,
+      source: { slug: "siconfi" },
+      externalId: { startsWith: "rgf:", endsWith: `:${anexo}` },
+      status: { not: "ARCHIVED" },
+    },
+    select: { externalId: true },
+  });
+  return docs
+    .map((d) => /^rgf:(\d{4}):(\d):(.+)$/.exec(d.externalId))
+    .filter((x): x is RegExpExecArray => x !== null && x[3] === anexo)
+    .map((x) => ({ exercicio: Number(x[1]), periodo: Number(x[2]) }))
+    .sort((a, b) => b.exercicio - a.exercicio || b.periodo - a.periodo);
+}
+
+export async function getRgf(exercicio: number, periodo: number, anexo: string) {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const d = await prisma.sourceDocument.findFirst({
+    where: {
+      municipalityId: m.id,
+      source: { slug: "siconfi" },
+      externalId: `rgf:${exercicio}:${periodo}:${anexo}`,
+      status: { not: "ARCHIVED" },
+    },
+  });
+  if (!d) return null;
+  const raw = d.rawData as { rows?: RreoRowInput[]; periodicidade?: string } | null;
+  return {
+    id: d.id,
+    exercicio,
+    periodo,
+    anexo,
+    url: d.url,
+    collectedAt: d.collectedAt,
+    version: d.currentVersion,
+    periodicidade: raw?.periodicidade === "S" ? "S" : "Q",
+    rows: Array.isArray(raw?.rows) ? raw.rows : [],
+  } satisfies RgfDoc;
+}
+
+/** Escolhe o período pedido (?periodo=AAAA-P) ou o mais recente do anexo. */
+export async function pickRgf(anexo: string, wanted?: string) {
+  const periods = await listRgfPeriods(anexo).catch(() => []);
+  const m = /^(\d{4})-(\d)$/.exec(wanted ?? "");
+  const current =
+    (m && periods.find((p) => p.exercicio === +m[1]! && p.periodo === +m[2]!)) || periods[0];
+  const doc = current ? await getRgf(current.exercicio, current.periodo, anexo) : null;
+  return { periods, doc };
+}
+
+/** Último período de cada exercício (para a evolução anual). */
+export async function lastRgfOfEachYear(anexo: string) {
+  const periods = await listRgfPeriods(anexo).catch(() => []);
+  const seen = new Set<number>();
+  const picks = periods.filter((p) => !seen.has(p.exercicio) && seen.add(p.exercicio));
+  const docs = await Promise.all(picks.map((p) => getRgf(p.exercicio, p.periodo, anexo)));
+  return docs.filter((d): d is RgfDoc => d !== null);
+}

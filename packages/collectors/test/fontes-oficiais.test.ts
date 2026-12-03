@@ -9,6 +9,7 @@ import {
   pncpContratacoesCollector,
   pncpContratosCollector,
   readPncpConfig,
+  siconfiRgfCollector,
   siconfiRreoCollector,
   SiconfiFormatError,
 } from "../src";
@@ -235,6 +236,77 @@ describe("SICONFI", () => {
         fetch,
         config: { ibgeCode: IBGE, exercicios: [2025] },
         now: () => new Date("2026-05-15T12:00:00Z"),
+      }),
+    ).rejects.toBeInstanceOf(SiconfiFormatError);
+  });
+});
+
+describe("SICONFI RGF", () => {
+  const row = (periodo: number) => ({
+    exercicio: 2026,
+    periodo,
+    periodicidade: "Q",
+    cod_ibge: Number(IBGE),
+    co_poder: "E",
+    anexo: "RGF-Anexo 02",
+    rotulo: "Padrão",
+    coluna: "SALDO DO EXERCÍCIO ANTERIOR",
+    cod_conta: "DividaConsolidada",
+    conta: "DÍVIDA CONSOLIDADA - DC (I)",
+    valor: 744000537.06,
+  });
+
+  it("pede o RGF da Prefeitura por quadrimestre encerrado, com os dois anexos", async () => {
+    const { fetch, calls } = mockFetch((url) =>
+      json({
+        items: url.searchParams.get("no_anexo") === "RGF-Anexo 02" ? [row(1)] : [],
+        hasMore: false,
+      }),
+    );
+    const r = await siconfiRgfCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, exercicios: [2026] },
+      now: () => new Date("2026-09-15T12:00:00Z"),
+    });
+    // Em setembro só os quadrimestres 1 e 2 terminaram.
+    expect(calls).toHaveLength(4);
+    const q = calls[0]!.searchParams;
+    expect(calls[0]!.origin + calls[0]!.pathname).toBe(
+      "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rgf",
+    );
+    expect(Object.fromEntries(q)).toMatchObject({
+      an_exercicio: "2026",
+      in_periodicidade: "Q",
+      nr_periodo: "1",
+      co_tipo_demonstrativo: "RGF",
+      no_anexo: "RGF-Anexo 01",
+      co_esfera: "M",
+      co_poder: "E",
+      id_ente: IBGE,
+    });
+    expect(r.records.map((x) => x.externalId)).toEqual([
+      "rgf:2026:1:RGF-Anexo 02",
+      "rgf:2026:2:RGF-Anexo 02",
+    ]);
+  });
+
+  it("semestral quando configurado e recusa outro ente", async () => {
+    const { fetch, calls } = mockFetch(() => json({ items: [], hasMore: false }));
+    await siconfiRgfCollector.run({
+      fetch,
+      config: { ibgeCode: IBGE, exercicios: [2025], periodicidade: "S", anexos: ["RGF-Anexo 01"] },
+      now: () => new Date("2026-03-01T12:00:00Z"),
+    });
+    expect(calls.map((c) => c.searchParams.get("nr_periodo"))).toEqual(["1", "2"]);
+    expect(calls[0]!.searchParams.get("in_periodicidade")).toBe("S");
+    const other = mockFetch(() =>
+      json({ items: [{ ...row(1), cod_ibge: 4300000 }], hasMore: false }),
+    );
+    await expect(
+      siconfiRgfCollector.run({
+        fetch: other.fetch,
+        config: { ibgeCode: IBGE, exercicios: [2025] },
+        now: () => new Date("2026-03-01T12:00:00Z"),
       }),
     ).rejects.toBeInstanceOf(SiconfiFormatError);
   });

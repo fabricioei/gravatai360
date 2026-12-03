@@ -232,6 +232,101 @@ for (const [exercicio, anexo, rows] of [
   });
 }
 
+// RGF fictício no formato real (Anexo 01 pessoal, Anexo 02 dívida), dois exercícios para a evolução.
+const rgfRow = (
+  exercicio: number,
+  periodo: number,
+  anexo: string,
+  cod: string,
+  conta: string,
+  coluna: string,
+  valor: number | null,
+) => ({
+  exercicio,
+  periodo,
+  periodicidade: "Q",
+  cod_ibge: 4309209,
+  co_poder: "E",
+  anexo,
+  rotulo: "Padrão",
+  coluna,
+  cod_conta: cod,
+  conta,
+  valor,
+});
+const debt = (exercicio: number, periodo: number, k: number) => {
+  const cols = [
+    "SALDO DO EXERCÍCIO ANTERIOR",
+    "Até o 1º Quadrimestre",
+    "Até o 2º Quadrimestre",
+    "Até o 3º Quadrimestre",
+  ];
+  const lines: [string, string, number][] = [
+    ["DividaConsolidada", "DÍVIDA CONSOLIDADA - DC (I)", 800],
+    ["RGF2Financiamentos", "Financiamentos", 300],
+    ["DividaConsolidadaLiquida", "DÍVIDA CONSOLIDADA LÍQUIDA (DCL) (III) = (I - II)", 700],
+    ["PercentualDaDCLSobreARCL", "% da DCL sobre a RCL AJUSTADA (III/VI)", 50],
+    [
+      "LimiteDefinidoPorResolucaoDoSenadoFederal",
+      "LIMITE DEFINIDO POR RESOLUÇÃO DO SENADO FEDERAL",
+      1680,
+    ],
+    ["LimiteDeAlerta", "LIMITE DE ALERTA (inciso III do § 1º do art. 59 da LRF)", 1512],
+  ];
+  return lines.flatMap(([cod, conta, v]) =>
+    cols.map((c, i) =>
+      rgfRow(
+        exercicio,
+        periodo,
+        "RGF-Anexo 02",
+        cod,
+        conta,
+        c,
+        i === 0 ? v : i <= periodo ? v * k : null,
+      ),
+    ),
+  );
+};
+const personnel = (exercicio: number, periodo: number) => [
+  ...(
+    [
+      ["DespesaComPessoalBruta", "DESPESA BRUTA COM PESSOAL (I)", 600],
+      ["DespesaComPessoalAtivoBruta", "Pessoal Ativo", 450],
+      ["DespesaComPessoalInativoEPensionistasBruta", "Pessoal Inativo e Pensionistas", 150],
+      ["DespesaComPessoalLiquida", "DESPESA LÍQUIDA COM PESSOAL (III) = (I - II)", 500],
+    ] as const
+  ).flatMap(([cod, conta, v]) => [
+    rgfRow(exercicio, periodo, "RGF-Anexo 01", cod, conta, "<MR>", v / 12),
+    rgfRow(exercicio, periodo, "RGF-Anexo 01", cod, conta, "TOTAL (ÚLTIMOS 12 MESES) (a)", v),
+  ]),
+  rgfRow(
+    exercicio,
+    periodo,
+    "RGF-Anexo 01",
+    "ReceitaCorrenteLiquidaLimiteLegal",
+    "RECEITA CORRENTE LIQUIDA - RCL (IV)",
+    "Valor",
+    1400,
+  ),
+];
+for (const [exercicio, periodo, anexo, rows] of [
+  [2026, 2, "RGF-Anexo 02", debt(2026, 2, 1.1)],
+  [2025, 3, "RGF-Anexo 02", debt(2025, 3, 1)],
+  [2026, 2, "RGF-Anexo 01", personnel(2026, 2)],
+] as const) {
+  await prisma.sourceDocument.create({
+    data: {
+      sourceId: siconfi.id,
+      municipalityId: m.id,
+      externalId: `rgf:${exercicio}:${periodo}:${anexo}`,
+      title: `RGF ${exercicio}, ${periodo}º quadrimestre — ${anexo} (fictício)`,
+      url: "https://example.org/e2e/siconfi-rgf",
+      contentHash: `e2e-rgf-${exercicio}-${anexo}`,
+      rawData: { ente: "4309209", exercicio, periodo, periodicidade: "Q", anexo, rows },
+    },
+  });
+}
+
 // Regra de IPTU fictícia publicada, para o simulador.
 const iptu = parseIptuRule(
   JSON.parse(readFileSync(new URL("./iptu-ficticio.json", import.meta.url), "utf8")),

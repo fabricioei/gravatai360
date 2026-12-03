@@ -90,6 +90,8 @@ test("páginas de transparência sem violações de acessibilidade nem rolagem h
     "/licitacoes?q=bebedouros",
     "/transparencia/receitas",
     "/transparencia/despesas",
+    "/transparencia/dividas",
+    "/transparencia/servidores",
   ]) {
     await page.goto(path);
     const results = await new AxeBuilder({ page })
@@ -207,4 +209,39 @@ test("gastos públicos por área, com subáreas e todas as colunas", async ({ pa
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("dívida: último quadrimestre, limites da fonte e evolução por ano", async ({ page }) => {
+  await page.goto("/transparencia");
+  await page.getByRole("link", { name: /Dívida/ }).click();
+  await expect(page.getByRole("heading", { name: "Até o 2º Quadrimestre de 2026" })).toBeVisible();
+  const resumo = page.locator("dl");
+  await expect(resumo).toContainText("R$ 770,00");
+  await expect(resumo).toContainText("No fim do ano anterior: R$ 700,00");
+  await expect(resumo).toContainText("55%");
+  await expect(resumo).toContainText("Abaixo do limite de alerta e do limite do Senado Federal.");
+  const table = page.getByRole("table", { name: /Composição da dívida/ });
+  await expect(table.getByRole("row", { name: /^Financiamentos/ })).toContainText("R$ 330,00");
+  const evolucao = page.locator("#evolucao + ul");
+  await expect(evolucao).toContainText("2025");
+  await expect(evolucao).toContainText("Até o 3º Quadrimestre");
+  await page.getByText(/Ver o RGF-Anexo 02 completo/).click();
+  await expect(page.getByRole("columnheader", { name: "Até o 1º Quadrimestre" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Consulta original no SICONFI/ })).toHaveAttribute(
+    "href",
+    "https://example.org/e2e/siconfi-rgf",
+  );
+});
+
+test("servidores: despesa com pessoal de 12 meses, sem dados individuais", async ({ page }) => {
+  await page.goto("/transparencia/servidores");
+  await expect(
+    page.getByRole("heading", { name: "Últimos 12 meses até o 2º quadrimestre de 2026" }),
+  ).toBeVisible();
+  const resumo = page.locator("dl");
+  await expect(resumo).toContainText("R$ 600,00");
+  await expect(resumo).toContainText("R$ 500,00");
+  await expect(page.locator("#limites + ul")).toContainText("RECEITA CORRENTE LIQUIDA - RCL (IV)");
+  await expect(page.locator("#limites + ul")).toContainText("R$ 1.400,00");
+  await expect(page.getByText("não dados de cada servidor")).toBeVisible();
 });

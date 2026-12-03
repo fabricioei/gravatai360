@@ -1,6 +1,6 @@
 # Status — 03/12/2026 (Fase 6: IA concluída no código)
 
-## Receitas e gastos públicos (03/12/2026)
+## Receitas, gastos, dívida e pessoal (03/12/2026)
 
 - **Receitas** (`/transparencia/receitas`): previsto no ano, arrecadado até o bimestre e o percentual informado
   pela Prefeitura, por categoria, ao lado do mesmo período do ano anterior. Fonte: RREO Anexo 01 no SICONFI.
@@ -11,7 +11,13 @@
 - **Conferido:** nomes de colunas e códigos de conta na resposta real do SICONFI para Gravataí (2025, 6º
   bimestre). **Testado:** unidades com o formato real, E2E com dados fictícios (5 telas, acessibilidade, sem
   rolagem horizontal). **No VPS:** rodar a coleta `siconfi.rreo` para trazer o Anexo 02.
-- Ainda dependem de fonte: dívida e servidores (RGF do SICONFI, próximo passo), ISS, comparar cidades.
+- **Dívida municipal** (`/transparencia/dividas`): dívida consolidada líquida, percentual sobre a receita e limites
+  de alerta e do Senado, todos da fonte, com a composição e a evolução por ano. Fonte: RGF Anexo 02.
+- **Servidores** (`/transparencia/servidores`): despesa bruta e líquida com pessoal nos últimos 12 meses, ativos e
+  aposentados, receita e linhas de limite da LRF como publicadas. Só totais. Fonte: RGF Anexo 01.
+- Novo coletor `siconfi.rgf` (quadrimestral, Poder Executivo). A tarefa nasce pelo seed; ligue no painel e rode
+  a coleta no VPS.
+- Ainda dependem de fonte: ISS, comparar cidades, indicadores, legislação e notícias.
 
 ## Fase 7 — produção, parte do código (03/12/2026)
 
