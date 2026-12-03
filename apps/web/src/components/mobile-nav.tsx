@@ -21,9 +21,9 @@ export function MobileNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium text-muted-foreground transition-colors",
-                  "before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-full before:bg-transparent",
-                  active && "text-foreground before:bg-accent",
+                  "press relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium text-muted-foreground transition-colors",
+                  "before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:origin-center before:scale-x-0 before:rounded-full before:bg-accent before:transition-transform before:duration-300 before:ease-[var(--ease-out)]",
+                  active && "text-foreground before:scale-x-100",
                 )}
               >
                 <Icon className="size-[1.35rem]" strokeWidth={1.75} aria-hidden="true" />

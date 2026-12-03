@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Search } from "lucide-react";
+import { Bell, LayoutGrid, Search } from "lucide-react";
 import { Button } from "@g360/ui";
 import { A11yControls } from "./a11y-controls";
 import { Logo } from "./logo";
@@ -42,8 +42,19 @@ export function SiteHeader() {
             asChild
             variant="ghost"
             size="icon"
+            aria-label="Menu completo"
+            className="hidden text-muted-foreground hover:text-foreground lg:inline-flex"
+          >
+            <Link href="/menu">
+              <LayoutGrid />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
             aria-label="Notificações"
-            className="text-muted-foreground hover:text-foreground"
+            className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
           >
             <Link href="/notificacoes">
               <Bell />

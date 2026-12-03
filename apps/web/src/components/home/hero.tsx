@@ -80,7 +80,7 @@ export function HomeHero({ revenue }: { revenue: HeroRevenue | null }) {
             className="enter min-w-0 max-w-md text-pretty text-lg leading-relaxed text-white/70 lg:col-span-4"
             style={{ "--d": "80ms", "--rise": "8px" } as React.CSSProperties}
           >
-            Acompanhe a gestão pública, entenda as decisões e participe do futuro da nossa cidade.
+            Veja como o dinheiro da cidade é usado, quem decide e diga o que você acha.
           </p>
           <div
             className="enter min-w-0 lg:col-span-8 [&_a]:border-white/15 [&_a]:bg-transparent [&_a]:text-white/75 [&_a:hover]:border-white/40 [&_a:hover]:text-white [&_input]:border-transparent dark:[&_input]:border-white/15"

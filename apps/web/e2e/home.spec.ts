@@ -14,14 +14,14 @@ test.describe("página inicial", () => {
       page.getByRole("list", { name: "Sugestões de perguntas" }).getByRole("link"),
     ).toHaveCount(5);
     for (const label of [
-      "Prefeito",
+      "Dar minha opinião",
+      "Onde o dinheiro é gasto",
       "Vereadores",
-      "Impostos",
-      "Projetos de lei",
-      "Licitações",
-      "Gastos públicos",
-      "Meu bairro",
-      "Minha ideia",
+      "Prefeito",
+      "Compras da Prefeitura",
+      "Meus impostos",
+      "Problema no bairro",
+      "Tenho uma ideia",
     ]) {
       await expect(
         page.locator("#atalhos + ul").getByRole("link", { name: new RegExp(`^${label}`) }),
@@ -36,7 +36,11 @@ test.describe("página inicial", () => {
       "/transparencia/receitas",
     );
     // Indicadores sem integração validada não ganham valor: só o aviso honesto, numa linha.
-    await expect(page.getByText("9 indicadores aguardam integração validada.")).toBeVisible();
+    await expect(
+      page.getByText(
+        "9 números ainda não foram conferidos na fonte oficial e por isso não aparecem.",
+      ),
+    ).toBeVisible();
     // Sem itens no feed editorial, a linha do tempo mostra os registros oficiais da central.
     await expect(page.getByRole("link", { name: "Ver todas as atualizações" })).toHaveAttribute(
       "href",
@@ -66,6 +70,20 @@ test.describe("página inicial", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    // Os ícones do cabeçalho cabem dentro da margem da página. Em 320px eles invadiam a margem
+    // e, com fontes um pouco mais largas, empurravam a página para o lado.
+    // Espera a sessão carregar: o botão da conta só aparece depois disso.
+    await expect(page.locator("header").getByRole("link", { name: "Entrar" })).toBeVisible();
+    const intrusion = await page.evaluate(() => {
+      const row = document.querySelector("header .container-page")!;
+      const limit =
+        row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+      const right = Math.max(
+        ...[...row.querySelectorAll("a, button")].map((e) => e.getBoundingClientRect().right),
+      );
+      return right - limit;
+    });
+    expect(intrusion).toBeLessThanOrEqual(0.5);
   });
 
   test("busca funciona sem JavaScript e responde com honestidade", async ({ page }) => {
@@ -96,15 +114,20 @@ test.describe("navegação", () => {
     if (isMobile) {
       await expect(mobile).toBeVisible();
       await expect(mobile.getByRole("link")).toHaveCount(5);
-      const box = await mobile.getByRole("link", { name: "Participar" }).boundingBox();
+      const box = await mobile.getByRole("link", { name: "Opinar" }).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(48); // alvo de toque grande
-      await mobile.getByRole("link", { name: "Participar" }).click();
+      await mobile.getByRole("link", { name: "Opinar" }).click();
       await expect(page).toHaveURL(/\/participacao$/);
+      // "Menu" abre o mapa completo, com busca no topo
+      await mobile.getByRole("link", { name: "Menu" }).click();
+      await expect(page).toHaveURL(/\/menu$/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tudo no Gravataí360");
+      await expect(page.getByRole("searchbox")).toBeVisible();
     } else {
       await expect(desktop).toBeVisible();
-      await desktop.getByRole("link", { name: "Transparência" }).click();
+      await desktop.getByRole("link", { name: "Dinheiro público" }).click();
       await expect(page).toHaveURL(/\/transparencia$/);
-      await expect(desktop.getByRole("link", { name: "Transparência" })).toHaveAttribute(
+      await expect(desktop.getByRole("link", { name: "Dinheiro público" })).toHaveAttribute(
         "aria-current",
         "page",
       );
@@ -125,6 +148,7 @@ test.describe("navegação", () => {
       "/licitacoes",
       "/obras",
       "/participacao",
+      "/menu",
       "/minha-voz",
       "/ideias/nova",
       "/meu-bairro",
@@ -217,6 +241,7 @@ test("páginas institucionais sem violações de acessibilidade", async ({ page 
     "/cadastrar",
     "/correcoes",
     "/vereadores",
+    "/menu",
   ]) {
     await page.goto(path);
     const results = await new AxeBuilder({ page })
