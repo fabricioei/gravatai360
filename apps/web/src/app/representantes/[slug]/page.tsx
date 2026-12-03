@@ -21,12 +21,14 @@ import {
   bioSourceLabel,
   projectTitle,
 } from "@/components/legislative";
+import { AttendanceSection } from "@/components/attendance";
 import { ElectionFacts } from "@/components/election";
 import { getViewer } from "@/lib/authz";
 import {
   getRepresentativeProfile,
   isFollowing,
   listAuthoredProjects,
+  listRepresentativeAttendance,
   listRepresentativeVotes,
 } from "@/lib/legislative";
 
@@ -67,10 +69,11 @@ export default async function RepresentativePage({
   const active = rep.terms.find((t) => t.isActive) ?? rep.terms[0];
   const choice = sp.voto && sp.voto in VOTE_CHOICE ? sp.voto : undefined;
   const page = Math.max(1, Math.min(500, Number(sp.pagina) || 1));
-  const [viewer, votes, authored] = await Promise.all([
+  const [viewer, votes, authored, attendance] = await Promise.all([
     getViewer(),
     listRepresentativeVotes(rep.id, { choice, topic: sp.assunto?.slice(0, 60), page }),
     listAuthoredProjects(rep.id),
+    listRepresentativeAttendance(rep.id),
   ]);
   const following = await isFollowing(viewer?.user.id, "REPRESENTATIVE", rep.id);
   const path = `/representantes/${rep.slug}`;
@@ -139,7 +142,10 @@ export default async function RepresentativePage({
           </dl>
           {stats.sessions > 0 && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Presença calculada sobre {stats.sessions} sessões com lista de presença importada.
+              Presença calculada sobre {stats.sessions} sessões com lista de presença importada.{" "}
+              <a href="#comparecimento" className="text-accent-strong underline underline-offset-2">
+                Ver sessão por sessão
+              </a>
             </p>
           )}
         </section>
@@ -235,6 +241,8 @@ export default async function RepresentativePage({
             )}
           </section>
         )}
+
+        <AttendanceSection summary={attendance.summary} rows={attendance.rows} />
 
         <section aria-labelledby="votos-title" id="votos" className="scroll-mt-20 space-y-4">
           <h2 id="votos-title" className="section-title">

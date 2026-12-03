@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@g360/ui";
+import { AttendanceTable } from "@/components/attendance";
 import { ElectionVotesLine } from "@/components/election";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
 import { MandateContracting } from "@/components/procurement";
-import { listActiveByOffice } from "@/lib/legislative";
+import { getAttendanceSummaries, listActiveByOffice } from "@/lib/legislative";
 import { contractingSince } from "@/lib/procurement";
 
 export const metadata: Metadata = {
@@ -38,6 +39,9 @@ export default async function CouncilorsPage({
   const contracting = legislatureStart
     ? await contractingSince("camara", legislatureStart).catch(() => null)
     : null;
+  const attendance = await getAttendanceSummaries(all.map((r) => r.id)).catch(
+    () => new Map<string, never>(),
+  );
   const hasVotes = all.some((r) => r.election?.votes != null);
   const byVotes = hasVotes && ordem === "votos";
   if (byVotes) {
@@ -136,6 +140,14 @@ export default async function CouncilorsPage({
             {list.length === 0 && (
               <p className="text-muted-foreground">Nenhum vereador encontrado com esses filtros.</p>
             )}
+            <AttendanceTable
+              people={all.map((r) => ({
+                id: r.id,
+                slug: r.slug,
+                ballotName: r.ballotName,
+                summary: attendance.get(r.id),
+              }))}
+            />
             <div className="pt-4">
               <MandateContracting data={contracting} />
             </div>

@@ -150,6 +150,21 @@ const parsed = parseLegislativeImport({
         { representative: "vereador-teste-beta", present: true },
       ],
     },
+    {
+      externalId: "e2e-s-2",
+      kind: "Ordinária",
+      number: "2",
+      date: "2026-03-17",
+      sourceUrl: `${SRC}/sessao-2`,
+      attendance: [
+        {
+          representative: "vereadora-teste-alfa",
+          present: false,
+          justification: "Ausência justificada",
+        },
+        { representative: "vereador-teste-beta", present: false },
+      ],
+    },
   ],
   votes: [
     {
