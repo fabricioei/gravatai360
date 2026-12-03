@@ -79,7 +79,9 @@ test("OpenBot envia, verificador barra número inventado, pessoa publica e retir
   // Revisor muda o valor: o verificador barra.
   await item.getByLabel(/^Resumo/).fill(note.resumo.replace("15.000,00", "51.000,00"));
   await item.getByRole("button", { name: /^Publicar/ }).click();
-  await expect(page.getByRole("alert")).toContainText("51000");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Corrija antes de publicar" }),
+  ).toContainText("51000");
 
   await page
     .getByRole("button", { name: /^Publicar/ })
