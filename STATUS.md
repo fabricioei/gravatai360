@@ -131,6 +131,10 @@
   coleta real é no VPS (docs/VALIDACAO-VPS-FASE3.md).
 - Contratos do LicitaCon: coletor `tcers.licitacon.contratos` com as colunas reais conferidas no VPS
   (contrato, contratado e aditivos), sem duplicar o PNCP. A página do contrato mostra os aditivos.
+- **Preços acima da referência** (03/12/2026): itens das licitações (`item.csv` do LicitaCon) e novo coletor
+  `tcers.licitacon.precos` (mediana do mesmo item em outros órgãos do RS, consolidado do TCE-RS). Alerta
+  vermelho em `/licitacoes`, lista em `/licitacoes/precos` com metodologia, compras usadas na comparação em cada
+  licitação e revisão humana em `/admin/licitacoes`. Falta rodar no VPS (docs/VALIDACAO-VPS-FASE3.md).
 
 ## Fase 6 — parte final (03/12/2026)
 

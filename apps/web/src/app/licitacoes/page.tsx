@@ -10,7 +10,8 @@ import {
   Pager,
   SinceNote,
 } from "@/components/procurement";
-import { listProcurements, parseDay } from "@/lib/procurement";
+import { PriceAlertBanner } from "@/components/price-alerts";
+import { countPriceAlerts, listProcurements, parseDay } from "@/lib/procurement";
 
 export const metadata: Metadata = {
   title: "Licitações",
@@ -40,7 +41,10 @@ export default async function ProcurementsPage({
   const page = Math.max(1, Math.min(1000, Number(sp.pagina) || 1));
   const agency = sp.orgao === "prefeitura" || sp.orgao === "camara" ? sp.orgao : undefined;
   const since = parseDay(sp.desde);
-  const data = await listProcurements({ q, modality, year, agency, since, page }).catch(() => null);
+  const [data, priceAlerts] = await Promise.all([
+    listProcurements({ q, modality, year, agency, since, page }).catch(() => null),
+    countPriceAlerts().catch(() => 0),
+  ]);
   const hasFilters = Boolean(q || modality || year || agency || since);
   const link = (p: number, keepSince = true) => {
     const u = new URLSearchParams();
@@ -63,6 +67,7 @@ export default async function ProcurementsPage({
         description="Compras e contratações da Prefeitura e de outros órgãos sediados em Gravataí, como publicadas no PNCP e no LicitaCon (TCE-RS): o que foi comprado, por qual modalidade, valores estimado e homologado e o link para o processo."
       />
       <div className="container-page space-y-6 py-8">
+        <PriceAlertBanner count={priceAlerts} />
         {!data || (data.total === 0 && !hasFilters) ? (
           <AwaitingCollection what="licitações" source="PNCP e LicitaCon (TCE-RS)" />
         ) : (

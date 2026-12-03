@@ -298,3 +298,37 @@ test("comparar cidades: por habitante, ordenação e traço quando falta relató
   await expect(page.getByText("coluna “DOTAÇÃO ATUALIZADA (a)” do RREO")).toBeVisible();
   await expect(page.getByRole("link", { name: /RGF Anexo 02/ })).toHaveCount(2);
 });
+
+test("preços acima da referência: alerta vermelho, base de comparação e metodologia", async ({
+  page,
+}) => {
+  await page.goto("/licitacoes");
+  const banner = page.getByRole("region", { name: /1 item acima da referência de preço/ });
+  await expect(banner).toBeVisible();
+  await banner.getByRole("link", { name: /Ver os itens/ }).click();
+  await expect(page).toHaveURL(/\/licitacoes\/precos$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Preços acima da referência" }),
+  ).toBeVisible();
+  await expect(page.getByText("Tinta acrílica fosca branca 18 litros (teste)")).toBeVisible();
+  await expect(page.getByText("+40% acima da referência")).toBeVisible();
+  await expect(page.getByText("5 compras de 5 órgãos")).toBeVisible();
+  // Item dentro da referência não aparece na lista.
+  await expect(page.getByText(/Massa corrida/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Como a referência é calculada" })).toBeVisible();
+  await expect(page.getByText(/Não é prova nem indício de irregularidade/)).toBeVisible();
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+
+  await page.getByRole("link", { name: /processo E2E-900/ }).click();
+  const items = page.getByRole("region", { name: "Itens e preços" });
+  await expect(items.getByText("1 item acima da referência de preço")).toBeVisible();
+  await items.getByText("Ver as 5 compras usadas na comparação").click();
+  await expect(items.getByRole("link", { name: "PCE E2E1/2026" })).toHaveAttribute(
+    "href",
+    "https://example.org/e2e/licitacon-cidadao/E2E1",
+  );
+  await expect(items.getByText("+3,3%")).toBeVisible();
+  const axeItems = await new AxeBuilder({ page }).analyze();
+  expect(axeItems.violations).toEqual([]);
+});

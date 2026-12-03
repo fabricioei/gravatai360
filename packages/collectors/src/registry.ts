@@ -7,6 +7,7 @@ import {
   siconfiRreoCollector,
 } from "./siconfi";
 import { licitaconContratosCollector, licitaconLicitacoesCollector } from "./licitacon";
+import { licitaconPrecosCollector } from "./licitacon-precos";
 
 /**
  * Registro de coletores. Só entram fontes com endpoints confirmados em documentação oficial
@@ -22,6 +23,7 @@ export const COLLECTORS: Collector[] = [
   siconfiDcaCollector as Collector,
   licitaconLicitacoesCollector as Collector,
   licitaconContratosCollector as Collector,
+  licitaconPrecosCollector as Collector,
 ];
 
 export function getCollector(key: string): Collector | undefined {

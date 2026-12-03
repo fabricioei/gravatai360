@@ -13,7 +13,8 @@ import { PageHeader } from "@/components/page-header";
 import { PlainSummary } from "@/components/plain-summary";
 import { SourceLink } from "@/components/legislative";
 import { AttentionFlags, Field, OfficialDataNote } from "@/components/procurement";
-import { formatDocument, getProcurement } from "@/lib/procurement";
+import { ProcurementItems } from "@/components/procurement-items";
+import { formatDocument, getProcurement, getProcurementItems } from "@/lib/procurement";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const p = await getProcurement(id);
   if (!p) notFound();
+  const items = await getProcurementItems(p.id).catch(() => []);
   const raw = (p.rawData ?? {}) as Record<string, unknown>;
   const legal = raw.amparoLegal as { nome?: string } | undefined;
   const flags = procurementFlags(p);
@@ -56,8 +58,8 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
         title={MODALITY_LABEL[p.modality] ?? "Contratação"}
         description={p.object}
       />
-      <div className="container-page grid gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="space-y-6">
+      <div className="container-page grid grid-cols-1 gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6">
           <PlainSummary kind="procurement" id={p.id} />
           <dl className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2">
             <Field label="Valor estimado">
@@ -86,6 +88,7 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
             {raw.srp === true && <Field label="Registro de preços">Sim</Field>}
           </dl>
           <AttentionFlags flags={flags} detailed />
+          <ProcurementItems items={items} />
           <section aria-labelledby="contratos" className="space-y-3">
             <h2 id="contratos" className="section-title">
               Contratos desta licitação

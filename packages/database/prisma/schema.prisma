@@ -1108,18 +1108,66 @@ model Procurement {
 model ProcurementItem {
   id            String   @id @default(cuid())
   procurementId String
+  /// Lote no LicitaCon (NR_LOTE); 0 quando a fonte não divide em lotes.
+  lot           Int      @default(0)
   number        Int
   description   String
   quantity      Decimal? @db.Decimal(18, 4)
   unit          String?
   estimatedUnit Decimal? @db.Decimal(18, 4)
   awardedUnit   Decimal? @db.Decimal(18, 4)
+  /// Resultado do item na fonte (LicitaCon TP_RESULTADO_ITEM: A, D, F, N, R).
+  result        String?
+  /// Ano da licitação (base da comparação de preço).
+  year          Int?
+  /// Chave do item equivalente (descrição e unidade normalizadas); null = não comparável.
+  priceKey      String?
+  // Comparação com a referência de preço (ver @g360/shared price-reference). Recalculada a cada coleta.
+  priceStatus      String? // ABOVE | WITHIN | INSUFFICIENT | NOT_COMPARABLE
+  pricePct         Decimal? @db.Decimal(10, 1)
+  priceReferenceId String?
+  /// Revisão humana: DISMISSED oculta o alerta (comparação indevida), com nota pública.
+  priceReview      String?
+  priceReviewNote  String?
+  priceReviewedAt  DateTime? @db.Timestamptz(6)
   winnerId      String?
   procurement   Procurement @relation(fields: [procurementId], references: [id], onDelete: Cascade)
   winner        Supplier?   @relation(fields: [winnerId], references: [id])
+  priceReference PriceReference? @relation(fields: [priceReferenceId], references: [id], onDelete: SetNull)
 
-  @@unique([procurementId, number])
+  @@unique([procurementId, lot, number])
+  @@index([priceKey, year])
+  @@index([priceStatus])
   @@map("procurement_items")
+}
+
+/// Referência de preço de um item: compras do mesmo item (descrição e unidade normalizadas) por outros
+/// órgãos do RS no LicitaCon (TCE-RS), no ano de referência e no anterior. As amostras ficam guardadas
+/// para que qualquer pessoa confira cada compra usada no cálculo.
+model PriceReference {
+  id          String   @id @default(cuid())
+  priceKey    String
+  year        Int
+  description String
+  unit        String
+  sampleCount Int
+  agencyCount Int
+  median      Decimal  @db.Decimal(18, 4)
+  q1          Decimal  @db.Decimal(18, 4)
+  q3          Decimal  @db.Decimal(18, 4)
+  min         Decimal  @db.Decimal(18, 4)
+  max         Decimal  @db.Decimal(18, 4)
+  /// Amostras: órgão, ano, licitação, preço unitário, quantidade, link do LicitaCon Cidadão.
+  samples     Json
+  /// Anos dos arquivos consolidados usados (ex.: [2024, 2025]).
+  sourceYears Int[]
+  sourceUrl   String
+  method      String
+  computedAt  DateTime @default(now()) @db.Timestamptz(6)
+  items       ProcurementItem[]
+
+  @@unique([priceKey, year])
+  @@map("price_references")
 }
 
 model Contract {

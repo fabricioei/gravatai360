@@ -9,6 +9,7 @@ import {
   projectLicitaconContrato,
   projectLicitaconDocument,
 } from "@g360/database/licitacon-projection";
+import { projectPriceReference } from "@g360/database/price-projection";
 import { createPoliteFetch, getCollector, type CollectedRecord } from "@g360/collectors";
 import { logger } from "../logger";
 import { upsertSourceDocument } from "../persist";
@@ -33,6 +34,8 @@ const PROJECTORS: Record<string, Projector> = {
     projectLicitaconDocument(prisma, { municipalityId, sourceId, ...record }),
   "tcers.licitacon.contratos": ({ municipalityId, sourceId, record }) =>
     projectLicitaconContrato(prisma, { municipalityId, sourceId, ...record }),
+  "tcers.licitacon.precos": ({ municipalityId, sourceId, record }) =>
+    projectPriceReference(prisma, { municipalityId, sourceId, ...record }),
 };
 
 export interface CollectionSummary {

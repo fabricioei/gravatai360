@@ -120,6 +120,15 @@ const JOBS = [
     config: { collector: "tcers.licitacon.contratos", ibgeCode: "4309209", cidade: "Gravataí" },
   },
   {
+    source: "tce-rs",
+    name: "tcers.licitacon.precos",
+    agent: "licitacoes",
+    // Lê ~460 MB dos consolidados estaduais (só item.csv e licitacao.csv): uma vez por semana basta.
+    // Rodar depois de tcers.licitacon.licitacoes (os itens de Gravataí precisam estar gravados).
+    intervalSeconds: 7 * 24 * 3600,
+    config: { collector: "tcers.licitacon.precos", ibgeCode: "4309209", cidade: "Gravataí" },
+  },
+  {
     source: "siconfi",
     name: "siconfi.rreo",
     agent: "financeiro",
