@@ -78,7 +78,7 @@ export function PriceSamples({ samples, total }: { samples: PriceSampleView[]; t
   const sorted = [...samples].sort((a, b) => a.unitPrice - b.unitPrice);
   return (
     <div
-      className="data-frame"
+      className="data-plain"
       role="region"
       aria-label="Compras usadas na comparação (role para o lado)"
       tabIndex={0}

@@ -94,7 +94,7 @@ export default async function RreoPage({
               </p>
             </div>
             <div
-              className="max-h-[70vh] overflow-auto rounded-xl border border-border"
+              className="max-h-[70vh] overflow-auto border-y border-border"
               role="region"
               aria-label={`Tabela do ${doc.anexo} com rolagem`}
               tabIndex={0}

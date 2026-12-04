@@ -117,12 +117,12 @@ export default async function CouncilorsPage({
             </p>
             <ul
               aria-label="Vereadores em exercício"
-              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3"
             >
               {list.map((r) => (
-                <li key={r.id}>
+                <li key={r.id} className="border-b border-border">
                   <Link href={`/representantes/${r.slug}`} className="group block h-full">
-                    <Card className="flex h-full items-center gap-4 p-4 transition-colors group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                    <Card className="flex h-full items-center gap-4 rounded-none border-0 bg-transparent py-4 transition-colors group-hover:text-accent-strong group-focus-visible:ring-2 group-focus-visible:ring-ring">
                       <RepresentativeAvatar name={r.ballotName} photoUrl={r.photoUrl} />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{r.ballotName}</span>

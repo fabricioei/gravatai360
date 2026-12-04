@@ -106,7 +106,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
               {data.total.toLocaleString("pt-BR")} {data.total === 1 ? "contrato" : "contratos"}
               {data.totalValue ? ` · ${formatBRL(data.totalValue)} no total` : ""}
             </p>
-            <ul className="record-list">
+            <ul className="record-plain">
               {data.rows.map((c) => (
                 <li key={c.id}>
                   <Card className="space-y-2 p-4">

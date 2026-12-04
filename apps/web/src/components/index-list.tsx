@@ -10,15 +10,17 @@ export interface IndexItem {
   badge?: ReactNode;
 }
 
-/** Índice numerado em cartões: o padrão do portal para listas de seções. */
+/** Índice numerado com fios finos (sem cartões): o padrão do portal para listas de seções. */
 export function IndexList({ items, className = "" }: { items: IndexItem[]; className?: string }) {
   return (
-    <ul className={`grid gap-3 sm:grid-cols-2 ${className}`}>
+    <ul
+      className={`grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-16 ${className}`}
+    >
       {items.map((s, i) => (
-        <li key={s.href}>
+        <li key={s.href} className="border-b border-border">
           <Link
             href={s.href}
-            className="group flex h-full min-h-16 items-baseline gap-4 rounded-3xl border border-border bg-surface p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
+            className="group flex h-full min-h-16 items-baseline gap-4 py-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="label-mono w-6 shrink-0 text-muted-foreground" aria-hidden="true">
               {String(i + 1).padStart(2, "0")}

@@ -46,7 +46,7 @@ export default async function NotificationsPage() {
             etapa.
           </p>
         )}
-        <ul className="row-list">
+        <ul className="row-plain">
           {rows.map((n) => (
             <li key={n.id} className="space-y-1 p-4">
               <p className="flex items-center gap-2 font-medium">

@@ -49,7 +49,7 @@ export default async function ReceitasPage({
                 <h2 id="resumo" className="section-title">
                   Até o {doc.periodo}º bimestre de {doc.exercicio}
                 </h2>
-                <dl className="stat-row">
+                <dl className="fact-row">
                   <div>
                     <dt className="text-sm text-muted-foreground">
                       Previsto para o ano (atualizado)
@@ -95,7 +95,7 @@ export default async function ReceitasPage({
                 Por categoria
               </h2>
               <div
-                className="data-frame"
+                className="data-plain"
                 role="region"
                 aria-label="Tabela de receitas por categoria com rolagem"
                 tabIndex={0}

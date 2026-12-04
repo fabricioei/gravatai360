@@ -19,11 +19,11 @@ export default async function SourcesPage() {
         description="Fontes oficiais registradas, com a situação de cada integração. Fontes ainda não validadas não alimentam nenhuma página."
       />
       <div className="container-page py-8">
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-16">
           {sources.map((s) => (
-            <li key={s.id}>
-              <Card className="h-full">
-                <CardContent className="space-y-2 p-5">
+            <li key={s.id} className="border-b border-border">
+              <Card className="h-full rounded-none border-0 bg-transparent">
+                <CardContent className="space-y-2 px-0 py-6">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h2 className="font-semibold">{s.name}</h2>
                     <SourceHealthBadge health={s.health} />

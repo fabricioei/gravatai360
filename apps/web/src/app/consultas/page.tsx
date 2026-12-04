@@ -28,7 +28,7 @@ export default async function ConsultationsPage() {
         {rows.length === 0 && (
           <p className="text-muted-foreground">Nenhuma consulta criada até agora.</p>
         )}
-        <ul className="record-list">
+        <ul className="record-plain">
           {rows.map((c) => {
             const st = consultationState(c, now);
             return (

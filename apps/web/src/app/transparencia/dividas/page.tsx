@@ -57,7 +57,7 @@ export default async function DividasPage({
               <h2 id="resumo" className="section-title">
                 {s.columns[s.latest]} de {doc.exercicio}
               </h2>
-              <dl className="stat-row">
+              <dl className="fact-row">
                 <div>
                   <dt className="text-sm text-muted-foreground">Dívida consolidada líquida</dt>
                   <dd className="stat-value">{formatMoney(dcl)}</dd>
@@ -97,7 +97,7 @@ export default async function DividasPage({
                 Composição
               </h2>
               <div
-                className="data-frame"
+                className="data-plain"
                 role="region"
                 aria-label="Composição da dívida com rolagem"
                 tabIndex={0}
@@ -157,7 +157,7 @@ export default async function DividasPage({
                 <h2 id="evolucao" className="section-title">
                   Evolução por ano
                 </h2>
-                <ul className="row-list">
+                <ul className="row-plain">
                   {history.map(({ d, s: h }) => (
                     <li
                       key={d.exercicio}

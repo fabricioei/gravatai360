@@ -43,11 +43,11 @@ export default async function MayorPage() {
             source="Prefeitura e Diário Oficial de Gravataí"
           />
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-16">
             {ordered.map((r) => (
-              <li key={r.id}>
-                <Card className="h-full">
-                  <CardContent className="flex h-full flex-col gap-4 p-6 sm:flex-row sm:items-center">
+              <li key={r.id} className="border-b border-border">
+                <Card className="h-full rounded-none border-0 bg-transparent">
+                  <CardContent className="flex h-full flex-col gap-4 px-0 py-8 sm:flex-row sm:items-center">
                     <RepresentativeAvatar name={r.ballotName} photoUrl={r.photoUrl} size="lg" />
                     <div className="min-w-0 flex-1 space-y-1">
                       <Badge tone="accent">{OFFICE_LABEL[r.term.office]}</Badge>

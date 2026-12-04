@@ -109,7 +109,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {data.total.toLocaleString("pt-BR")} {data.total === 1 ? "projeto" : "projetos"}
             </p>
-            <ul className="record-list">
+            <ul className="record-plain">
               {data.rows.map((p) => (
                 <li key={p.id}>
                   <Link href={`/projetos-de-lei/${p.id}`} className="group block">
