@@ -141,5 +141,10 @@ atualizados (polígono e fonte) e o aviso de "não oficial" some.
   Prefeitura e encaminha pelo canal oficial (nada é inventado).
 - O envio ao órgão continua sendo feito pela equipe (situação "Encaminhada", com o órgão já preenchido).
   Envio automático por e-mail ou WhatsApp a órgãos e vereadores só depois de autorização.
+- A migração `20261204160000_public_agencies_seed` já cadastra 5 órgãos copiados da página oficial
+  "Telefones úteis" (gravatai.atende.net/cidadao/pagina/telefones-uteis, conferida em 04/12/2026):
+  SEINFRA (buracos, iluminação, alagamentos, lixo, praças), SEMURB (transporte público e sinalização),
+  SEMA (meio ambiente), SMS (saúde) e Ouvidoria Geral (outros). Pavimentação, esgoto, calçadas e obras
+  abandonadas ficam sem órgão até a equipe confirmar. A migração não altera categorias já ligadas.
 - Vereadores não têm bairro oficial (são eleitos pela cidade toda); por isso a ocorrência fica pública
   para todos acompanharem, sem atribuir um vereador ao bairro.

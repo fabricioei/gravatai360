@@ -53,14 +53,24 @@ test("registro em 3 etapas é acessível, mostra para onde vai e aponta o que fa
   await expect(page.getByRole("radio")).toHaveCount(14);
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("Escolha o tipo de problema.")).toBeVisible();
-  await page.getByText("Iluminação pública", { exact: true }).click();
   // Sem órgão cadastrado com fonte oficial, o site não inventa: a equipe identifica o setor.
+  await page.getByText("Pavimentação", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "Para onde vai" })).toBeVisible();
   await expect(
     page.getByText("Identifica o setor responsável da Prefeitura e encaminha pelo canal oficial", {
       exact: false,
     }),
   ).toBeVisible();
+  // Iluminação: órgão da página oficial "Telefones úteis" da Prefeitura, com canal e fonte.
+  await page.getByText("Iluminação pública", { exact: true }).click();
+  await expect(
+    page.getByText("Quem resolve: Secretaria Municipal de Infraestrutura (SEINFRA)"),
+  ).toBeVisible();
+  await expect(page.getByText("Troca de lâmpadas: 51 3600-7516", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "fonte oficial" })).toHaveAttribute(
+    "href",
+    "https://gravatai.atende.net/cidadao/pagina/telefones-uteis",
+  );
   await a11yAndOverflow(page);
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { name: "Onde fica?" })).toBeFocused();
