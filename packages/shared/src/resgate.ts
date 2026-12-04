@@ -38,6 +38,22 @@ export const RESCUE_GROUPS = [
 ] as const;
 export type RescueGroup = (typeof RESCUE_GROUPS)[number]["value"];
 
+/** Instituições de resgate voluntário citadas pela campanha, com o logo usado na página e nas molduras. */
+export const RESCUE_INSTITUTIONS = [
+  {
+    value: "anjos-do-asfalto",
+    name: "Anjos do Asfalto",
+    full: "Anjos do Asfalto",
+    logo: "/resgate/grupos/anjos-do-asfalto.webp",
+  },
+  {
+    value: "cvsr-rs",
+    name: "CVSR-RS",
+    full: "Corpo Voluntário de Socorro e Resgate",
+    logo: "/resgate/grupos/cvsr-rs.webp",
+  },
+] as const;
+
 export const RESCUE_STEP_STATUS_LABEL = {
   DONE: "Concluído",
   IN_PROGRESS: "Em andamento",

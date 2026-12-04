@@ -217,6 +217,7 @@ export function renderFrame(
   format: RescueFormat,
   frame: FrameSpec,
   photo: PhotoState | null,
+  logos: CanvasImageSource[] = [],
 ) {
   const W = 1080;
   const H = format === "stories" ? 1920 : 1080;
@@ -259,6 +260,9 @@ export function renderFrame(
     ctx.lineWidth = 12;
     ctx.strokeStyle = frame.theme === "white" ? RESCUE_COLORS.red : ringColor;
     ctx.stroke();
+    // Logos dos grupos nas laterais do círculo, como na moldura circular da GPSRS.
+    if (logos[0]) logoDisc(ctx, logos[0], cx - R + ring / 2 + 46, cy + 40, 70);
+    if (logos[1]) logoDisc(ctx, logos[1], cx + R - ring / 2 - 46, cy + 40, 70);
     return;
   }
 
@@ -268,6 +272,7 @@ export function renderFrame(
     drawBand(ctx, frame, { x: 0, y: photoH, width: W, height: H - photoH }, 1.25);
     // Selo superior.
     tag(ctx, "#GravataíPelaVida", 64, 120, 34, c);
+    logoPill(ctx, logos, W - 56, photoH - 40, 150);
     return;
   }
 
@@ -275,6 +280,61 @@ export function renderFrame(
   drawPhoto(ctx, photo, { x: 0, y: 0, width: W, height: H - bandH }, frame.theme);
   drawBand(ctx, frame, { x: 0, y: H - bandH, width: W, height: bandH }, 1);
   tag(ctx, "#GravataíPelaVida", 48, 56, 28, c);
+  logoPill(ctx, logos, W - 40, H - bandH - 28, 124);
+}
+
+/** Desenha o logo inteiro (sem cortar) dentro de uma caixa, centralizado. */
+function drawContained(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const iw = (img as HTMLImageElement).naturalWidth || (img as ImageBitmap).width || w;
+  const ih = (img as HTMLImageElement).naturalHeight || (img as ImageBitmap).height || h;
+  const k = Math.min(w / iw, h / ih);
+  const dw = iw * k;
+  const dh = ih * k;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+/** Logos dos grupos sem fundo, com sombra para destacar sobre a foto; ancorados pela direita e por baixo. */
+function logoPill(
+  ctx: CanvasRenderingContext2D,
+  logos: CanvasImageSource[],
+  right: number,
+  bottom: number,
+  size: number,
+) {
+  if (!logos.length) return;
+  const gap = size * 0.22;
+  const w = logos.length * size + (logos.length - 1) * gap;
+  const x = right - w;
+  const y = bottom - size;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 3;
+  logos.forEach((img, i) => drawContained(ctx, img, x + i * (size + gap), y, size, size));
+  ctx.restore();
+}
+
+/** Logo sem fundo, centrado no ponto (moldura de perfil). */
+function logoDisc(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  cx: number,
+  cy: number,
+  r: number,
+) {
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 3;
+  drawContained(ctx, img, cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
 }
 
 function tag(
