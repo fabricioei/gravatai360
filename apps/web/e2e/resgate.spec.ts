@@ -399,3 +399,40 @@ test("etapa 3: apoio por bairro, relatório em PDF e novidades revisadas", async
   }
   await sql(`DELETE FROM rescue_updates WHERE title LIKE 'Câmara recebe ofício sobre o resgate %'`);
 });
+
+test("chave da campanha: fora do ar some para o público e a equipe ainda vê", async ({
+  page,
+  context,
+  browser,
+}, info) => {
+  const anonPage = async () =>
+    (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
+  test.skip(info.project.name !== "desktop", "fluxo completo só no computador");
+  const restore = () =>
+    sql(`UPDATE rescue_settings SET value = value - 'published' WHERE key = 'campaign'`);
+  await signUpAdminWithMfa(page, context);
+  await page.goto("/admin/resgate/configuracoes");
+  await page.getByLabel(/Campanha visível no site/).uncheck();
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    page
+      .getByRole("button", { name: /Salvar/ })
+      .first()
+      .click(),
+  ]);
+  try {
+    await page.goto("/resgate-voluntario");
+    await expect(page.getByText("Campanha fora do ar: só a equipe vê esta página.")).toBeVisible();
+    const anon = await anonPage();
+    const res = await anon.goto("/resgate-voluntario");
+    expect(res?.status()).toBe(404);
+    const sitemap = await (await anon.request.get("/sitemap.xml")).text();
+    expect(sitemap).not.toContain("/resgate-voluntario");
+    await anon.close();
+  } finally {
+    await restore();
+  }
+  const anon = await anonPage();
+  expect((await anon.goto("/resgate-voluntario"))?.status()).toBe(200);
+  await anon.close();
+});

@@ -14,6 +14,21 @@ export default async function Settings() {
     <div className="space-y-8">
       <RescueAdminHeader current="/admin/resgate/configuracoes" />
       <form action={saveCampaignSettings} className="grid max-w-3xl gap-5">
+        <label className="flex items-start gap-3 text-sm font-medium">
+          <input
+            type="checkbox"
+            name="published"
+            defaultChecked={c.published}
+            className="mt-0.5 size-5"
+          />
+          <span>
+            Campanha visível no site
+            <span className="block font-normal text-muted-foreground">
+              Desligada, as páginas da campanha somem para o público (a equipe continua vendo) e
+              nada novo é recebido. Links de confirmação e de revogação continuam funcionando.
+            </span>
+          </span>
+        </label>
         <label className="flex items-center gap-3 text-sm font-medium">
           <input
             type="checkbox"

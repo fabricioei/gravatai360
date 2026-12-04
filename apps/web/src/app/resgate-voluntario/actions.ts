@@ -20,6 +20,7 @@ import {
   DEFAULT_CAMPAIGN,
   deviceHash,
   emailHash,
+  campaignPublished,
   getSetting,
   hashToken,
   newToken,
@@ -77,6 +78,8 @@ function confirmationMail(to: string, name: string, confirm: string, revoke: str
 
 /** Abaixo-assinado: cria a assinatura pendente e envia o link de confirmação. */
 export async function signPetition(_prev: FormState, fd: FormData): Promise<FormState> {
+  if (!(await campaignPublished()))
+    return { ok: false, message: "A campanha está fora do ar no momento." };
   const campaign = await getSetting("campaign", DEFAULT_CAMPAIGN);
   if (!campaign.petitionOpen)
     return { ok: false, message: "O abaixo-assinado não está recebendo novas assinaturas." };
@@ -184,6 +187,8 @@ const PHOTO_MAX = 6 * 1024 * 1024;
 
 /** Recado no mural (moderado). A foto, com autorização específica, é regravada sem metadados. */
 export async function postMessage(_prev: FormState, fd: FormData): Promise<FormState> {
+  if (!(await campaignPublished()))
+    return { ok: false, message: "A campanha está fora do ar no momento." };
   const entries = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === "string"));
   const parsed = rescueMessageSchema.safeParse(entries);
   if (!parsed.success) return { ok: false, ...firstIssue(parsed.error) };
@@ -274,6 +279,7 @@ export async function countSupporter(input: {
   frame?: string;
   format?: string;
 }): Promise<{ ok: boolean }> {
+  if (!(await campaignPublished())) return { ok: false };
   const parsed = deviceSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   const ip = await clientIp();
@@ -292,6 +298,8 @@ export async function countSupporter(input: {
 
 /** Sugestão para "Como podemos resolver?" (moderada antes de aparecer). */
 export async function suggestSolution(_prev: FormState, fd: FormData): Promise<FormState> {
+  if (!(await campaignPublished()))
+    return { ok: false, message: "A campanha está fora do ar no momento." };
   const parsed = rescueSuggestionSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { ok: false, ...firstIssue(parsed.error) };
   const input = parsed.data;

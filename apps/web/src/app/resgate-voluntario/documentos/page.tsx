@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@g360/ui";
 import { RESCUE_DOC_CATEGORY_LABEL } from "@g360/shared";
 import { DocumentList } from "@/components/resgate/sections";
-import { listDocuments } from "@/lib/resgate";
+import { listDocuments, requireCampaignVisible } from "@/lib/resgate";
 
 export const metadata: Metadata = {
   title: "Documentos do resgate voluntário",
@@ -22,6 +22,7 @@ export default async function RescueDocuments({
 }: {
   searchParams: Promise<{ q?: string; categoria?: string; de?: string; ate?: string }>;
 }) {
+  await requireCampaignVisible();
   const sp = await searchParams;
   const category = sp.categoria && sp.categoria in RESCUE_DOC_CATEGORY_LABEL ? sp.categoria : "";
   const docs = await listDocuments({ q: sp.q, category, from: sp.de, to: sp.ate });

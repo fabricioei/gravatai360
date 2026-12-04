@@ -4,11 +4,14 @@ import { prisma, type Prisma } from "@g360/database";
 import {
   RESCUE,
   bandOf,
+  hasPermission,
   neighborhoodKey,
   normalizeEmailForDedupe,
   publicCount,
   supportBreaks,
 } from "@g360/shared";
+import { notFound } from "next/navigation";
+import { getViewer } from "./authz";
 import { listActiveByOffice } from "./legislative";
 import { SITE } from "./site";
 
@@ -65,6 +68,8 @@ export const DEFAULT_PROPOSAL: ProposalSettings = {
 };
 
 export interface CampaignSettings {
+  /** Campanha visível ao público. Desligada, as páginas somem para visitantes (a equipe ainda vê). */
+  published: boolean;
   /** Link para a campanha original da GPSRS (sem migrar dados de lá). */
   partnerUrl: string | null;
   partnerLabel: string | null;
@@ -76,6 +81,7 @@ export interface CampaignSettings {
   heroImageCredit: string | null;
 }
 export const DEFAULT_CAMPAIGN: CampaignSettings = {
+  published: true,
   partnerUrl: "https://www.gpsrs.com.br/eu-apoio",
   partnerLabel: "Campanha Eu Apoio (GPSRS)",
   petitionOpen: true,
@@ -389,4 +395,21 @@ export async function listPublishedUpdates(take = 5) {
     orderBy: { detectedAt: "desc" },
     take,
   });
+}
+
+/** A campanha está no ar para o público? (sem banco, segue o padrão: no ar). */
+export async function campaignPublished() {
+  const c = await getSetting("campaign", DEFAULT_CAMPAIGN).catch(() => DEFAULT_CAMPAIGN);
+  return c.published !== false;
+}
+
+/**
+ * Páginas públicas da campanha: com a campanha fora do ar, visitantes recebem 404 e a equipe
+ * (quem modera) continua vendo, com um aviso. Confirmar, revogar e remover nunca são bloqueados.
+ */
+export async function requireCampaignVisible(): Promise<{ preview: boolean }> {
+  if (await campaignPublished()) return { preview: false };
+  const viewer = await getViewer().catch(() => null);
+  if (viewer && hasPermission(viewer.roles, "moderation.review")) return { preview: true };
+  notFound();
 }

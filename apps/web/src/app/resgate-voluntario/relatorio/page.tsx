@@ -21,6 +21,7 @@ import {
   rescueCouncilors,
   rescueUrl,
   signaturesByNeighborhood,
+  requireCampaignVisible,
 } from "@/lib/resgate";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ const nf = new Intl.NumberFormat("pt-BR");
  * conteúdo já publicado com fonte; nenhum nome, e-mail ou endereço de quem assinou.
  */
 export default async function CampaignReport() {
+  await requireCampaignVisible();
   const proposal = await getSetting("proposal", DEFAULT_PROPOSAL);
   const [stats, hoods, steps, councilors, commitments, indicators, suggestions] = await Promise.all(
     [
