@@ -3,7 +3,7 @@ import { CITY_PHOTOS, photoSrc, photoSrcSet, type CityPhoto } from "@/lib/city-p
 /** Crédito curto da foto: autor, licença e link para o original. */
 export function PhotoCredit({ photo, className = "" }: { photo: CityPhoto; className?: string }) {
   return (
-    <span className={`text-xs text-muted-foreground ${className}`}>
+    <span className={`text-xs ${className || "text-muted-foreground"}`}>
       Foto:{" "}
       <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
         {photo.author}
@@ -18,6 +18,60 @@ export function PhotoCredit({ photo, className = "" }: { photo: CityPhoto; class
         {photo.license}
       </a>
     </span>
+  );
+}
+
+/** A foto em AVIF (menor) com WebP de reserva, em várias larguras. */
+export function CityPicture({
+  photo,
+  sizes,
+  portraitSizes = "100vw",
+  priority = false,
+  className = "",
+  alt,
+}: {
+  photo: CityPhoto;
+  sizes: string;
+  /** Tamanho na tela estreita, para o recorte em retrato (quando a foto tem um). */
+  portraitSizes?: string;
+  priority?: boolean;
+  className?: string;
+  /** Texto alternativo; "" quando a foto é decorativa (ex.: dentro de um link com título). */
+  alt?: string;
+}) {
+  const largest = photo.widths[photo.widths.length - 1]!;
+  return (
+    <picture>
+      {photo.portrait && (
+        <>
+          <source
+            media="(max-width: 39.99rem)"
+            type="image/avif"
+            srcSet={photoSrcSet(photo.portrait, "avif")}
+            sizes={portraitSizes}
+          />
+          <source
+            media="(max-width: 39.99rem)"
+            type="image/webp"
+            srcSet={photoSrcSet(photo.portrait)}
+            sizes={portraitSizes}
+          />
+        </>
+      )}
+      <source type="image/avif" srcSet={photoSrcSet(photo, "avif")} sizes={sizes} />
+      <img
+        src={photoSrc(photo, largest)}
+        srcSet={photoSrcSet(photo)}
+        sizes={sizes}
+        width={photo.width}
+        height={photo.height}
+        alt={alt ?? photo.alt}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding={priority ? "sync" : "async"}
+        className={className}
+      />
+    </picture>
   );
 }
 
@@ -43,17 +97,10 @@ export function CityPhotoFigure({
   const p: CityPhoto = CITY_PHOTOS[name];
   return (
     <figure className={className}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- arquivos já otimizados em /fotos */}
-      <img
-        src={photoSrc(p, p.widths[p.widths.length - 1]!)}
-        srcSet={photoSrcSet(p)}
+      <CityPicture
+        photo={p}
         sizes={sizes}
-        width={p.width}
-        height={p.height}
-        alt={p.alt}
-        loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "auto"}
-        decoding="async"
+        priority={priority}
         className={`w-full rounded-[1.25rem] bg-muted object-cover sm:rounded-[1.75rem] ${imgClassName}`}
       />
       {caption && (
