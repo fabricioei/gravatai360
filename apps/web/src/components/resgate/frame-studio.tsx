@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Camera, Download, ImagePlus, Lock, Minus, Plus, RotateCcw, Share2 } from "lucide-react";
 import { Button, cn } from "@g360/ui";
-import { RESCUE, RESCUE_FORMATS, type RescueFormat } from "@g360/shared";
+import { RESCUE, RESCUE_FORMATS, RESCUE_INSTITUTIONS, type RescueFormat } from "@g360/shared";
 import { countSupporter } from "@/app/resgate-voluntario/actions";
 import { renderFrame, type FrameSpec, type PhotoState } from "./frame-render";
 import { setMuralImage } from "./mural-image";
@@ -53,6 +53,21 @@ async function loadImage(file: File) {
   return img;
 }
 
+/** Carrega os logos das instituições (mesma origem, então o canvas continua exportável). */
+function loadLogos(): Promise<HTMLImageElement[]> {
+  return Promise.all(
+    RESCUE_INSTITUTIONS.map(
+      (g) =>
+        new Promise<HTMLImageElement | null>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = g.logo;
+        }),
+    ),
+  ).then((list) => list.filter((i): i is HTMLImageElement => i !== null));
+}
+
 function canvasBlob(canvas: HTMLCanvasElement, type = "image/png", quality?: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
@@ -70,6 +85,7 @@ export function FrameStudio({ frames, shareUrl }: { frames: StudioFrame[]; share
   const [photo, setPhoto] = useState<PhotoState | null>(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [logos, setLogos] = useState<HTMLImageElement[]>([]);
   const canShareFiles = useSyncExternalStore(noop, canShareFilesNow, () => false);
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const pinch = useRef<{ d: number; zoom: number } | null>(null);
@@ -78,8 +94,16 @@ export function FrameStudio({ frames, shareUrl }: { frames: StudioFrame[]; share
   const frame = frames.find((f) => f.slug === frameSlug) ?? frames[0];
 
   const draw = useCallback(() => {
-    if (canvasRef.current && frame) renderFrame(canvasRef.current, format, frame, photo);
-  }, [format, frame, photo]);
+    if (canvasRef.current && frame) renderFrame(canvasRef.current, format, frame, photo, logos);
+  }, [format, frame, photo, logos]);
+
+  useEffect(() => {
+    let alive = true;
+    void loadLogos().then((l) => alive && setLogos(l));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     draw();
@@ -94,9 +118,9 @@ export function FrameStudio({ frames, shareUrl }: { frames: StudioFrame[]; share
       return;
     }
     const c = document.createElement("canvas");
-    renderFrame(c, "quadrado", frame, photo);
+    renderFrame(c, "quadrado", frame, photo, logos);
     void canvasBlob(c, "image/jpeg", 0.9).then((b) => setMuralImage(b));
-  }, [photo, frame]);
+  }, [photo, frame, logos]);
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

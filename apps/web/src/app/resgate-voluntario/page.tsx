@@ -16,6 +16,7 @@ import { buttonVariants, cn } from "@g360/ui";
 import {
   RESCUE,
   RESCUE_GROUPS,
+  RESCUE_INSTITUTIONS,
   RESCUE_PILLARS,
   RESCUE_STEP_STATUS_LABEL,
   formatDate,
@@ -129,6 +130,8 @@ export default async function RescuePage() {
   const shareText = `${RESCUE.headline} ${RESCUE.subtitle}`;
   const wa = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`;
   const groupLabel = (v: string | null) => RESCUE_GROUPS.find((g) => g.value === v)?.label;
+  const groupLogos = (v: string | null) =>
+    v === "ambos" ? RESCUE_INSTITUTIONS : RESCUE_INSTITUTIONS.filter((g) => g.value === v);
 
   return (
     <div className="rv">
@@ -173,6 +176,31 @@ export default async function RescuePage() {
           <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/85 sm:mt-6 sm:text-xl">
             {RESCUE.subtitle}
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-8">
+            <span className="text-sm font-medium text-white/70">Gravataí360 apoia</span>
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {RESCUE_INSTITUTIONS.map((g) => (
+                <li key={g.value} className="flex items-center gap-3">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white p-1.5 sm:size-14">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
+                    <img
+                      src={g.logo}
+                      alt=""
+                      width={56}
+                      height={56}
+                      className="size-full object-contain"
+                    />
+                  </span>
+                  <span className="leading-tight">
+                    <span className="block font-semibold">{g.name}</span>
+                    {g.full !== g.name && (
+                      <span className="block text-xs text-white/70">{g.full}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="order-4 mt-8 flex flex-wrap gap-3 lg:order-3">
             <a
               href="#eu-apoio"
@@ -738,10 +766,29 @@ export default async function RescuePage() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        {m.kind !== "assinatura" && groupLogos(m.supportFor).length > 0 && (
+                          <span className="mt-3 flex -space-x-2" aria-hidden="true">
+                            {groupLogos(m.supportFor).map((g) => (
+                              <span
+                                key={g.value}
+                                className="grid size-8 place-items-center rounded-full bg-white p-0.5 ring-2 ring-surface"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
+                                <img
+                                  src={g.logo}
+                                  alt=""
+                                  width={32}
+                                  height={32}
+                                  className="size-full object-contain"
+                                />
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                        <p className="mt-2 text-xs text-muted-foreground">
                           {m.kind === "assinatura"
                             ? "Assinou o abaixo-assinado"
-                            : groupLabel(m.supportFor)}
+                            : `Apoio para ${m.supportFor === "ambos" ? "todos os grupos de resgate voluntário" : (groupLabel(m.supportFor) ?? "o resgate voluntário")}`}
                           {" · "}
                           {formatDate(m.createdAt, { dateStyle: "short" })}
                         </p>

@@ -3,7 +3,12 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { Button, Input, Label, cn } from "@g360/ui";
-import { RESCUE_AUTHOR_KINDS, RESCUE_GROUPS, RESCUE_PILLARS } from "@g360/shared";
+import {
+  RESCUE_AUTHOR_KINDS,
+  RESCUE_GROUPS,
+  RESCUE_INSTITUTIONS,
+  RESCUE_PILLARS,
+} from "@g360/shared";
 import {
   confirmSignature,
   postMessage,
@@ -268,16 +273,39 @@ export function MuralForm() {
         <legend className="text-sm font-medium">Para quem é o seu apoio?</legend>
         <div className="mt-2 grid gap-2">
           {RESCUE_GROUPS.map((g, i) => (
-            <label key={g.value} className="flex cursor-pointer items-center gap-3 text-sm">
+            <label
+              key={g.value}
+              className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-sm transition-colors has-[:checked]:border-[#c8102e] has-[:checked]:bg-[#c8102e]/5"
+            >
               <input
                 type="radio"
                 name="supportFor"
                 value={g.value}
                 required
                 defaultChecked={i === 2}
-                className="size-5 accent-[#c8102e]"
+                className="size-5 shrink-0 accent-[#c8102e]"
               />
-              {g.label}
+              <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+                {(g.value === "ambos"
+                  ? RESCUE_INSTITUTIONS
+                  : RESCUE_INSTITUTIONS.filter((x) => x.value === g.value)
+                ).map((x) => (
+                  <span
+                    key={x.value}
+                    className="grid size-9 place-items-center rounded-full bg-white p-0.5 ring-2 ring-background"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
+                    <img
+                      src={x.logo}
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="size-full object-contain"
+                    />
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0">{g.label}</span>
             </label>
           ))}
         </div>

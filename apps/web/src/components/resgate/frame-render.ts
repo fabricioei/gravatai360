@@ -217,6 +217,7 @@ export function renderFrame(
   format: RescueFormat,
   frame: FrameSpec,
   photo: PhotoState | null,
+  logos: CanvasImageSource[] = [],
 ) {
   const W = 1080;
   const H = format === "stories" ? 1920 : 1080;
@@ -259,6 +260,9 @@ export function renderFrame(
     ctx.lineWidth = 12;
     ctx.strokeStyle = frame.theme === "white" ? RESCUE_COLORS.red : ringColor;
     ctx.stroke();
+    // Logos dos grupos nas laterais do círculo, como na moldura circular da GPSRS.
+    if (logos[0]) logoDisc(ctx, logos[0], cx - R + ring / 2 + 46, cy + 40, 70);
+    if (logos[1]) logoDisc(ctx, logos[1], cx + R - ring / 2 - 46, cy + 40, 70);
     return;
   }
 
@@ -268,6 +272,7 @@ export function renderFrame(
     drawBand(ctx, frame, { x: 0, y: photoH, width: W, height: H - photoH }, 1.25);
     // Selo superior.
     tag(ctx, "#GravataíPelaVida", 64, 120, 34, c);
+    logoPill(ctx, logos, W - 56, photoH - 40, 112);
     return;
   }
 
@@ -275,6 +280,73 @@ export function renderFrame(
   drawPhoto(ctx, photo, { x: 0, y: 0, width: W, height: H - bandH }, frame.theme);
   drawBand(ctx, frame, { x: 0, y: H - bandH, width: W, height: bandH }, 1);
   tag(ctx, "#GravataíPelaVida", 48, 56, 28, c);
+  logoPill(ctx, logos, W - 40, H - bandH - 32, 92);
+}
+
+/** Desenha o logo inteiro (sem cortar) dentro de uma caixa, centralizado. */
+function drawContained(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const iw = (img as HTMLImageElement).naturalWidth || (img as ImageBitmap).width || w;
+  const ih = (img as HTMLImageElement).naturalHeight || (img as ImageBitmap).height || h;
+  const k = Math.min(w / iw, h / ih);
+  const dw = iw * k;
+  const dh = ih * k;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+/** Pílula branca com os logos dos grupos, ancorada pela borda direita (right) e de baixo (bottom). */
+function logoPill(
+  ctx: CanvasRenderingContext2D,
+  logos: CanvasImageSource[],
+  right: number,
+  bottom: number,
+  size: number,
+) {
+  if (!logos.length) return;
+  const pad = size * 0.16;
+  const gap = size * 0.18;
+  const w = pad * 2 + logos.length * size + (logos.length - 1) * gap;
+  const h = size + pad * 2;
+  const x = right - w;
+  const y = bottom - h;
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(0,0,0,0.18)";
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 4;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.restore();
+  logos.forEach((img, i) =>
+    drawContained(ctx, img, x + pad + i * (size + gap), y + pad, size, size),
+  );
+}
+
+/** Círculo branco com o logo dentro (moldura de perfil). */
+function logoDisc(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  cx: number,
+  cy: number,
+  r: number,
+) {
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(0,0,0,0.2)";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  const inner = r * 1.5;
+  drawContained(ctx, img, cx - inner / 2, cy - inner / 2, inner, inner);
 }
 
 function tag(
