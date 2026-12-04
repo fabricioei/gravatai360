@@ -21,7 +21,7 @@ export default function IssPage() {
       />
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
-        <div className="stat-row" data-stagger>
+        <div className="fact-row" data-stagger>
           <div>
             <p className="text-sm text-muted-foreground">Alíquota da maioria dos serviços</p>
             <p className="stat-value">3,5%</p>
@@ -80,7 +80,7 @@ export default function IssPage() {
           }
         >
           <div
-            className="data-frame"
+            className="data-plain"
             role="region"
             aria-label="Alíquotas do ISS por item"
             tabIndex={0}
@@ -140,7 +140,7 @@ export default function IssPage() {
           title="ISS fixo de autônomos"
           description="Para quem presta serviço com o próprio trabalho, sem empresa, ou para sociedades de profissionais. Valor por mês."
         >
-          <div className="data-frame" role="region" aria-label="ISS fixo por mês" tabIndex={0}>
+          <div className="data-plain" role="region" aria-label="ISS fixo por mês" tabIndex={0}>
             <table className="w-full min-w-[480px] text-sm">
               <thead className="data-head text-left">
                 <tr>

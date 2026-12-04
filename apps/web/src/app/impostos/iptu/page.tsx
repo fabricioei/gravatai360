@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import {
   IPTU_CALENDAR,
   IPTU_EXEMPTION_LIMIT_UFM,
@@ -74,57 +75,58 @@ export default async function IptuPage() {
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
         <section
           aria-labelledby="prazo"
-          className="relative isolate overflow-hidden rounded-[2rem] p-2 sm:p-3"
+          className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16"
+          data-stagger
         >
-          <div className="mesh -z-10" aria-hidden="true" />
-          <div
-            className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-[1.3fr_1fr_1fr]"
-            data-stagger
-          >
-            <div className="glass p-6 sm:p-8">
-              <p className="label-mono text-muted-foreground">IPTU {cal.fiscalYear}</p>
-              <h2
-                id="prazo"
-                className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl"
-              >
-                <span className="text-gradient">{pct(cal.singlePayment.discount)} de desconto</span>{" "}
-                pagando tudo de uma vez até {longDay(cal.singlePayment.until)}
-              </h2>
-              <p className="mt-3 text-muted-foreground">
-                Ou em {cal.installments.length} parcelas, de {month(cal.installments[0])} a{" "}
-                {month(cal.installments[cal.installments.length - 1]!)}.
-              </p>
-            </div>
-            <div className="glass p-6 sm:p-8">
-              <p className="label-mono text-muted-foreground">Bom pagador</p>
-              <p className="figure mt-3 text-4xl">até 10%</p>
-              <p className="mt-2 text-sm text-muted-foreground">
+          <div className="rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
+            <p className="label-mono text-accent-strong">IPTU {cal.fiscalYear}</p>
+            <h2
+              id="prazo"
+              className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl"
+            >
+              {pct(cal.singlePayment.discount)} de desconto pagando tudo de uma vez até{" "}
+              {longDay(cal.singlePayment.until)}
+            </h2>
+            <p className="mt-3 text-foreground/80">
+              Ou em {cal.installments.length} parcelas, de {month(cal.installments[0])} a{" "}
+              {month(cal.installments[cal.installments.length - 1]!)}.
+            </p>
+          </div>
+          <dl className="divide-y divide-border border-y border-border">
+            <div className="py-6">
+              <dt className="label-mono text-muted-foreground">Bom pagador</dt>
+              <dd className="figure mt-2 text-4xl">até 10%</dd>
+              <dd className="mt-2 text-sm text-muted-foreground">
                 para quem pagou todas as parcelas em dia nos anos anteriores. Soma-se ao desconto da
                 cota única.
-              </p>
+              </dd>
             </div>
-            <div className="glass p-6 sm:p-8">
-              <p className="label-mono text-muted-foreground">IPTU Verde</p>
-              <p className="figure mt-3 text-4xl">até 10%</p>
-              <p className="mt-2 text-sm text-muted-foreground">
+            <div className="py-6">
+              <dt className="label-mono text-muted-foreground">IPTU Verde</dt>
+              <dd className="figure mt-2 text-4xl">até 10%</dd>
+              <dd className="mt-2 text-sm text-muted-foreground">
                 para imóveis com práticas sustentáveis, como placa solar ou captação de chuva.
-              </p>
+              </dd>
             </div>
-          </div>
+          </dl>
         </section>
 
         <Link
           href="/impostos/iptu/o-que-muda"
-          className="group flex flex-col gap-2 rounded-[1.75rem] bg-foreground p-6 text-background sm:flex-row sm:items-center sm:justify-between sm:p-8"
+          className="group flex flex-col gap-4 border-y border-border py-8 sm:flex-row sm:items-center sm:justify-between"
         >
           <span>
-            <span className="label-mono opacity-70">Nova planta de valores</span>
-            <span className="mt-2 block text-2xl font-semibold tracking-[-0.035em] sm:text-3xl">
+            <span className="label-mono text-muted-foreground">Nova planta de valores</span>
+            <span className="mt-2 block text-balance text-2xl font-semibold tracking-[-0.035em] sm:text-3xl">
               O IPTU mudou para 2027. Veja quanto o seu pode mudar.
             </span>
           </span>
-          <span className="inline-flex h-12 shrink-0 items-center rounded-full bg-background px-6 text-sm font-medium text-foreground">
+          <span className="press inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-full bg-foreground px-6 text-sm font-medium text-background sm:self-auto">
             Entender a mudança
+            <ArrowRight
+              className="size-4 transition-transform duration-300 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </span>
         </Link>
 
@@ -180,23 +182,20 @@ export default async function IptuPage() {
           title={`Datas do IPTU ${cal.fiscalYear}`}
           description="Vale sempre a data impressa na guia."
         >
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_2fr]">
-            <div className="rounded-[1.75rem] bg-foreground p-6 text-background sm:p-8">
-              <p className="label-mono opacity-70">Cota única</p>
-              <p className="mt-3 text-4xl font-semibold tracking-[-0.045em] tabular-nums">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+            <div className="border-t-2 border-foreground pt-5">
+              <p className="label-mono text-muted-foreground">Cota única</p>
+              <p className="mt-2 text-4xl font-semibold tracking-[-0.045em] tabular-nums">
                 {shortDay(cal.singlePayment.until)}
               </p>
-              <p className="mt-2 opacity-80">
+              <p className="mt-2 text-muted-foreground">
                 {pct(cal.singlePayment.discount)} de desconto sobre o total (imposto e taxa de
                 lixo).
               </p>
             </div>
-            <ol
-              className="grid grid-cols-2 gap-2 rounded-[1.75rem] bg-muted p-2 sm:grid-cols-5 sm:p-3"
-              data-stagger
-            >
+            <ol className="grid grid-cols-2 border-t border-border sm:grid-cols-5" data-stagger>
               {cal.installments.map((d, i) => (
-                <li key={d} className="rounded-2xl bg-surface p-4">
+                <li key={d} className="border-b border-border py-4 pr-4">
                   <span className="label-mono text-muted-foreground">{i + 1}ª parcela</span>
                   <span className="mt-1 block text-lg font-medium tabular-nums">{shortDay(d)}</span>
                 </li>
@@ -214,7 +213,7 @@ export default async function IptuPage() {
           title="Descontos que a lei permite"
           description="Os descontos podem se somar (art. 201, § 4º). O do bom pagador já vem aplicado na guia; não precisa pedir."
         >
-          <div className="data-frame" role="region" aria-label="Descontos do IPTU" tabIndex={0}>
+          <div className="data-plain" role="region" aria-label="Descontos do IPTU" tabIndex={0}>
             <table className="w-full min-w-[560px] text-sm">
               <thead className="data-head text-left">
                 <tr>
@@ -293,11 +292,11 @@ export default async function IptuPage() {
             </>
           }
         >
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2">
             {IPTU_KINDS.map((k) => (
-              <div key={k.key} className="data-frame">
+              <div key={k.key} className="data-plain">
                 <table className="w-full text-sm">
-                  <caption className="px-5 pb-1 pt-5 text-left">
+                  <caption className="pb-3 text-left">
                     <span className="block text-base font-semibold tracking-[-0.02em]">
                       {k.label}
                     </span>
@@ -353,7 +352,7 @@ export default async function IptuPage() {
               </div>
             ))}
           </div>
-          <div className="panel space-y-3 p-6 text-sm leading-relaxed sm:p-8">
+          <div className="max-w-3xl space-y-3 text-sm leading-relaxed">
             <p>
               <strong>Por que terreno vazio paga mais?</strong> A lei cobra alíquotas maiores de
               terreno sem construção, e também de obra parada, ruína ou construção provisória (art.
@@ -376,8 +375,8 @@ export default async function IptuPage() {
           title="Isenções e imunidades"
           description="A isenção precisa ser pedida à Prefeitura e começa a valer no ano seguinte ao pedido (art. 199, § 1º)."
         >
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
+          <div className="grid grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-2">
+            <div className="border-t border-border pt-6">
               <h3 className="text-lg font-semibold tracking-[-0.02em]">Pessoas e famílias</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Em geral, para imóvel com valor venal até 40.000 UFM ({exemptionLimit} em {UFM.year}
@@ -406,7 +405,7 @@ export default async function IptuPage() {
                 <li>Ex-combatente da Segunda Guerra que mora no imóvel, ou a viúva.</li>
               </ul>
             </div>
-            <div className="rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
+            <div className="border-t border-border pt-6">
               <h3 className="text-lg font-semibold tracking-[-0.02em]">Imóveis e entidades</h3>
               <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-relaxed">
                 <li>Templos de qualquer culto, mesmo alugados (imunidade).</li>
@@ -439,8 +438,8 @@ export default async function IptuPage() {
         {published && (
           <section aria-labelledby="planta" className="space-y-6">
             <div className="max-w-2xl">
-              <p className="pill">Planta de valores</p>
-              <h2 id="planta" className="display-2 mt-5">
+              <p className="label-mono text-muted-foreground">Planta de valores</p>
+              <h2 id="planta" className="display-2 mt-3">
                 Exercício {published.fiscalYear}
               </h2>
               <p className="mt-4 text-muted-foreground">
@@ -462,7 +461,7 @@ export default async function IptuPage() {
                 </Link>
               </p>
             </div>
-            <div className="data-frame" role="region" aria-label="Tabela de alíquotas" tabIndex={0}>
+            <div className="data-plain" role="region" aria-label="Tabela de alíquotas" tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead className="data-head">
                   <tr>
@@ -500,7 +499,7 @@ export default async function IptuPage() {
               </p>
             )}
             <div
-              className="max-h-[60vh] overflow-auto rounded-[1.75rem] border border-border"
+              className="max-h-[60vh] overflow-auto border-y border-border"
               role="region"
               aria-label="Tabela da planta de valores"
               tabIndex={0}

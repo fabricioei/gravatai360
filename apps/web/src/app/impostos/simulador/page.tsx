@@ -192,17 +192,18 @@ export default async function IptuSimulatorPage({
             </p>
           )}
           {!change && !error && (
-            <p className="panel p-6 leading-relaxed text-muted-foreground sm:p-8">
+            <p className="border-t border-border pt-6 leading-relaxed text-muted-foreground">
               Escolha o tipo do imóvel, digite o valor venal e toque em Calcular. A conta aparece
               aqui, faixa por faixa.
             </p>
           )}
           {change && withPayer && final !== null && tax2027 !== null && (
             <>
-              <div className="relative isolate overflow-hidden rounded-[2rem] p-2 sm:p-3">
-                <div className="mesh -z-10" aria-hidden="true" />
-                <div className="glass p-6 sm:p-8">
-                  <p className="pill">Estimativa · IPTU {cal.fiscalYear}</p>
+              <div className="rounded-[1.75rem] bg-accent-soft">
+                <div className="p-6 sm:p-8">
+                  <p className="label-mono text-accent-strong">
+                    Estimativa · IPTU {cal.fiscalYear}
+                  </p>
                   <p className="mt-5 text-sm text-muted-foreground">
                     {single ? "Pagando em cota única" : "Valor do ano, com os seus descontos"}
                   </p>
@@ -244,13 +245,13 @@ export default async function IptuSimulatorPage({
 
               {change.years.length > 0 && (
                 <div
-                  className="data-frame"
+                  className="data-plain"
                   role="region"
                   aria-label="Transição até 2030"
                   tabIndex={0}
                 >
                   <table className="w-full min-w-[420px] text-sm">
-                    <caption className="px-5 pb-1 pt-5 text-left">
+                    <caption className="pb-3 pt-5 text-left">
                       <span className="block text-base font-semibold tracking-[-0.02em]">
                         {change.increaseCents > 0n
                           ? "O aumento entra aos poucos"
@@ -304,13 +305,13 @@ export default async function IptuSimulatorPage({
               )}
 
               <div
-                className="data-frame"
+                className="data-plain"
                 role="region"
                 aria-label="Conta faixa por faixa"
                 tabIndex={0}
               >
                 <table className="w-full min-w-[480px] text-sm">
-                  <caption className="px-5 pb-1 pt-5 text-left">
+                  <caption className="pb-3 pt-5 text-left">
                     <span className="block text-base font-semibold tracking-[-0.02em]">
                       A conta com as novas alíquotas, faixa por faixa
                     </span>

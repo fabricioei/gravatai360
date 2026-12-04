@@ -64,7 +64,7 @@ export default function IptuChangePage() {
       </PageHeader>
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
-        <div className="stat-row" data-stagger>
+        <div className="fact-row" data-stagger>
           <div>
             <p className="text-sm text-muted-foreground">Planta de valores anterior</p>
             <p className="stat-value">de 1997</p>
@@ -124,12 +124,9 @@ export default function IptuChangePage() {
           title="Quem paga mais, paga aos poucos"
           description="Parte do aumento que entra no imposto a cada ano, quando o novo imposto é maior que o antigo."
         >
-          <ol
-            className="grid grid-cols-2 gap-2 rounded-[1.75rem] bg-muted p-2 sm:grid-cols-4 sm:p-3"
-            data-stagger
-          >
+          <ol className="grid grid-cols-2 border-t border-border sm:grid-cols-4" data-stagger>
             {IPTU_TRANSITION.map((t) => (
-              <li key={t.year} className="rounded-2xl bg-surface p-5 sm:p-6">
+              <li key={t.year} className="border-b border-border py-6 pr-6">
                 <span className="label-mono text-muted-foreground">{t.year}</span>
                 <span className="figure mt-2 block text-4xl">{formatRate(t.share)}</span>
                 <span
@@ -153,14 +150,11 @@ export default function IptuChangePage() {
           title="Como a regra funciona"
           description="Três casas com números redondos, inventados só para mostrar a conta. Não são imóveis reais. Para o seu imóvel, use o simulador com os valores do carnê."
         >
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            {examples.map(({ title, old, novo, c }) => (
-              <div
-                key={title}
-                className="rounded-[1.75rem] border border-border bg-surface p-6 sm:p-7"
-              >
-                <p className="pill">Exemplo</p>
-                <h3 className="mt-4 text-lg font-semibold tracking-[-0.02em]">{title}</h3>
+          <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-3">
+            {examples.map(({ title, old, novo, c }, i) => (
+              <div key={title} className="border-t border-border pt-6">
+                <p className="label-mono text-muted-foreground">Exemplo {i + 1}</p>
+                <h3 className="mt-2 text-lg font-semibold tracking-[-0.02em]">{title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Valor venal: {reais(old)} → {reais(novo)}
                 </p>
@@ -196,11 +190,11 @@ export default function IptuChangePage() {
           title="Antes e depois, faixa por faixa"
           description={`Cada parte do valor venal paga a alíquota da sua faixa. Faixas em reais pela UFM de ${UFM.year}.`}
         >
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2">
             {IPTU_KINDS.map((k) => (
-              <div key={k.key} className="data-frame">
+              <div key={k.key} className="data-plain">
                 <table className="w-full text-sm">
-                  <caption className="px-5 pb-1 pt-5 text-left text-base font-semibold tracking-[-0.02em]">
+                  <caption className="pb-3 text-left text-base font-semibold tracking-[-0.02em]">
                     {k.label}
                   </caption>
                   <thead className="data-head text-left">
@@ -250,7 +244,7 @@ export default function IptuChangePage() {
           title="O preço do metro quadrado, rua por rua"
           description={`A nova Tabela XV tem ${p.trechos.toLocaleString("pt-BR")} linhas (cada lado de cada trecho de rua) em ${p.bairros} bairros e loteamentos. O preço é em UFM por metro quadrado de terreno.`}
         >
-          <div className="stat-row">
+          <div className="fact-row">
             <div>
               <p className="text-sm text-muted-foreground">Menor preço do m²</p>
               <p className="stat-value">{ufmReais(p.minUfm)}</p>
@@ -288,9 +282,8 @@ export default function IptuChangePage() {
           </p>
         </TaxSection>
 
-        <div className="relative isolate overflow-hidden rounded-[2rem] p-2 sm:p-3">
-          <div className="mesh -z-10" aria-hidden="true" />
-          <div className="glass flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <div className="rounded-[1.75rem] bg-accent-soft">
+          <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
             <p className="text-2xl font-semibold tracking-[-0.035em] sm:text-3xl">
               Quanto vai ser o seu IPTU em 2027?
             </p>
