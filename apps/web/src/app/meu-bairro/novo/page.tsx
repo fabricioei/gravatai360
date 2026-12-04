@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ReportForm } from "@/components/report-form";
+import { toAgencyInfo } from "@/components/report-route";
 import { requireUser } from "@/lib/authz";
 import { listCategories, listNeighborhoods } from "@/lib/reports";
 
@@ -36,8 +37,8 @@ export default async function NewReportPage({
           Registrar um problema
         </h1>
         <p className="mt-3 text-lg text-muted-foreground">
-          Quatro passos rápidos. Em emergência, ligue para a Defesa Civil (199) ou os Bombeiros
-          (193).
+          Três passos: o que é, onde fica e enviar. A equipe encaminha a quem resolve. Em
+          emergência, ligue para a Defesa Civil (199) ou os Bombeiros (193).
         </p>
       </div>
       <div className="mt-8">
@@ -47,6 +48,7 @@ export default async function NewReportPage({
             name: c.name,
             icon: c.icon,
             color: c.color,
+            agency: toAgencyInfo(c.agency),
           }))}
           neighborhoods={neighborhoods.map((n) => ({ id: n.id, name: n.name }))}
           initialNeighborhoodId={neighborhoods.find((n) => n.slug === bairro)?.id ?? ""}

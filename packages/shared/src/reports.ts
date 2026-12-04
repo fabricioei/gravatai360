@@ -198,9 +198,34 @@ export const reportCategoryConfigSchema = z.object({
   icon: z.enum(REPORT_ICONS, { message: "Escolha um ícone da lista." }),
   color: z.string().regex(HEX, "Cor no formato #RRGGBB."),
   sector: z.string().trim().max(160).optional(),
+  agencyId: z.string().trim().max(64).optional(),
   active: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(10_000),
 });
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url("Use um endereço completo (https://…).")
+  .refine((v) => v.startsWith("https://") || v.startsWith("http://"), "Use um endereço http(s).");
+
+/** Órgão responsável: só com fonte oficial e data em que os dados foram conferidos. */
+export const publicAgencySchema = z.object({
+  name: z.string().trim().min(3, "Nome muito curto.").max(160),
+  acronym: z.string().trim().max(20).optional(),
+  channels: z.string().trim().max(500).optional(),
+  url: httpsUrl.optional(),
+  sourceUrl: httpsUrl,
+  checkedAt: z.coerce.date({ message: "Informe a data da conferência." }),
+  active: z.boolean(),
+});
+
+/** Título automático quando o morador não escreve um: "Categoria: local". */
+export function autoReportTitle(category: string, locationHint: string) {
+  const t = `${category}: ${locationHint}`.replace(/\s+/g, " ").trim();
+  return t.length > 90 ? `${t.slice(0, 89).trimEnd()}…` : t;
+}
 
 /**
  * Caixa ampla em torno de Gravataí/RS, só para barrar coordenadas claramente fora da cidade.
@@ -233,15 +258,18 @@ export const reportSchema = z
       .string({ message: "Escolha a categoria." })
       .trim()
       .regex(/^[a-z0-9-]{2,60}$/, "Escolha a categoria."),
+    /** Opcional: sem título, o servidor monta um com a categoria e o local. */
     title: z
       .string()
       .trim()
-      .min(5, "Título: escreva ao menos 5 caracteres.")
-      .max(90, "Título: use no máximo 90 caracteres."),
+      .max(90, "Título: use no máximo 90 caracteres.")
+      .optional()
+      .transform((v) => (v ? v : undefined))
+      .refine((v) => v === undefined || v.length >= 5, "Título: escreva ao menos 5 caracteres."),
     description: z
       .string()
       .trim()
-      .min(20, "Descrição: escreva ao menos 20 caracteres.")
+      .min(10, "Conte o problema em poucas palavras (ao menos 10 letras).")
       .max(1500, "Descrição: use no máximo 1500 caracteres."),
     locationHint: z
       .string()

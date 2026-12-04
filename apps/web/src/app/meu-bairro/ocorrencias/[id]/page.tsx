@@ -30,6 +30,7 @@ import { CommentThread } from "@/components/comment-thread";
 import { ShareButton } from "@/components/bill/share-button";
 import { RegisterFab, StatusBadge } from "@/components/meu-bairro";
 import { CategoryIcon } from "@/components/report-icon";
+import { ReportRoute, toAgencyInfo } from "@/components/report-route";
 import { authorSolutionDecision, toggleReportSupport } from "@/app/participacao/report-actions";
 import { getViewer } from "@/lib/authz";
 import { getReport, reportAuthor, reportUrl, type ReportDetail } from "@/lib/reports";
@@ -466,6 +467,11 @@ export default async function OccurrencePage({
                 <p className="mt-2 text-sm text-muted-foreground">Sem localização no mapa.</p>
               )}
             </div>
+            <ReportRoute
+              agency={toAgencyInfo(r.categoryRef?.agency ?? null)}
+              heading="Quem resolve"
+              headingLevel={2}
+            />
             {r.isOwner && r.status === "SOLUTION_REPORTED" && (
               <div className="rounded-[1.375rem] border border-border bg-surface p-5">
                 <h2 className="font-semibold">Foi resolvido mesmo?</h2>

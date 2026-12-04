@@ -10,10 +10,15 @@ export const dynamic = "force-dynamic";
 
 export default async function Categorias() {
   await requirePermission("content.edit", "/admin/meu-bairro/categorias");
-  const [categories, counts] = await Promise.all([
+  const [categories, counts, agencyRows] = await Promise.all([
     listCategories(),
     prisma.citizenReport.groupBy({ by: ["categoryId"], _count: { _all: true } }),
+    prisma.publicAgency.findMany({ orderBy: { name: "asc" } }),
   ]);
+  const agencies = agencyRows.map((a) => ({
+    id: a.id,
+    label: `${a.name}${a.acronym ? ` (${a.acronym})` : ""}${a.active ? "" : " · desativado"}`,
+  }));
   const total = new Map(counts.map((c) => [c.categoryId, c._count._all]));
 
   return (
@@ -32,7 +37,7 @@ export default async function Categorias() {
           Nova categoria
         </h2>
         <div className="rounded-3xl border border-border bg-surface p-5">
-          <CategoryForm />
+          <CategoryForm agencies={agencies} />
         </div>
       </section>
 
@@ -51,11 +56,13 @@ export default async function Categorias() {
                 />
                 <span className="font-medium">{c.name}</span>
                 {!c.active && <Badge tone="neutral">Desativada</Badge>}
+                {!c.agency && <Badge tone="warning">Sem órgão responsável</Badge>}
                 <span className="text-xs text-muted-foreground">
                   {total.get(c.id) ?? 0} ocorrências
                 </span>
               </div>
               <CategoryForm
+                agencies={agencies}
                 category={{
                   id: c.id,
                   name: c.name,
@@ -63,6 +70,7 @@ export default async function Categorias() {
                   icon: c.icon,
                   color: c.color,
                   sector: c.sector,
+                  agencyId: c.agencyId,
                   active: c.active,
                   sortOrder: c.sortOrder,
                 }}

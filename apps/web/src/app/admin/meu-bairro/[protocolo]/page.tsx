@@ -42,7 +42,9 @@ export default async function AdminReport({ params }: { params: Promise<{ protoc
     where: { OR: [{ protocol: key.toUpperCase() }, { id: key }] },
     include: {
       user: { select: { name: true } },
-      categoryRef: { select: { slug: true, name: true } },
+      categoryRef: {
+        select: { slug: true, name: true, agency: { select: { name: true, acronym: true } } },
+      },
       neighborhood: { select: { id: true, name: true } },
       media: { orderBy: [{ phase: "asc" }, { sortOrder: "asc" }] },
       events: { orderBy: { createdAt: "asc" } },
@@ -192,6 +194,11 @@ export default async function AdminReport({ params }: { params: Promise<{ protoc
                 name="forwardedTo"
                 maxLength={200}
                 placeholder="Ouvidoria, e-mail oficial"
+                defaultValue={
+                  r.categoryRef?.agency
+                    ? `${r.categoryRef.agency.name}${r.categoryRef.agency.acronym ? ` (${r.categoryRef.agency.acronym})` : ""}`
+                    : ""
+                }
               />
             </div>
             <div className="grid gap-1">

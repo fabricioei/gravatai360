@@ -7,6 +7,8 @@ import {
   formatProtocol,
   isProtocol,
   reportCategoryConfigSchema,
+  autoReportTitle,
+  publicAgencySchema,
   reportSchema,
   roundCoord,
 } from "../src/reports";
@@ -47,6 +49,28 @@ describe("problemas urbanos", () => {
       "locationHint",
       "title",
     ]);
+  });
+  it("título é opcional; sem ele o servidor monta um com a categoria e o local", () => {
+    const r = reportSchema.parse({ ...base, title: "" });
+    expect(r.title).toBeUndefined();
+    expect(reportSchema.safeParse({ ...base, description: "Poste apagado" }).success).toBe(true);
+    expect(autoReportTitle("Iluminação pública", "Rua das Flores,  em frente à escola")).toBe(
+      "Iluminação pública: Rua das Flores, em frente à escola",
+    );
+    expect(autoReportTitle("Buracos nas ruas", "x".repeat(120))).toHaveLength(90);
+  });
+  it("órgão responsável só com fonte oficial e data da conferência", () => {
+    const ok = {
+      name: "Secretaria Municipal de Teste",
+      sourceUrl: "https://gravatai.atende.net/",
+      checkedAt: "2026-12-04",
+      active: true,
+    };
+    expect(publicAgencySchema.safeParse(ok).success).toBe(true);
+    expect(publicAgencySchema.safeParse({ ...ok, sourceUrl: "" }).success).toBe(false);
+    expect(publicAgencySchema.safeParse({ ...ok, sourceUrl: "javascript:alert(1)" }).success).toBe(
+      false,
+    );
   });
   it("anonimato público e bairro são opcionais", () => {
     const r = reportSchema.parse({ ...base, anonymous: "1", neighborhoodId: "" });

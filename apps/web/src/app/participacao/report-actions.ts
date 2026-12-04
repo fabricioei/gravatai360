@@ -10,6 +10,7 @@ import {
   SUPPORTABLE_REPORT_STATUSES,
   contentSignals,
   hasPermission,
+  autoReportTitle,
   reportSchema,
   roundCoord,
 } from "@g360/shared";
@@ -76,6 +77,7 @@ async function createReportInner(_prev: ReportFormState, fd: FormData): Promise<
     where: { slug: d.category, active: true },
   });
   if (!category) return { ok: false, fieldErrors: { category: "Escolha a categoria." } };
+  const title = d.title ?? autoReportTitle(category.name, d.locationHint);
   if (
     d.neighborhoodId &&
     !(await prisma.neighborhood.findFirst({
@@ -144,7 +146,7 @@ async function createReportInner(_prev: ReportFormState, fd: FormData): Promise<
           protocol: proto,
           category: category.legacyCategory,
           categoryId: category.id,
-          title: d.title,
+          title,
           description: d.description,
           locationHint: d.locationHint,
           neighborhoodId: neighborhoodId ?? null,
@@ -166,7 +168,7 @@ async function createReportInner(_prev: ReportFormState, fd: FormData): Promise<
       if (d.lat !== undefined && d.lng !== undefined) {
         await tx.$executeRaw`UPDATE citizen_reports SET location = ST_SetSRID(ST_MakePoint(${d.lng}, ${d.lat}), 4326) WHERE id = ${report.id}`;
       }
-      const flags = contentSignals(`${d.title}\n${d.description}`, d.locationHint).map(
+      const flags = contentSignals(`${title}\n${d.description}`, d.locationHint).map(
         (s) => s.label,
       );
       if (processed.length)
