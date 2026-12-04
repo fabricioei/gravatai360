@@ -15,6 +15,7 @@ const STATIC = [
   "/impostos/simulador",
   "/impostos/iptu",
   "/impostos/iptu/o-que-muda",
+  "/impostos/iptu/planta",
   "/impostos/iss",
   "/impostos/itbi",
   "/transparencia",

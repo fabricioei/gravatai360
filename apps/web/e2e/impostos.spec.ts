@@ -177,3 +177,25 @@ test("editor cadastra regra, ela só vale depois de publicada, com auditoria", a
   await expect(page.getByText("A regra tem problemas.")).toBeVisible();
   await expect(page.getByText("legalBasisUrl", { exact: true })).toBeVisible();
 });
+
+test("busca por rua mostra o preço do m² da nova planta, com a lei", async ({ page }) => {
+  await page.goto("/impostos/iptu/planta");
+  await page.getByLabel(/Nome da rua/).fill("julio verne");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect(page.getByRole("heading", { name: "Rua Júlio Verne" })).toBeVisible();
+  await expect(page.getByText("Parque Res. Sao Vicente", { exact: true })).toBeVisible();
+  await expect(page.getByText("108,2161").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lei Complementar nº 16/ }).first()).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations, results.violations.map((v) => v.id).join(", ")).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
+
+  await page.goto("/impostos/iptu/planta?rua=zzzz-nao-existe");
+  await expect(page.getByText(/Nenhuma rua com/)).toBeVisible();
+});

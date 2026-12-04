@@ -146,6 +146,7 @@ test.describe("navegação", () => {
       "/impostos/simulador",
       "/impostos/iptu",
       "/impostos/iptu/o-que-muda",
+      "/impostos/iptu/planta",
       "/impostos/itbi",
       "/transparencia",
       "/transparencia/despesas",

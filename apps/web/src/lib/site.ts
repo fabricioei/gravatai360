@@ -155,6 +155,11 @@ export const SITE_MAP: SiteMapGroup[] = [
         label: "IPTU 2027",
         text: "O que muda com a nova planta",
       },
+      {
+        href: "/impostos/iptu/planta",
+        label: "Planta de valores",
+        text: "Preço do m² na sua rua",
+      },
       { href: "/impostos/iss", label: "ISS", text: "Imposto sobre serviços" },
       { href: "/impostos/itbi", label: "ITBI", text: "Imposto na compra de imóvel" },
       { href: "/impostos/simulador", label: "Simulador", text: "Faça a conta" },

@@ -276,9 +276,14 @@ export default function IptuChangePage() {
           <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
             Valores em reais pela UFM de {UFM.year}. O valor venal do terreno é esse preço vezes a
             área (corrigida pela profundidade); a construção soma o preço do m² pelo tipo e
-            acabamento, que não mudou. A tabela completa está no{" "}
-            <Ext href={TAX_SOURCES.lc16.url}>anexo da lei, no Portal de Legislação</Ext>. O valor
-            venal do seu imóvel já vem calculado no carnê e na{" "}
+            acabamento, que não mudou. Veja o{" "}
+            <Link
+              href="/impostos/iptu/planta"
+              className="font-medium text-accent-strong underline underline-offset-4"
+            >
+              preço do m² na sua rua
+            </Link>
+            . O valor venal do seu imóvel já vem calculado no carnê e na{" "}
             <Ext href={TAX_SERVICES.guiasIptu}>guia do autoatendimento</Ext>.
           </p>
         </TaxSection>

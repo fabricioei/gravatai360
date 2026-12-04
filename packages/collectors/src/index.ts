@@ -12,3 +12,4 @@ export * from "./licitacon";
 export * from "./licitacon-precos";
 export * from "./cespro";
 export * from "./docx";
+export * from "./planta";
