@@ -147,6 +147,10 @@ Fonte: "Manual das APIs de Consultas PNCP", versão 1.0
 - Modalidades (seção 5.2): 1 a 13, mapeadas para pregão, concorrência, dispensa etc.
 - Limites: o manual não informa limite de requisições nem de intervalo de datas. Usamos 1 s entre chamadas,
   janelas de 30 dias e páginas de 500, ajustáveis em `collection_jobs.config`.
+- Atraso: a API é lenta e cada execução dura no máximo 60 min, então a carga histórica avança alguns meses
+  por vez. Quando o cursor está mais de 90 dias atrás de hoje, cada execução consulta **primeiro os últimos
+  45 dias** e só depois continua o histórico (`recentDays`, padrão 45; 0 desliga). Assim as contratações
+  atuais aparecem no site desde a primeira execução, sem esperar a fila de 2025 terminar.
 - Privacidade: `niFornecedor` com 11 dígitos (CPF) é mascarado no coletor, antes de qualquer gravação.
 - Pendência: o manual não traz o endereço da página pública de cada contratação. O link usado é
   `linkSistemaOrigem` (quando https) ou a própria consulta à API.

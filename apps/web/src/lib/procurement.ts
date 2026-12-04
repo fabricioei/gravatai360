@@ -73,12 +73,16 @@ export async function listProcurements(f: {
   const and: Prisma.ProcurementWhereInput[] = [];
   if (f.agency) and.push(agencyGroupWhere(f.agency, await camaraNames(m.id)));
   if (f.since) and.push(procurementSince(f.since));
+  // LicitaCon não traz data de publicação: sem ela, vale o ano da abertura das propostas.
+  if (f.year)
+    and.push({
+      OR: [{ publishedAt: yearRange(f.year) }, { publishedAt: null, openingAt: yearRange(f.year) }],
+    });
   const where: Prisma.ProcurementWhereInput = {
     municipalityId: m.id,
     ...visible,
     AND: and,
     ...(f.modality ? { modality: f.modality as Prisma.ProcurementWhereInput["modality"] } : {}),
-    ...(f.year ? { publishedAt: yearRange(f.year) } : {}),
     ...(f.q
       ? {
           OR: [
@@ -112,8 +116,9 @@ export async function listProcurements(f: {
     }),
     prisma.procurement.count({ where }),
     prisma.$queryRaw<{ y: number }[]>`
-      SELECT DISTINCT EXTRACT(YEAR FROM "publishedAt" AT TIME ZONE 'America/Sao_Paulo')::int AS y
-      FROM procurements WHERE "municipalityId" = ${m.id} AND "publishedAt" IS NOT NULL ORDER BY 1 DESC`,
+      SELECT DISTINCT EXTRACT(YEAR FROM COALESCE("publishedAt", "openingAt") AT TIME ZONE 'America/Sao_Paulo')::int AS y
+      FROM procurements WHERE "municipalityId" = ${m.id}
+        AND COALESCE("publishedAt", "openingAt") IS NOT NULL ORDER BY 1 DESC`,
     prisma.procurement.groupBy({
       by: ["modality"],
       where: { municipalityId: m.id, ...visible },

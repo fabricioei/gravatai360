@@ -59,7 +59,8 @@ coletor trata isso assim:
 - só aparece como **Falhou** quando nenhuma janela respondeu.
 
 Ajustes opcionais na configuração da tarefa: `windowDays` (padrão 30; um valor menor deixa cada consulta mais
-leve, mas aumenta o número de consultas) e `maxRunMinutes` (padrão 60).
+leve, mas aumenta o número de consultas), `maxRunMinutes` (padrão 60) e `recentDays` (padrão 45: com o
+histórico atrasado mais de 90 dias, esses últimos dias são consultados antes; 0 desliga).
 
 ## 3. Gravar a primeira carga
 
