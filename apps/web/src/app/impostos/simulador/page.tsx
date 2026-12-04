@@ -442,6 +442,13 @@ export default async function IptuSimulatorPage({
                     className="font-medium text-accent-strong underline"
                   >
                     Entenda a nova planta
+                  </Link>{" "}
+                  ou veja o{" "}
+                  <Link
+                    href="/impostos/iptu/planta"
+                    className="font-medium text-accent-strong underline"
+                  >
+                    preço do m² na sua rua
                   </Link>
                   .
                 </p>

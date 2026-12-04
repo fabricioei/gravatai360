@@ -17,6 +17,7 @@
     "bairros:importar": "tsx src/cli/bairros.ts",
     "coletar": "tsx src/cli/coletar.ts",
     "planta:ler": "tsx src/cli/planta-ler.ts",
+    "planta:converter": "tsx src/cli/planta-converter.ts",
     "indexar": "tsx src/cli/indexar.ts",
     "bairros:osm": "tsx src/cli/bairros-osm.ts"
   },
