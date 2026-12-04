@@ -1,7 +1,8 @@
 /**
  * Fotos de Gravataí com licença livre (Wikimedia Commons), usadas nas páginas públicas.
  * Cada foto leva o crédito do autor e a licença. Só paisagens e prédios: nenhuma pessoa identificável.
- * Arquivos otimizados em public/fotos/ (WebP, duas larguras).
+ * Arquivos gerados a partir do original em alta resolução, em public/fotos/: AVIF e WebP em várias larguras
+ * (o navegador escolhe pelo tamanho da tela e pela densidade de pixels).
  */
 export interface CityPhoto {
   /** Prefixo do arquivo em /fotos/ (sem a largura). */
@@ -72,6 +73,8 @@ export const CITY_PHOTOS = {
   },
 } satisfies Record<string, CityPhoto>;
 
-export const photoSrc = (p: CityPhoto, w: number) => `/fotos/${p.file}-${w}.webp`;
-export const photoSrcSet = (p: CityPhoto) =>
-  p.widths.map((w) => `${photoSrc(p, w)} ${w}w`).join(", ");
+export type PhotoFormat = "avif" | "webp";
+export const photoSrc = (p: CityPhoto, w: number, fmt: PhotoFormat = "webp") =>
+  `/fotos/${p.file}-${w}.${fmt}`;
+export const photoSrcSet = (p: CityPhoto, fmt: PhotoFormat = "webp") =>
+  p.widths.map((w) => `${photoSrc(p, w, fmt)} ${w}w`).join(", ");

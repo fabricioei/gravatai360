@@ -12,8 +12,8 @@ import { SmartSearch } from "@/components/smart-search";
 import { formatPercent } from "@/components/rreo";
 import { VOTE_COLOR } from "@/components/bill/scoreboard";
 import { projectTitle } from "@/components/legislative";
-import { CityPhotoFigure, PhotoCredit } from "@/components/city-photo";
-import { CITY_PHOTOS, photoSrc, photoSrcSet } from "@/lib/city-photos";
+import { CityPicture, PhotoCredit } from "@/components/city-photo";
+import { CITY_PHOTOS } from "@/lib/city-photos";
 
 export interface HeroRevenue {
   exercicio: number;
@@ -194,9 +194,9 @@ function ReportCard({ report }: { report: HeroReport }) {
 }
 
 /**
- * Abertura: manchete curta, convite para agir, uma foto da cidade (licença livre, com crédito) e o
- * que está acontecendo agora, em colunas separadas por fios finos. Cada coluna só aparece se houver
- * dado oficial ou registro real por trás; nada é simulado.
+ * Abertura: foto da cidade de ponta a ponta (licença livre, com crédito), com a manchete e o convite
+ * para agir sobre ela; logo abaixo, o que está acontecendo agora, em colunas separadas por fios finos.
+ * Cada coluna só aparece se houver dado oficial ou registro real por trás; nada é simulado.
  */
 export function HomeHero({
   revenue,
@@ -208,54 +208,73 @@ export function HomeHero({
   report: HeroReport | null;
 }) {
   const hasRevenue = revenue !== null && revenue.arrecadado !== null;
+  const photo = CITY_PHOTOS.itacolomi;
   return (
-    <section className="container-page pt-10 text-center sm:pt-20" aria-labelledby="hero-title">
-      <p data-reveal className="pill">
-        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-        Independente · apartidário · gratuito
-      </p>
-      <h1
-        id="hero-title"
-        data-reveal
-        className="mx-auto mt-6 max-w-[13ch] text-balance text-[3.25rem] font-semibold leading-[0.95] tracking-[-0.055em] sm:text-7xl lg:text-[5.75rem]"
+    <>
+      <section
+        aria-labelledby="hero-title"
+        className="relative isolate flex min-h-[calc(100svh-4rem)] items-end overflow-hidden bg-[#0b192c] text-white sm:min-h-[38rem] lg:min-h-[44rem]"
       >
-        A cidade, <span className="text-gradient">do seu lado.</span>
-      </h1>
-      <p
-        data-reveal
-        className="mx-auto mt-5 max-w-[46ch] text-pretty text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-xl"
-      >
-        Veja como cada vereador votou, para onde vai o dinheiro e o que acontece no seu bairro.
-        Simples, claro e sempre com a fonte oficial.
-      </p>
-      <div
-        data-reveal
-        className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center"
-      >
-        <Link
-          href="/projetos-de-lei"
-          className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 font-medium text-background"
-        >
-          Ver as votações <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-        <Link
-          href="/participacao"
-          className="press inline-flex h-12 items-center justify-center rounded-full border border-border bg-surface px-6 font-medium"
-        >
-          Dar minha opinião
-        </Link>
-      </div>
+        <CityPicture
+          photo={photo}
+          priority
+          sizes="100vw"
+          className="absolute inset-0 -z-20 size-full object-cover object-[62%_50%]"
+        />
+        {/* Véu escuro para a leitura do texto sobre a foto (contraste AA garantido no canto do texto). */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.92)_0%,rgb(5_12_22/0.7)_38%,rgb(5_12_22/0.15)_75%,rgb(5_12_22/0.05)_100%)] sm:bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_45%,rgb(5_12_22/0)_80%),linear-gradient(to_right,rgb(5_12_22/0.55)_0%,rgb(5_12_22/0)_60%)]"
+        />
+        <div className="container-page w-full pb-10 pt-28 sm:pb-16 lg:pb-20">
+          <p
+            data-reveal
+            className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3.5 py-1.5 text-[0.8125rem] font-medium text-white"
+          >
+            <span className="size-1.5 rounded-full bg-[#7fe3d6]" aria-hidden="true" />
+            Independente · apartidário · gratuito
+          </p>
+          <h1
+            id="hero-title"
+            data-reveal
+            className="mt-6 max-w-[12ch] text-balance text-[3.25rem] font-semibold leading-[0.95] tracking-[-0.055em] sm:text-7xl lg:text-[6rem]"
+          >
+            A cidade, <span className="text-[#7fe3d6]">do seu lado.</span>
+          </h1>
+          <p
+            data-reveal
+            className="mt-5 max-w-[44ch] text-pretty text-[1.0625rem] leading-relaxed text-white/90 sm:text-xl"
+          >
+            Veja como cada vereador votou, para onde vai o dinheiro e o que acontece no seu bairro.
+            Simples, claro e sempre com a fonte oficial.
+          </p>
+          <div
+            data-reveal
+            className="mt-8 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center"
+          >
+            <Link
+              href="/projetos-de-lei"
+              className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-6 font-medium text-[#0b192c]"
+            >
+              Ver as votações <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/participacao"
+              className="press inline-flex h-12 items-center justify-center rounded-full border border-white/40 px-6 font-medium text-white transition-colors hover:bg-white/10"
+            >
+              Dar minha opinião
+            </Link>
+          </div>
+          <p className="mt-10 text-xs text-white/80 sm:absolute sm:bottom-5 sm:right-6 sm:mt-0 sm:text-right">
+            {photo.caption} <PhotoCredit photo={photo} className="text-white/80" />
+          </p>
+        </div>
+      </section>
 
-      <CityPhotoFigure
-        name="itacolomi"
-        priority
-        sizes="(min-width: 80rem) 1216px, 100vw"
-        className="mt-12 text-left sm:mt-16"
-        imgClassName="aspect-[4/3] object-[65%_50%] sm:aspect-[1920/671]"
-      />
-
-      <div className="mt-14 text-left sm:mt-20">
-        <h2 className="label-mono text-muted-foreground">Agora na cidade</h2>
+      <section className="container-page mt-14 sm:mt-20" aria-labelledby="agora">
+        <h2 id="agora" className="label-mono text-muted-foreground">
+          Agora na cidade
+        </h2>
         {(vote || hasRevenue || report) && (
           <div className="mt-4 grid grid-cols-1 border-y border-border lg:grid-cols-3 lg:divide-x lg:divide-border [&>*+*]:border-t [&>*+*]:border-border lg:[&>*+*]:border-t-0">
             {vote && (
@@ -279,8 +298,8 @@ export function HomeHero({
           <p className="mb-3 text-lg font-semibold tracking-[-0.02em]">Pergunte sobre Gravataí</p>
           <SmartSearch />
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -316,43 +335,37 @@ export function HomeDoors() {
           Sem juridiquês. Sem planilha. Só o que muda na sua vida.
         </p>
       </div>
-      <ul data-stagger className="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 sm:mt-14 md:grid-cols-3">
+      <ul data-stagger className="mt-10 grid grid-cols-1 gap-x-4 gap-y-8 sm:mt-14 md:grid-cols-3">
         {doors.map((d) => (
           <li key={d.href}>
             <Link
               href={d.href}
-              className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[#0b192c] p-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:aspect-[16/11] sm:rounded-[1.75rem] sm:p-7 md:aspect-[4/5]"
             >
-              <span className="block overflow-hidden rounded-[1.25rem] bg-muted sm:rounded-[1.75rem]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- arquivos já otimizados em /fotos */}
-                <img
-                  src={photoSrc(d.photo, 640)}
-                  srcSet={photoSrcSet(d.photo)}
-                  sizes="(min-width: 48rem) 33vw, 100vw"
-                  width={d.photo.width}
-                  height={d.photo.height}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.03]"
-                />
-              </span>
-              <span className="mt-5 flex items-start justify-between gap-4">
-                <span className="text-[1.625rem] font-semibold leading-[1.1] tracking-[-0.035em]">
+              <CityPicture
+                photo={d.photo}
+                sizes="(min-width: 48rem) 34vw, 100vw"
+                className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_42%,rgb(5_12_22/0)_72%)]"
+              />
+              <span className="flex items-start justify-between gap-4">
+                <span className="text-[1.625rem] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[1.75rem]">
                   {d.title}
                 </span>
                 <ArrowUpRight
-                  className="mt-1.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-strong"
+                  className="mt-1 size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </span>
-              <span className="mt-2 block text-[0.9375rem] leading-relaxed text-muted-foreground">
+              <span className="mt-2 block text-[0.9375rem] leading-relaxed text-white/85">
                 {d.text}
               </span>
             </Link>
-            <p className="mt-3">
-              <span className="sr-only">{d.photo.caption} </span>
-              <PhotoCredit photo={d.photo} />
+            <p className="mt-2.5 px-1 text-xs text-muted-foreground">
+              {d.photo.caption} <PhotoCredit photo={d.photo} />
             </p>
           </li>
         ))}
