@@ -105,11 +105,11 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
           </p>
         )}
         {ready.length > 0 && (
-          <ul className="mt-6 grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2">
+          <ul className="mt-6 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-16">
             {ready.map((ind) => {
               const row = byKey.get(ind.key)!;
               return (
-                <li key={ind.key} className="bg-surface">
+                <li key={ind.key} className="border-b border-border">
                   <IndicatorCard
                     label={ind.label}
                     data={{ ...row, value: row.value.toString(), label: ind.label }}

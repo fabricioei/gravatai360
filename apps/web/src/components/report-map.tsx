@@ -321,7 +321,7 @@ export function ReportMap({
 
   if (failed)
     return (
-      <p className="panel p-6 text-muted-foreground">
+      <p className="border-y border-border py-6 text-muted-foreground">
         O mapa não abriu neste aparelho. As mesmas ocorrências estão na lista.
       </p>
     );
@@ -334,7 +334,7 @@ export function ReportMap({
           type="button"
           onClick={toggleHeat}
           aria-pressed={heat}
-          className="press absolute left-3 top-3 inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium shadow-[var(--shadow-soft)]"
+          className="press absolute left-3 top-3 inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium ring-1 ring-border"
         >
           {heat ? (
             <Layers className="size-4" aria-hidden="true" />

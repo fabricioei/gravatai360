@@ -22,7 +22,7 @@ export function VoicesPreview({ rows, total }: { rows: Row[]; total: number }) {
         </p>
         <Link
           href="/participacao#opinar"
-          className="press group mt-6 inline-flex h-12 items-center gap-2 rounded-xl bg-foreground px-6 font-medium text-background"
+          className="press group mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 font-medium text-background"
         >
           Escrever agora
           <ArrowRight

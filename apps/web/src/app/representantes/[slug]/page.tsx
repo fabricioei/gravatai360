@@ -98,24 +98,20 @@ export default async function RepresentativePage({
 
   return (
     <>
-      {/* Abertura: quem é, cargo e mandato, e o resumo do mandato num cartão de vidro. */}
+      {/* Abertura: quem é, cargo e mandato, e o resumo do mandato numa coluna separada por fio. */}
       <div className="container-page pt-6 sm:pt-10">
-        <section
-          aria-labelledby="perfil-nome"
-          className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#eef3f7] p-5 sm:rounded-[2rem] sm:p-10 lg:p-12 dark:bg-muted"
-        >
-          <div className="mesh -z-10 opacity-70" aria-hidden="true" />
-          <div className="grid items-center gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
+        <section aria-labelledby="perfil-nome" className="pt-2 sm:pt-4">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-0">
             <div data-reveal className="min-w-0">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
-                <span className="inline-flex shrink-0 self-start rounded-full bg-surface p-1.5 shadow-float sm:self-center">
+                <span className="inline-flex shrink-0 self-start rounded-full p-1 ring-1 ring-border sm:self-center">
                   <RepresentativeAvatar name={rep.ballotName} photoUrl={rep.photoUrl} size="xl" />
                 </span>
                 <div className="min-w-0">
                   {active && (
                     <div className="flex flex-wrap gap-2">
                       <span className="pill">{OFFICE_LABEL[active.office]}</span>
-                      <span className="inline-flex items-center rounded-full bg-surface/80 px-3 py-1 text-[0.8125rem] font-medium text-muted-foreground">
+                      <span className="inline-flex items-center rounded-full border border-border px-3 py-1 text-[0.8125rem] font-medium text-muted-foreground">
                         {active.isActive ? "Em exercício" : "Fora do exercício"}
                       </span>
                     </div>
@@ -159,7 +155,10 @@ export default async function RepresentativePage({
               )}
             </div>
 
-            <div data-reveal className="glass p-5 sm:p-7">
+            <div
+              data-reveal
+              className="border-t border-border pt-8 lg:border-l lg:border-t-0 lg:py-2 lg:pl-12 lg:pt-2"
+            >
               <h2 className="text-sm font-medium text-muted-foreground">Resumo do mandato</h2>
               <div className="mt-4 flex items-center gap-5">
                 <PresenceRing rate={rate} />
@@ -174,8 +173,8 @@ export default async function RepresentativePage({
                   </p>
                 </div>
               </div>
-              <dl className="mt-6 grid grid-cols-2 gap-2.5">
-                <div className="rounded-2xl bg-muted p-4">
+              <dl className="mt-6 grid grid-cols-2 gap-x-8">
+                <div className="border-t border-border pt-4">
                   <dt className="text-xs text-muted-foreground">Votos registrados</dt>
                   <dd
                     className="mt-1 text-[1.75rem] font-semibold leading-none tabular-nums tracking-[-0.04em]"
@@ -184,7 +183,7 @@ export default async function RepresentativePage({
                     {stats.totalVotes.toLocaleString("pt-BR")}
                   </dd>
                 </div>
-                <div className="rounded-2xl bg-muted p-4">
+                <div className="border-t border-border pt-4">
                   <dt className="text-xs text-muted-foreground">Projetos como autor</dt>
                   <dd
                     className="mt-1 text-[1.75rem] font-semibold leading-none tabular-nums tracking-[-0.04em]"
@@ -204,13 +203,16 @@ export default async function RepresentativePage({
           </div>
         </section>
 
-        <nav aria-label="Seções do perfil" className="mt-5 overflow-x-auto [scrollbar-width:none]">
+        <nav
+          aria-label="Seções do perfil"
+          className="mt-10 overflow-x-auto border-y border-border py-3 [scrollbar-width:none]"
+        >
           <ul className="flex gap-2">
             {sections.map((s) => (
               <li key={s.href} className="shrink-0">
                 <a
                   href={s.href}
-                  className="inline-flex h-10 items-center rounded-full bg-muted px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                 >
                   {s.label}
                 </a>
@@ -245,7 +247,7 @@ export default async function RepresentativePage({
             description="Cada voto nominal publicado pela Câmara, com o registro oficial."
           />
           {voteKeys.length > 0 && stats.totalVotes > 0 && (
-            <div className="panel mt-8 p-5 sm:p-8">
+            <div className="mt-8 border-y border-border py-6 sm:py-8">
               <div
                 className="flex h-3 gap-[3px] overflow-hidden rounded-full"
                 role="img"
@@ -396,12 +398,15 @@ export default async function RepresentativePage({
           {authored.length === 0 ? (
             <p className="mt-6 text-muted-foreground">Nenhum projeto publicado com esta autoria.</p>
           ) : (
-            <ul data-stagger className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <ul
+              data-stagger
+              className="mt-8 grid grid-cols-1 gap-x-10 border-t border-border md:grid-cols-2 lg:grid-cols-3"
+            >
               {authored.map((p) => (
-                <li key={p.id}>
+                <li key={p.id} className="border-b border-border">
                   <Link
                     href={`/projetos-de-lei/${p.id}`}
-                    className="group flex h-full min-h-44 flex-col rounded-[1.75rem] bg-surface p-6 shadow-soft ring-1 ring-border transition-transform duration-300 ease-[var(--ease-out)] hover:-translate-y-1"
+                    className="group flex h-full min-h-44 flex-col py-6"
                   >
                     <span className="self-start">
                       <StageBadge stage={p.stage} />
@@ -421,12 +426,12 @@ export default async function RepresentativePage({
 
         <section aria-labelledby="mandato-title" id="mandato" className="scroll-mt-24">
           <SectionHead id="mandato-title" label="Mandato" title="Mandato, eleição e contatos" />
-          <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-x-16 gap-y-10 lg:grid-cols-2">
             {rep.elections.map((e) => (
               <section
                 key={e.id}
                 aria-labelledby={`eleicao-${e.year}`}
-                className="rounded-3xl border border-border bg-surface p-6 sm:p-7 lg:col-span-2"
+                className="border-t border-border pt-6 lg:col-span-2"
               >
                 <h3 id={`eleicao-${e.year}`} className="text-xl font-semibold tracking-[-0.03em]">
                   Eleição de {e.year}
@@ -437,7 +442,7 @@ export default async function RepresentativePage({
               </section>
             ))}
 
-            <div className="rounded-3xl border border-border bg-surface p-6 sm:p-7">
+            <div className="border-t border-border pt-6">
               <h3 className="text-xl font-semibold tracking-[-0.03em]">Canais oficiais</h3>
               {rep.contacts.length === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -476,7 +481,7 @@ export default async function RepresentativePage({
               )}
             </div>
 
-            <div className="rounded-3xl border border-border bg-surface p-6 sm:p-7">
+            <div className="border-t border-border pt-6">
               <h3 className="text-xl font-semibold tracking-[-0.03em]">Mandatos</h3>
               <ul className="mt-4 space-y-4">
                 {rep.terms.map((t) => (

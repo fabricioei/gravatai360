@@ -94,14 +94,11 @@ export function ReportDashboard({ stats }: { stats: ReportStats }) {
     },
   ];
   return (
-    <dl
-      data-stagger
-      className="grid grid-cols-2 gap-3 rounded-[1.75rem] bg-muted p-3 sm:p-4 lg:grid-cols-4"
-    >
+    <dl data-stagger className="grid grid-cols-2 gap-x-6 border-t border-border lg:grid-cols-4">
       {items.map((it, i) => (
         <div
           key={it.label}
-          className={`rounded-[1.25rem] bg-surface p-4 shadow-[var(--shadow-soft)] sm:p-5 ${i === 0 ? "col-span-2 lg:col-span-1" : ""}`}
+          className={`border-b border-border py-5 lg:border-b-0 ${i === 0 ? "col-span-2 lg:col-span-1" : ""}`}
         >
           <dt className="text-sm font-medium text-muted-foreground">{it.label}</dt>
           <dd className="stat-value">{it.value}</dd>
@@ -230,7 +227,7 @@ export function ReportCard({ r }: { r: ReportListRow }) {
   return (
     <Link
       href={reportUrl(r)}
-      className="group flex h-full gap-4 rounded-[1.375rem] border border-border bg-surface p-3 transition-[box-shadow,border-color] duration-200 hover:border-foreground/15 hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
+      className="group flex h-full gap-4 py-4 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {cover ? (
         // eslint-disable-next-line @next/next/no-img-element
