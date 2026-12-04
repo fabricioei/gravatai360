@@ -2,10 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { OPENBOT_FORMAT, OPENBOT_MAX_ITEMS, blockedHostsFromEnv } from "@g360/ai";
 import { prisma } from "@g360/database";
 import { INBOX_PENDING_LIMIT, receiveSubmission } from "@g360/database/agent-inbox";
-import { recordAudit, recordSecurityEvent } from "@/lib/audit";
+import { recordAudit } from "@/lib/audit";
 import { getMunicipality } from "@/lib/data";
-import { bearerMatches, processBatch } from "@/lib/openbot-inbox";
-import { authRateLimitStore } from "@/lib/rate-limit-store";
+import { ipOf, openbotGuard } from "@/lib/openbot-guard";
+import { processBatch } from "@/lib/openbot-inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -17,33 +17,11 @@ export const dynamic = "force-dynamic";
 const MAX_BYTES = 256 * 1024;
 const DAILY_LIMIT = Math.max(Number(process.env.OPENBOT_DAILY_LIMIT) || 200, 1);
 
-function ipOf(req: NextRequest) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip");
-}
-
 const fail = (status: number, erro: string, extra: Record<string, unknown> = {}) =>
   NextResponse.json({ formato: OPENBOT_FORMAT, erro, ...extra }, { status });
 
-/** Barra tentativas repetidas e confere o token. Devolve a resposta de erro, ou null se pode seguir. */
-async function guard(req: NextRequest) {
-  const token = process.env.OPENBOT_INBOX_TOKEN;
-  if (!token || token.length < 32) return fail(503, "Entrada do OpenBot desligada neste servidor.");
-  const ip = ipOf(req);
-  const rl = await authRateLimitStore().consume(`openbot:${ip ?? "sem-ip"}`, {
-    window: 60,
-    max: 30,
-  });
-  if (!rl.allowed) {
-    const res = fail(429, "Muitas chamadas. Aguarde e tente de novo.");
-    res.headers.set("Retry-After", String(rl.retryAfter ?? 60));
-    return res;
-  }
-  if (!bearerMatches(req.headers.get("authorization"), token)) {
-    await recordSecurityEvent("openbot_token_invalid", null, { path: "/api/openbot/envios" }, ip);
-    return fail(401, "Token inválido.");
-  }
-  return null;
-}
+const guard = (req: NextRequest) =>
+  openbotGuard(req, { format: OPENBOT_FORMAT, path: "/api/openbot/envios", bucket: "openbot" });
 
 async function room() {
   const [today, pending] = await Promise.all([

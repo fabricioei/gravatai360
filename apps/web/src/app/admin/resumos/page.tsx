@@ -45,6 +45,7 @@ export default async function SummariesAdmin() {
   if (!m) return <p>Município não cadastrado. Rode o seed do banco.</p>;
   const aiCfg = summaryAiConfig();
   const ai = aiCfg !== null;
+  const openbotOn = (process.env.OPENBOT_INBOX_TOKEN ?? "").length >= 32;
   const [drafts, published, usedToday, ...candidates] = await Promise.all([
     prisma.plainSummary.findMany({
       where: { municipalityId: m.id, status: "AWAITING_REVIEW" },
@@ -84,8 +85,13 @@ export default async function SummariesAdmin() {
         </p>
         <p className="text-sm">
           {ai
-            ? `Rascunhos nas últimas 24 horas: ${usedToday} de ${SUMMARY_DAILY_LIMIT}. Quem escreve: ${summaryProviderLabel(aiCfg)}.`
-            : "A IA não está configurada (OPENAI_API_KEY ou OpenBot no .env do servidor). Dá para revisar e publicar os rascunhos que já existem."}
+            ? `Rascunhos nas últimas 24 horas: ${usedToday} de ${SUMMARY_DAILY_LIMIT}. Pelo botão, quem escreve: ${summaryProviderLabel(aiCfg)}.`
+            : `Rascunhos nas últimas 24 horas: ${usedToday} de ${SUMMARY_DAILY_LIMIT}. O botão de gerar está desligado (sem OPENAI_API_KEY no servidor).`}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {openbotOn
+            ? "O OpenBot também busca a fila sozinho e envia rascunhos pela entrada dele (/api/openbot/resumos). Eles aparecem aqui marcados como “openbot”, conferidos pelo mesmo verificador."
+            : "A entrada do OpenBot está desligada (OPENBOT_INBOX_TOKEN no servidor). Com ela ligada, o OpenBot escreve os rascunhos sem usar a chave da OpenAI."}
         </p>
       </section>
 
@@ -199,13 +205,15 @@ export default async function SummariesAdmin() {
         </ul>
       </section>
 
-      {ai && (
+      {(ai || openbotOn) && (
         <section className="space-y-4" aria-labelledby="gerar">
           <h2 id="gerar" className="section-title">
-            Gerar rascunhos
+            {ai ? "Gerar rascunhos" : "Fila sem resumo"}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Cada clique pede até 5 rascunhos, dos registros públicos mais recentes ainda sem resumo.
+            {ai
+              ? "Cada clique pede até 5 rascunhos, dos registros públicos mais recentes ainda sem resumo. "
+              : "Fila que o OpenBot busca, dos registros públicos mais recentes ainda sem resumo. "}
             “O que muda para você” só vale para projetos de lei e emendas, que podem mudar regras;
             requerimentos, moções e indicações já têm a explicação fixa na página.
           </p>
@@ -218,12 +226,14 @@ export default async function SummariesAdmin() {
                     <span className="font-medium">{SUMMARY_KINDS[k]}</span> ·{" "}
                     {n === 0 ? "nenhum sem resumo" : `${n >= 50 ? "50 ou mais" : n} sem resumo`}
                   </span>
-                  <form action={generateSummaries}>
-                    <input type="hidden" name="kind" value={k} />
-                    <Button type="submit" size="sm" variant="outline" disabled={n === 0}>
-                      Gerar rascunhos<span className="sr-only"> de {SUMMARY_KINDS[k]}</span>
-                    </Button>
-                  </form>
+                  {ai && (
+                    <form action={generateSummaries}>
+                      <input type="hidden" name="kind" value={k} />
+                      <Button type="submit" size="sm" variant="outline" disabled={n === 0}>
+                        Gerar rascunhos<span className="sr-only"> de {SUMMARY_KINDS[k]}</span>
+                      </Button>
+                    </form>
+                  )}
                 </li>
               );
             })}

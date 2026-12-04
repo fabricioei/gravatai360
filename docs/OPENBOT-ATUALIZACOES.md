@@ -5,7 +5,9 @@ Gravataí e enviam ao portal:
 
 - **notas** para o “Acontece em Gravataí” (central `/noticias`, filtro “Acontece em Gravataí”, e início do site);
 - **sugestões de atualização** de registros (um projeto votado, uma lei publicada, uma sessão nova, uma
-  licitação que mudou).
+  licitação que mudou);
+- **rascunhos de resumos em linguagem simples** para `/admin/resumos`, pela rota `/api/openbot/resumos`
+  (mesmo token; contrato `g360.resumos/v1` em [RESUMOS-OPENBOT.md](RESUMOS-OPENBOT.md)).
 
 **Nada vai ao ar sem revisão humana.** O envio cai na fila do painel (`/admin/openbot`); uma pessoa com papel
 de Editor ou superior confere na fonte, ajusta o texto se precisar e publica. Sugestões viram tarefa: a pessoa

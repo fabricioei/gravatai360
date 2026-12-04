@@ -90,3 +90,56 @@ test("cidadão não acessa o painel de resumos", async ({ page }, testInfo) => {
   await page.goto("/admin/resumos");
   await expect(page).toHaveURL(/\/entrar\?retorno=/);
 });
+
+test("OpenBot busca a fila, verificador barra número inventado e rascunho cai na revisão", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Fluxo da API e do painel testado no desktop.");
+  const TOKEN = "e2e-inbox-".padEnd(64, "x");
+  const auth = { Authorization: `Bearer ${TOKEN}` };
+  const url = "/api/openbot/resumos";
+  expect((await request.get(url)).status()).toBe(401);
+
+  const queue = await request.get(`${url}?tipo=contract&limite=20`, { headers: auth });
+  expect(queue.status()).toBe(200);
+  const q = (await queue.json()) as {
+    instrucoes: { resumo: string };
+    itens: { tipo: string; id: string; titulo: string; hash: string; texto_oficial: string }[];
+  };
+  expect(q.instrucoes.resumo).toContain("linguagem simples");
+  const it = q.itens.find((i) => i.titulo === "Contrato 31/2026");
+  expect(it, "contrato da fixture na fila").toBeTruthy();
+  expect(it!.texto_oficial).toContain("Objeto");
+
+  const send = (resumo: string) =>
+    request.post(url, {
+      headers: auth,
+      data: {
+        formato: "g360.resumos/v1",
+        agente: "e2e",
+        resumos: [{ tipo: "contract", id: it!.id, hash: it!.hash, resumo }],
+      },
+    });
+  const bad = await (await send("A prefeitura contratou uma reforma por R$ 99.000,00.")).json();
+  expect(bad.resultados[0].situacao).toBe("recusado");
+  expect(bad.resultados[0].problemas.join(" ")).toContain("99000");
+
+  const good = await (
+    await send("A prefeitura contratou a reforma de uma escola infantil.")
+  ).json();
+  expect(good.resultados[0].situacao).toBe("recebido");
+  const again = await (await send("Outro texto para o mesmo contrato.")).json();
+  expect(again.resultados[0].situacao).toBe("ja_tem_resumo");
+
+  await signUpAdminWithMfa(page, context, "Rui Revisor");
+  await page.goto("/admin/resumos");
+  const item = page.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "Contrato 31/2026" }),
+  });
+  await expect(item.getByText("openbot:e2e")).toBeVisible();
+  await expect(item.getByLabel(/Resumo \(até 900 caracteres\)/)).toHaveValue(
+    "A prefeitura contratou a reforma de uma escola infantil.",
+  );
+});
