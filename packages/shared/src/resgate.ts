@@ -276,3 +276,61 @@ export function dailyCumulative(
   }
   return out;
 }
+
+/** Faixas do mapa (5 tons de um só azul). Bairros com menos de 3 assinaturas não recebem faixa. */
+export const RESCUE_SUPPORT_BANDS = [
+  "#dbe6f7",
+  "#a9c2ea",
+  "#6d93d6",
+  "#3363b8",
+  "#0a2a66",
+] as const;
+
+/** Limites das faixas a partir do maior bairro (sempre inteiros, crescentes). */
+export function supportBreaks(max: number): number[] {
+  if (max < 3) return [];
+  const step = Math.max(Math.ceil(max / 5), 1);
+  const raw = [1, 2, 3, 4].map((i) => Math.max(3, i * step)).concat(max);
+  return [...new Set(raw)].filter((b) => b <= max).sort((a, b) => a - b);
+}
+
+/** Cor da faixa: espalha as faixas existentes pelos 5 tons (a última é sempre o tom mais escuro). */
+export function bandColor(band: number, total: number): string {
+  const ramp = RESCUE_SUPPORT_BANDS;
+  if (total <= 1) return ramp[ramp.length - 1]!;
+  return ramp[Math.round((band * (ramp.length - 1)) / (total - 1))]!;
+}
+
+export function bandOf(count: number | null, breaks: number[]): number | null {
+  if (count === null || breaks.length === 0) return null;
+  const i = breaks.findIndex((b) => count <= b);
+  return i === -1 ? breaks.length - 1 : i;
+}
+
+// ——— Monitor de novidades (OpenBot → revisão humana) ———
+
+export const RESCUE_UPDATES_FORMAT = "g360.resgate/v1";
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url()
+  .refine((u) => u.startsWith("https://"), "Use um link https.");
+
+/** Lote de novidades enviado pelo agente. Tudo entra como pendente; só vai ao ar com aprovação. */
+export const rescueUpdatesBatchSchema = z.object({
+  formato: z.literal(RESCUE_UPDATES_FORMAT),
+  itens: z
+    .array(
+      z.object({
+        titulo: z.string().trim().min(8).max(200),
+        resumo: z.string().trim().min(20).max(1000),
+        fonte_url: httpsUrl,
+        fonte_nome: z.string().trim().min(2).max(120),
+        documento_url: httpsUrl.optional(),
+      }),
+    )
+    .min(1)
+    .max(10),
+});
+export type RescueUpdatesBatch = z.infer<typeof rescueUpdatesBatchSchema>;

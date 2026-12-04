@@ -230,3 +230,172 @@ test("mural com foto autorizada passa pela moderação; painel edita a linha do 
     `UPDATE rescue_timeline_steps SET status='AWAITING_DEFINITION', description=NULL, "sourceUrl"=NULL, "sourceLabel"=NULL WHERE slug='mobilizacao'`,
   );
 });
+
+test("etapa 2: vereadores, contato, impacto, sugestões e documentos", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "fluxo completo só no computador");
+  const stamp = Date.now();
+  const sugText = `Formar convênio com o SAMU para treinamento conjunto ${stamp}`;
+  const docTitle = `Ata de reunião sobre o resgate ${stamp}`;
+  await sql(`DELETE FROM rescue_rep_positions`);
+  await sql(`DELETE FROM rescue_suggestions WHERE text LIKE 'Formar convênio com o SAMU%'`);
+  await sql(`DELETE FROM rescue_documents WHERE title LIKE 'Ata de reunião sobre o resgate %'`);
+
+  await page.goto("/resgate-voluntario#vereadores");
+  const alfa = page.locator("#vereadores li").filter({ hasText: "Vereadora Teste Alfa" });
+  // Sem manifestação registrada: nunca aparece como oposição.
+  await expect(alfa.getByText("Sem manifestação pública localizada")).toBeVisible();
+  await expect(alfa.getByText("Projeto ainda não protocolado")).toBeVisible();
+  // Contato: só canal institucional, abre no aparelho da pessoa.
+  await alfa.getByRole("button", { name: /Escrever para/ }).click();
+  await expect(alfa.getByLabel("Sua mensagem (edite como quiser)")).toHaveValue(
+    /Vereadora Teste Alfa/,
+  );
+  await expect(alfa.getByRole("link", { name: "Abrir no meu e-mail" })).toHaveAttribute(
+    "href",
+    /^mailto:alfa@example\.org\?subject=/,
+  );
+  // Impacto sem dado conferido.
+  await expect(
+    page.locator("#impacto").getByText("Dados aguardando confirmação").first(),
+  ).toBeVisible();
+
+  // Sugestão pública → moderação.
+  await page.goto("/resgate-voluntario#solucoes");
+  await page.getByLabel("Sua sugestão").fill(sugText);
+  await page.waitForTimeout(3100);
+  await page.getByRole("button", { name: "Enviar sugestão" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Sugestão recebida" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(sugText)).toHaveCount(0);
+
+  await signUpAdminWithMfa(page, context);
+  await page.goto("/admin/resgate/sugestoes");
+  await page.getByRole("button", { name: `Aprovar sugestão: ${sugText.slice(0, 40)}` }).click();
+  await expect(
+    page.getByRole("button", { name: `Aprovar sugestão: ${sugText.slice(0, 40)}` }),
+  ).toHaveCount(0);
+  await page.goto("/resgate-voluntario#solucoes");
+  await expect(page.getByText(sugText)).toBeVisible();
+
+  // Posicionamento: "apoio" sem fonte é recusado; com fonte e data vai ao ar.
+  await page.goto("/admin/resgate/vereadores");
+  const row = page.locator("li#vereadora-teste-alfa");
+  await row.getByLabel("Classificação").selectOption("SUPPORT");
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST"),
+    row.getByRole("button", { name: /^Salvar/ }).click(),
+  ]);
+  expect(await sql(`SELECT 1 FROM rescue_rep_positions`)).toHaveLength(0);
+  await page.goto("/admin/resgate/vereadores");
+  await row.getByLabel("Classificação").selectOption("SUPPORT");
+  await row.getByLabel("Data da manifestação").fill("2026-11-20");
+  await row
+    .getByLabel("Trecho ou resumo fiel da manifestação")
+    .fill("Defendeu o projeto em plenário.");
+  await row.getByLabel("Fonte (link)").fill("https://example.org/sessao");
+  await row.getByLabel("Nome da fonte").fill("Ata da sessão");
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    row.getByRole("button", { name: /^Salvar/ }).click(),
+  ]);
+  await page.goto("/resgate-voluntario#vereadores");
+  await expect(alfa.getByText("Apoio declarado")).toBeVisible();
+  await expect(alfa.getByRole("link", { name: "Ata da sessão" })).toBeVisible();
+
+  // Documento cadastrado aparece na biblioteca e respeita os filtros.
+  await page.goto("/admin/resgate/documentos");
+  const form = page
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Cadastrar documento" }) });
+  await form.getByLabel("Título").fill(docTitle);
+  await form.getByLabel("Categoria").selectOption("HEARING_MINUTES");
+  await form.getByLabel("Data do documento").fill("2026-11-10");
+  await form.getByLabel("Link do documento original (https)").fill("https://example.org/ata.pdf");
+  await form.getByLabel("Fonte (órgão, veículo)").fill("Câmara Municipal");
+  await form.getByLabel("Publicado no site").check();
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    form.getByRole("button", { name: "Cadastrar documento" }).click(),
+  ]);
+  await page.goto(`/resgate-voluntario/documentos?q=${stamp}`);
+  await expect(page.getByRole("link", { name: docTitle })).toBeVisible();
+  await page.goto(`/resgate-voluntario/documentos?q=${stamp}&categoria=COURT_DECISION`);
+  await expect(page.getByRole("link", { name: docTitle })).toHaveCount(0);
+  await a11yAndOverflow(page);
+
+  await sql(`DELETE FROM rescue_rep_positions`);
+});
+
+test("etapa 3: apoio por bairro, relatório em PDF e novidades revisadas", async ({
+  page,
+  context,
+  request,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "fluxo completo só no computador");
+  const stamp = Date.now();
+  const title = `Câmara recebe ofício sobre o resgate ${stamp}`;
+  await sql(`DELETE FROM rescue_updates WHERE title LIKE 'Câmara recebe ofício sobre o resgate %'`);
+
+  await page.goto("/resgate-voluntario#apoio-por-bairro");
+  await expect(
+    page.getByRole("heading", { name: "Gravataí inteira pedindo a mesma coisa" }),
+  ).toBeVisible();
+  // Nenhum ponto ou endereço: só totais por bairro.
+  await expect(page.locator("#apoio-por-bairro")).not.toContainText(/rua |avenida /i);
+
+  // Relatório consolidado, sem e-mail.
+  await page.goto("/resgate-voluntario/relatorio");
+  await expect(page.getByRole("heading", { level: 1, name: /Gravataí pela Vida/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Salvar em PDF ou imprimir" })).toBeVisible();
+  await expect(page.locator("article")).not.toContainText("@");
+  await a11yAndOverflow(page);
+
+  // Monitor: o agente envia; nada vai ao ar antes da revisão.
+  const token = "e2e-inbox-".padEnd(64, "x");
+  const denied = await request.post("/api/openbot/resgate", {
+    headers: { authorization: "Bearer errado".padEnd(40, "x") },
+    data: {},
+  });
+  expect(denied.status()).toBe(401);
+  const bad = await request.post("/api/openbot/resgate", {
+    headers: { authorization: `Bearer ${token}` },
+    data: {
+      formato: "g360.resgate/v1",
+      itens: [{ titulo: title, resumo: "curto", fonte_url: "http://x" }],
+    },
+  });
+  expect(bad.status()).toBe(422);
+  const item = {
+    titulo: title,
+    resumo: "Ofício pede inclusão do projeto na pauta da próxima sessão.",
+    fonte_url: `https://example.org/oficio-${stamp}`,
+    fonte_nome: "Câmara Municipal",
+  };
+  const ok = await request.post("/api/openbot/resgate", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { formato: "g360.resgate/v1", itens: [item, item] },
+  });
+  expect(ok.status()).toBe(200);
+  const res = (await ok.json()) as { resultados: { situacao: string }[] };
+  expect(res.resultados.map((r) => r.situacao)).toEqual(["recebido", "duplicado"]);
+  await page.goto("/resgate-voluntario#linha-do-tempo");
+  await expect(page.getByText(title)).toHaveCount(0);
+
+  await signUpAdminWithMfa(page, context);
+  await page.goto("/admin/resgate/novidades");
+  await page.getByRole("button", { name: `Publicar novidade: ${title.slice(0, 40)}` }).click();
+  await expect(
+    page.getByRole("button", { name: `Publicar novidade: ${title.slice(0, 40)}` }),
+  ).toHaveCount(0);
+  await page.goto("/resgate-voluntario#linha-do-tempo");
+  await expect(page.getByText(title)).toBeVisible();
+
+  for (const path of ["/admin/resgate/apoiadores", "/admin/resgate/relatorios"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await sql(`DELETE FROM rescue_updates WHERE title LIKE 'Câmara recebe ofício sobre o resgate %'`);
+});

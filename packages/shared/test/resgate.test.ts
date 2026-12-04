@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  rescueUpdatesBatchSchema,
+  RESCUE_SUPPORT_BANDS,
+  bandColor,
+  bandOf,
+  supportBreaks,
   coverPlacement,
   dailyCumulative,
   looksAutomated,
@@ -80,5 +85,52 @@ describe("resgate voluntário", () => {
       { day: "2026-12-02", count: 0, total: 1 },
       { day: "2026-12-03", count: 2, total: 3 },
     ]);
+  });
+});
+
+describe("faixas do mapa por bairro", () => {
+  it("sem bairro com 3 ou mais, não há faixas", () => {
+    expect(supportBreaks(2)).toEqual([]);
+    expect(bandOf(5, [])).toBeNull();
+  });
+  it("faixas crescentes e o menor limite nunca abaixo de 3", () => {
+    const b = supportBreaks(100);
+    expect(b).toEqual([20, 40, 60, 80, 100]);
+    expect(bandOf(3, b)).toBe(0);
+    expect(bandOf(41, b)).toBe(2);
+    expect(bandOf(100, b)).toBe(4);
+    expect(bandOf(null, b)).toBeNull();
+    expect(supportBreaks(4)).toEqual([3, 4]);
+    expect(bandColor(0, 2)).toBe(RESCUE_SUPPORT_BANDS[0]);
+    expect(bandColor(1, 2)).toBe(RESCUE_SUPPORT_BANDS[4]);
+  });
+});
+
+describe("lote de novidades do monitor", () => {
+  const item = {
+    titulo: "Câmara protocola projeto do resgate",
+    resumo: "Projeto foi protocolado e aguarda leitura em plenário.",
+    fonte_url: "https://example.org/noticia",
+    fonte_nome: "Câmara Municipal",
+  };
+  it("aceita item com fonte https", () => {
+    expect(
+      rescueUpdatesBatchSchema.safeParse({ formato: "g360.resgate/v1", itens: [item] }).success,
+    ).toBe(true);
+  });
+  it("recusa fonte sem https, formato errado e lote grande", () => {
+    expect(
+      rescueUpdatesBatchSchema.safeParse({
+        formato: "g360.resgate/v1",
+        itens: [{ ...item, fonte_url: "http://example.org" }],
+      }).success,
+    ).toBe(false);
+    expect(rescueUpdatesBatchSchema.safeParse({ formato: "x", itens: [item] }).success).toBe(false);
+    expect(
+      rescueUpdatesBatchSchema.safeParse({
+        formato: "g360.resgate/v1",
+        itens: Array(11).fill(item),
+      }).success,
+    ).toBe(false);
   });
 });

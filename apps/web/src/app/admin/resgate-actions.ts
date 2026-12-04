@@ -311,3 +311,254 @@ export async function saveCampaignSettings(fd: FormData) {
   );
   refresh();
 }
+
+// ——— Vereadores (posicionamento público documentado) ———
+
+const positionSchema = z.object({
+  representativeId: id,
+  stance: z.enum(["SUPPORT", "AGAINST", "NONE_FOUND", "AWAITING_VOTE"]),
+  statement: opt(600),
+  sourceUrl: optUrl,
+  sourceLabel: opt(120),
+  statedAt: optDate,
+});
+
+/** Apoio ou contrário declarado só com fonte pública e data. */
+export async function saveRepPosition(fd: FormData) {
+  const viewer = await authorizeAction("content.edit");
+  const input = positionSchema.parse(Object.fromEntries(fd));
+  if (
+    (input.stance === "SUPPORT" || input.stance === "AGAINST") &&
+    (!input.sourceUrl || !input.statedAt)
+  )
+    throw new Error(
+      "Apoio ou contrário declarado exige fonte pública (link) e data da manifestação.",
+    );
+  const { representativeId, ...data } = input;
+  const before = await prisma.rescueRepPosition.findUnique({ where: { representativeId } });
+  await prisma.rescueRepPosition.upsert({
+    where: { representativeId },
+    create: { representativeId, ...data, updatedById: viewer.user.id },
+    update: { ...data, updatedById: viewer.user.id },
+  });
+  await audit(
+    viewer.user.id,
+    "rescue.position.update",
+    "rescue_rep_position",
+    representativeId,
+    before,
+    data,
+  );
+  refresh();
+}
+
+// ——— Compromissos ———
+
+/** Linhas "AAAA-MM-DD | texto | https://fonte" viram a lista de atualizações. */
+function parseUpdates(raw: string | undefined) {
+  if (!raw?.trim()) return [];
+  return raw
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 30)
+    .map((l) => {
+      const [date = "", text = "", sourceUrl = ""] = l.split("|").map((p) => p.trim());
+      if (!text) throw new Error(`Atualização sem texto: "${l}"`);
+      if (sourceUrl && !/^https:\/\//.test(sourceUrl))
+        throw new Error(`Fonte da atualização precisa começar com https://: "${l}"`);
+      return {
+        date: date.slice(0, 20),
+        text: text.slice(0, 400),
+        sourceUrl: sourceUrl || undefined,
+      };
+    });
+}
+
+const commitmentSchema = z.object({
+  id: z.string().max(64).optional(),
+  title: z.string().trim().min(5).max(200),
+  authority: z.string().trim().min(3).max(160),
+  announcedAt: optDate,
+  deadline: optDate,
+  deadlineLabel: opt(120),
+  sourceUrl: z
+    .string()
+    .trim()
+    .regex(/^https:\/\//, "Fonte documental obrigatória (https://)")
+    .max(500),
+  sourceLabel: opt(120),
+  status: z.enum(["FULFILLED", "IN_PROGRESS", "AWAITING_RESPONSE", "DEADLINE_PASSED_UNPROVEN"]),
+  updates: z.string().max(8000).optional(),
+  published: z
+    .string()
+    .optional()
+    .transform((v) => v === "on"),
+});
+
+export async function saveCommitment(fd: FormData) {
+  const viewer = await authorizeAction("content.edit");
+  const { id: cid, updates, ...rest } = commitmentSchema.parse(Object.fromEntries(fd));
+  if (rest.status === "DEADLINE_PASSED_UNPROVEN" && !rest.deadline)
+    throw new Error("'Prazo encerrado' exige a data do prazo anunciado.");
+  if (rest.status === "DEADLINE_PASSED_UNPROVEN" && rest.deadline && rest.deadline > new Date())
+    throw new Error("O prazo informado ainda não terminou.");
+  const data = { ...rest, updates: parseUpdates(updates) };
+  if (cid) {
+    const before = await prisma.rescueCommitment.findUniqueOrThrow({ where: { id: cid } });
+    await prisma.rescueCommitment.update({ where: { id: cid }, data });
+    await audit(viewer.user.id, "rescue.commitment.update", "rescue_commitment", cid, before, data);
+  } else {
+    const row = await prisma.rescueCommitment.create({ data });
+    await audit(
+      viewer.user.id,
+      "rescue.commitment.create",
+      "rescue_commitment",
+      row.id,
+      undefined,
+      data,
+    );
+  }
+  refresh();
+}
+
+// ——— Documentos ———
+
+const docSchema = z.object({
+  id: z.string().max(64).optional(),
+  title: z.string().trim().min(5).max(200),
+  category: z.enum([
+    "BILL",
+    "HEARING_MINUTES",
+    "COURT_DECISION",
+    "LEGAL_OPINION",
+    "NEWS",
+    "OFFICIAL_NOTE",
+    "REGULARIZATION",
+    "PARTICIPATION_REPORT",
+    "OTHER",
+  ]),
+  date: optDate,
+  url: z
+    .string()
+    .trim()
+    .regex(/^https:\/\//, "Link do documento precisa começar com https://")
+    .max(500),
+  sourceLabel: z.string().trim().min(2).max(120),
+  summary: opt(800),
+  published: z
+    .string()
+    .optional()
+    .transform((v) => v === "on"),
+});
+
+export async function saveRescueDocument(fd: FormData) {
+  const viewer = await authorizeAction("content.edit");
+  const { id: did, ...data } = docSchema.parse(Object.fromEntries(fd));
+  if (did) {
+    const before = await prisma.rescueDocument.findUniqueOrThrow({ where: { id: did } });
+    await prisma.rescueDocument.update({ where: { id: did }, data });
+    await audit(viewer.user.id, "rescue.document.update", "rescue_document", did, before, data);
+  } else {
+    let slug = slugify(data.title);
+    if (await prisma.rescueDocument.findUnique({ where: { slug } }))
+      slug = `${slug}-${Date.now() % 100000}`;
+    const row = await prisma.rescueDocument.create({ data: { ...data, slug } });
+    await audit(
+      viewer.user.id,
+      "rescue.document.create",
+      "rescue_document",
+      row.id,
+      undefined,
+      data,
+    );
+  }
+  refresh();
+}
+
+// ——— Indicadores ———
+
+const indicatorSchema = z.object({
+  key: z.string().min(1).max(40),
+  value: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v.replace(/\./g, "").replace(",", ".") : null))
+    .refine((v) => v === null || /^-?\d+(\.\d{1,2})?$/.test(v), "Valor numérico inválido."),
+  source: opt(160),
+  sourceUrl: optUrl,
+  period: opt(80),
+  methodology: opt(800),
+  published: z
+    .string()
+    .optional()
+    .transform((v) => v === "on"),
+});
+
+/** Indicador publicado exige valor, fonte, período e metodologia. */
+export async function saveRescueIndicator(fd: FormData) {
+  const viewer = await authorizeAction("content.edit");
+  const { key, ...data } = indicatorSchema.parse(Object.fromEntries(fd));
+  if (data.published && (!data.value || !data.source || !data.period || !data.methodology))
+    throw new Error("Para publicar, informe valor, fonte, período de referência e metodologia.");
+  const before = await prisma.rescueIndicator.findUniqueOrThrow({ where: { key } });
+  await prisma.rescueIndicator.update({ where: { key }, data });
+  await audit(viewer.user.id, "rescue.indicator.update", "rescue_indicator", key, before, data);
+  refresh();
+}
+
+// ——— Sugestões ———
+
+export async function moderateSuggestion(fd: FormData) {
+  const viewer = await authorizeAction("moderation.review");
+  const input = z
+    .object({ id, decision: z.enum(["approve", "reject"]), adminNote: opt(500) })
+    .parse(Object.fromEntries(fd));
+  await prisma.rescueSuggestion.update({
+    where: { id: input.id },
+    data: {
+      moderation: input.decision === "approve" ? "APPROVED" : "REJECTED",
+      adminNote: input.adminNote,
+    },
+  });
+  await audit(viewer.user.id, `rescue.suggestion.${input.decision}`, "rescue_suggestion", input.id);
+  refresh();
+}
+
+// ——— Novidades (monitor) ———
+
+export async function reviewRescueUpdate(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const input = z
+    .object({ id, decision: z.enum(["approve", "reject"]) })
+    .parse(Object.fromEntries(fd));
+  await prisma.rescueUpdate.update({
+    where: { id: input.id },
+    data: {
+      status: input.decision === "approve" ? "APPROVED" : "REJECTED",
+      reviewedById: viewer.user.id,
+      reviewedAt: new Date(),
+    },
+  });
+  await audit(viewer.user.id, `rescue.update.${input.decision}`, "rescue_update", input.id);
+  refresh();
+}
+
+export async function addRescueUpdate(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const data = z
+    .object({
+      title: z.string().trim().min(8).max(200),
+      summary: z.string().trim().min(20).max(1000),
+      sourceUrl: z.string().trim().url().startsWith("https://"),
+      sourceLabel: z.string().trim().min(2).max(120),
+      documentUrl: optUrl,
+    })
+    .parse(Object.fromEntries(fd));
+  const row = await prisma.rescueUpdate.create({
+    data: { ...data, status: "APPROVED", reviewedById: viewer.user.id, reviewedAt: new Date() },
+  });
+  await audit(viewer.user.id, "rescue.update.create", "rescue_update", row.id, undefined, data);
+  refresh();
+}
