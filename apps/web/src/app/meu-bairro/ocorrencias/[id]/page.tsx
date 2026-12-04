@@ -203,7 +203,7 @@ export default async function OccurrencePage({
         </header>
 
         {r.status === "DUPLICATE" && r.duplicateOf && (
-          <p className="panel mt-6 p-5 text-sm">
+          <p className="mt-6 border-l-2 border-warning pl-4 text-sm">
             Este problema já tinha sido registrado.{" "}
             <Link href={reportUrl(r.duplicateOf)} className="font-medium underline">
               Veja e apoie a ocorrência original
@@ -241,10 +241,10 @@ export default async function OccurrencePage({
 
         <section
           aria-label="Apoio e compartilhamento"
-          className="mt-6 flex flex-col gap-3 rounded-[1.75rem] bg-muted p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          className="mt-6 flex flex-col gap-3 rounded-[1.75rem] bg-accent-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
         >
           <div className="flex items-center gap-3">
-            <span className="grid size-12 place-items-center rounded-full bg-surface text-accent-strong shadow-[var(--shadow-soft)]">
+            <span className="grid size-12 place-items-center rounded-full bg-surface text-accent-strong">
               <HandHeart className="size-6" aria-hidden="true" />
             </span>
             <p>

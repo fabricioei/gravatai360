@@ -50,11 +50,14 @@ function Block({
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="panel p-6 text-muted-foreground">{empty}</p>
+        <p className="border-y border-border py-6 text-muted-foreground">{empty}</p>
       ) : (
-        <ul data-stagger className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <ul
+          data-stagger
+          className="grid grid-cols-1 gap-x-10 border-t border-border md:grid-cols-2"
+        >
           {rows.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className="border-b border-border">
               <ReportCard r={r} />
             </li>
           ))}
@@ -85,8 +88,7 @@ export default async function NeighborhoodReportsPage({ params }: Props) {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden">
-        <div aria-hidden="true" className="mesh -z-10 opacity-50" />
+      <section>
         <div className="container-page pb-6 pt-6 sm:pb-10 sm:pt-12">
           <Link
             href="/meu-bairro"
@@ -108,7 +110,7 @@ export default async function NeighborhoodReportsPage({ params }: Props) {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href={newHref}
-              className="press inline-flex h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-colors hover:bg-primary/85"
+              className="press inline-flex h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/85"
             >
               <Plus className="size-5" aria-hidden="true" />
               Registrar um problema aqui
