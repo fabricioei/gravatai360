@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card } from "@g360/ui";
 import { IDEA_CATEGORIES, IDEA_STATUS, formatDate } from "@g360/shared";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, headerButton } from "@/components/page-header";
 import { Pager } from "@/components/procurement";
 import { listIdeas, publicName } from "@/lib/participation";
 
@@ -44,14 +44,12 @@ export default async function IdeasPage({
         eyebrow="Participação"
         title="Ideias para Gravataí"
         description="Propostas de quem vive a cidade. As mais apoiadas são levadas ao poder público pela equipe, e o andamento fica registrado aqui."
-      >
-        <Link
-          href="/ideias/nova"
-          className="mt-4 inline-flex h-11 items-center rounded-xl bg-foreground px-5 text-sm font-medium text-background"
-        >
-          Enviar uma ideia
-        </Link>
-      </PageHeader>
+        actions={
+          <Link href="/ideias/nova" className={headerButton.solid}>
+            Enviar uma ideia
+          </Link>
+        }
+      />
       <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
         <form method="get" className="panel flex flex-wrap gap-2 p-3">
           <label htmlFor="categoria" className="sr-only">

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader, headerButton } from "@/components/page-header";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { SectionHead } from "@/components/section-head";
 import { RegisterFab, ReportCard, ReportDashboard } from "@/components/meu-bairro";
 import { ReportMap } from "@/components/report-map";
@@ -88,36 +89,19 @@ export default async function NeighborhoodReportsPage({ params }: Props) {
 
   return (
     <>
-      <section>
-        <div className="container-page pb-6 pt-6 sm:pb-10 sm:pt-12">
-          <Link
-            href="/meu-bairro"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Meu Bairro, Minha Voz
+      <PageHeader
+        back={{ href: "/meu-bairro", label: "Meu Bairro, Minha Voz" }}
+        eyebrow="Bairro de Gravataí"
+        photo="praca"
+        title={n.name}
+        description={`O que os moradores do ${n.name} mostraram, quem foi acionado e o que já foi resolvido.`}
+        actions={
+          <Link href={newHref} className={headerButton.solid}>
+            <Plus className="size-5" aria-hidden="true" />
+            Registrar um problema aqui
           </Link>
-          <p className="pill mt-4">Bairro de Gravataí</p>
-          <h1
-            data-reveal
-            className="mt-4 max-w-[18ch] text-balance text-[2.5rem] font-semibold leading-[1] tracking-[-0.05em] sm:text-6xl"
-          >
-            {n.name}
-          </h1>
-          <p className="mt-4 max-w-[52ch] text-pretty text-lg leading-relaxed text-muted-foreground">
-            O que os moradores do {n.name} mostraram, quem foi acionado e o que já foi resolvido.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={newHref}
-              className="press inline-flex h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/85"
-            >
-              <Plus className="size-5" aria-hidden="true" />
-              Registrar um problema aqui
-            </Link>
-          </div>
-        </div>
-      </section>
+        }
+      />
 
       <div className="container-page space-y-12 pb-28 pt-6 sm:space-y-16 sm:pb-16">
         <section aria-labelledby="painel" className="space-y-5">

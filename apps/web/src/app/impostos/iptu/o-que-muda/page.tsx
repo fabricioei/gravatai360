@@ -12,7 +12,7 @@ import {
   ufmFractionToCents,
   ufmToCents,
 } from "@g360/shared";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, headerButton } from "@/components/page-header";
 import { Ext, QuickAnswers, TaxSection, TaxSources, reais } from "@/components/tax";
 
 export const metadata: Metadata = {
@@ -44,24 +44,22 @@ export default function IptuChangePage() {
         eyebrow="IPTU 2027"
         title="O que muda no IPTU com a nova planta de valores"
         description="A Prefeitura refez o cálculo do valor dos imóveis da cidade, que vinha de 1997, e baixou as alíquotas. Para alguns o IPTU sobe, para outros cai. Quem vai pagar mais sobe aos poucos, até 2030."
-      >
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link
-            href="/impostos/simulador"
-            className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-sm font-medium text-background"
-          >
-            Simular o meu IPTU 2027
-          </Link>
-          <a
-            href={TAX_SOURCES.lc16.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="press inline-flex h-12 items-center rounded-full border border-border px-6 text-sm font-medium"
-          >
-            Ler a lei
-          </a>
-        </div>
-      </PageHeader>
+        actions={
+          <>
+            <Link href="/impostos/simulador" className={headerButton.solid}>
+              Simular o meu IPTU 2027
+            </Link>
+            <a
+              href={TAX_SOURCES.lc16.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={headerButton.outline}
+            >
+              Ler a lei
+            </a>
+          </>
+        }
+      />
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
         <div className="fact-row" data-stagger>
