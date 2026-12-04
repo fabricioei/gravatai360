@@ -32,6 +32,7 @@ export function reportAuthor(r: { anonymous: boolean; user: { name: string } }) 
 export async function listCategories(opts: { activeOnly?: boolean } = {}) {
   return prisma.reportCategoryConfig.findMany({
     where: opts.activeOnly ? { active: true } : {},
+    include: { agency: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
 }
@@ -248,7 +249,7 @@ export async function getReport(
     where: isProtocol(idOrProtocol) ? { protocol: idOrProtocol } : { id: idOrProtocol },
     include: {
       user: { select: { name: true } },
-      categoryRef: true,
+      categoryRef: { include: { agency: true } },
       neighborhood: { select: { name: true, slug: true } },
       media: { orderBy: [{ phase: "asc" }, { sortOrder: "asc" }] },
       _count: { select: { supports: true } },

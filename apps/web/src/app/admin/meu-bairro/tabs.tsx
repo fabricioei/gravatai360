@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   { href: "/admin/meu-bairro", label: "Ocorrências" },
   { href: "/admin/meu-bairro/categorias", label: "Categorias" },
+  { href: "/admin/meu-bairro/orgaos", label: "Quem resolve" },
   { href: "/admin/meu-bairro/bairros", label: "Bairros" },
 ] as const;
 

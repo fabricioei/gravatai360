@@ -2,7 +2,12 @@
 import { useActionState } from "react";
 import { Button, Input, Label } from "@g360/ui";
 import { REPORT_ICONS } from "@g360/shared";
-import { editReport, saveCategory, type AdminFormState } from "@/app/admin/meu-bairro-actions";
+import {
+  editReport,
+  saveAgency,
+  saveCategory,
+  type AdminFormState,
+} from "@/app/admin/meu-bairro-actions";
 
 const area =
   "w-full rounded-2xl border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -108,7 +113,9 @@ export function ReportEditForm({
 /** Formulário de categoria (nova ou existente). */
 export function CategoryForm({
   category,
+  agencies,
 }: {
+  agencies: { id: string; label: string }[];
   category?: {
     id: string;
     name: string;
@@ -116,6 +123,7 @@ export function CategoryForm({
     icon: string;
     color: string;
     sector: string | null;
+    agencyId: string | null;
     active: boolean;
     sortOrder: number;
   };
@@ -166,14 +174,20 @@ export function CategoryForm({
         />
       </div>
       <div className="grid gap-1">
-        <Label htmlFor={`${p}-sector`}>Setor responsável sugerido</Label>
-        <Input
-          id={`${p}-sector`}
-          name="sector"
-          defaultValue={category?.sector ?? ""}
-          maxLength={160}
-          placeholder="Ex.: Secretaria de Obras"
-        />
+        <Label htmlFor={`${p}-agency`}>Quem resolve</Label>
+        <select
+          id={`${p}-agency`}
+          name="agencyId"
+          defaultValue={category?.agencyId ?? ""}
+          className={select}
+        >
+          <option value="">Ainda não definido</option>
+          {agencies.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="grid gap-1">
         <Label htmlFor={`${p}-order`}>Ordem</Label>
@@ -209,6 +223,107 @@ export function CategoryForm({
             </>
           ) : (
             "Criar categoria"
+          )}
+        </Button>
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Órgão responsável (novo ou existente). Só com fonte oficial e data da conferência. */
+export function AgencyForm({
+  agency,
+}: {
+  agency?: {
+    id: string;
+    name: string;
+    acronym: string | null;
+    channels: string | null;
+    url: string | null;
+    sourceUrl: string;
+    checkedAt: string;
+    active: boolean;
+  };
+}) {
+  const [state, action, pending] = useActionState(saveAgency, { ok: false });
+  const p = agency ? `ag-${agency.id}` : "ag-novo";
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-2">
+      {agency && <input type="hidden" name="id" value={agency.id} />}
+      <div className="grid gap-1">
+        <Label htmlFor={`${p}-name`}>Nome oficial</Label>
+        <Input id={`${p}-name`} name="name" defaultValue={agency?.name} maxLength={160} required />
+      </div>
+      <div className="grid gap-1">
+        <Label htmlFor={`${p}-acronym`}>Sigla</Label>
+        <Input
+          id={`${p}-acronym`}
+          name="acronym"
+          defaultValue={agency?.acronym ?? ""}
+          maxLength={20}
+        />
+      </div>
+      <div className="grid gap-1 sm:col-span-2">
+        <Label htmlFor={`${p}-channels`}>Canais oficiais (como estão na fonte)</Label>
+        <textarea
+          id={`${p}-channels`}
+          name="channels"
+          rows={2}
+          maxLength={500}
+          defaultValue={agency?.channels ?? ""}
+          className={area}
+        />
+      </div>
+      <div className="grid gap-1">
+        <Label htmlFor={`${p}-url`}>Página oficial</Label>
+        <Input
+          id={`${p}-url`}
+          name="url"
+          type="url"
+          defaultValue={agency?.url ?? ""}
+          maxLength={500}
+        />
+      </div>
+      <div className="grid gap-1">
+        <Label htmlFor={`${p}-source`}>Fonte oficial dos dados</Label>
+        <Input
+          id={`${p}-source`}
+          name="sourceUrl"
+          type="url"
+          defaultValue={agency?.sourceUrl ?? ""}
+          maxLength={500}
+          required
+        />
+      </div>
+      <div className="grid gap-1">
+        <Label htmlFor={`${p}-checked`}>Conferido em</Label>
+        <Input
+          id={`${p}-checked`}
+          name="checkedAt"
+          type="date"
+          defaultValue={agency?.checkedAt ?? ""}
+          required
+        />
+      </div>
+      <label className="flex min-h-11 items-center gap-2 self-end text-sm">
+        <input
+          type="checkbox"
+          name="active"
+          value="1"
+          defaultChecked={agency?.active ?? true}
+          className="size-4"
+        />
+        Ativo no site
+      </label>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <Button type="submit" size="sm" variant={agency ? "outline" : "primary"} disabled={pending}>
+          {agency ? (
+            <>
+              Salvar<span className="sr-only"> órgão {agency.name}</span>
+            </>
+          ) : (
+            "Cadastrar órgão"
           )}
         </Button>
         <Feedback state={state} />

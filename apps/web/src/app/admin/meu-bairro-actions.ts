@@ -2,7 +2,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@g360/database";
-import { PUBLIC_REPORT_STATUSES, reportCategoryConfigSchema } from "@g360/shared";
+import {
+  PUBLIC_REPORT_STATUSES,
+  publicAgencySchema,
+  reportCategoryConfigSchema,
+} from "@g360/shared";
 import { recordAudit } from "@/lib/audit";
 import { authorizeAction, clientIp } from "@/lib/admin-auth";
 import { reportUrl } from "@/lib/reports";
@@ -192,6 +196,7 @@ const categoryForm = z.object({
   icon: z.string(),
   color: z.string(),
   sector: z.string().optional(),
+  agencyId: z.string().optional(),
   active: z.string().optional(),
   sortOrder: z.string(),
 });
@@ -203,6 +208,7 @@ export async function saveCategory(_prev: AdminFormState, fd: FormData): Promise
   const p = reportCategoryConfigSchema.safeParse({
     ...raw,
     sector: raw.sector?.trim() || undefined,
+    agencyId: raw.agencyId?.trim() || undefined,
     active: raw.active === "1",
   });
   if (!p.success) return { ok: false, message: p.error.issues[0]?.message ?? "Dados inválidos." };
@@ -210,12 +216,15 @@ export async function saveCategory(_prev: AdminFormState, fd: FormData): Promise
   const clash = await prisma.reportCategoryConfig.findUnique({ where: { slug: d.slug } });
   if (clash && clash.id !== raw.id)
     return { ok: false, message: "Já existe uma categoria com esse endereço." };
+  if (d.agencyId && !(await prisma.publicAgency.findUnique({ where: { id: d.agencyId } })))
+    return { ok: false, message: "Órgão inválido." };
   const data = {
     name: d.name,
     slug: d.slug,
     icon: d.icon,
     color: d.color.toLowerCase(),
     sector: d.sector ?? null,
+    agencyId: d.agencyId ?? null,
     active: d.active,
     sortOrder: d.sortOrder,
   };
@@ -238,6 +247,7 @@ export async function saveCategory(_prev: AdminFormState, fd: FormData): Promise
           icon: before.icon,
           color: before.color,
           sector: before.sector,
+          agencyId: before.agencyId,
           active: before.active,
           sortOrder: before.sortOrder,
         }
@@ -249,4 +259,73 @@ export async function saveCategory(_prev: AdminFormState, fd: FormData): Promise
   revalidatePath("/meu-bairro");
   revalidatePath("/meu-bairro/novo");
   return { ok: true, message: before ? "Categoria atualizada." : "Categoria criada." };
+}
+
+const agencyForm = z.object({
+  id: z.string().max(64).optional(),
+  name: z.string(),
+  acronym: z.string().optional(),
+  channels: z.string().optional(),
+  url: z.string().optional(),
+  sourceUrl: z.string(),
+  checkedAt: z.string(),
+  active: z.string().optional(),
+});
+
+/**
+ * Cria ou edita um órgão responsável. Exige a fonte oficial e a data da conferência: o site mostra
+ * os dois ao morador. Órgãos não são apagados: desative para tirar do site.
+ */
+export async function saveAgency(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const viewer = await authorizeAction("content.edit");
+  const raw = agencyForm.parse(Object.fromEntries(fd));
+  const blank = (v?: string) => (v?.trim() ? v.trim() : undefined);
+  const p = publicAgencySchema.safeParse({
+    name: raw.name,
+    acronym: blank(raw.acronym),
+    channels: blank(raw.channels),
+    url: blank(raw.url),
+    sourceUrl: raw.sourceUrl,
+    checkedAt: raw.checkedAt,
+    active: raw.active === "1",
+  });
+  if (!p.success) return { ok: false, message: p.error.issues[0]?.message ?? "Dados inválidos." };
+  const d = p.data;
+  const data = {
+    name: d.name,
+    acronym: d.acronym ?? null,
+    channels: d.channels ?? null,
+    url: d.url ?? null,
+    sourceUrl: d.sourceUrl,
+    checkedAt: d.checkedAt,
+    active: d.active,
+  };
+  const before = raw.id ? await prisma.publicAgency.findUnique({ where: { id: raw.id } }) : null;
+  if (raw.id && !before) return { ok: false, message: "Órgão não encontrado." };
+  const saved = before
+    ? await prisma.publicAgency.update({ where: { id: before.id }, data })
+    : await prisma.publicAgency.create({ data });
+  await recordAudit({
+    actorId: viewer.user.id,
+    action: before ? "agency.update" : "agency.create",
+    entityType: "public_agency",
+    entityId: saved.id,
+    before: before
+      ? {
+          name: before.name,
+          acronym: before.acronym,
+          channels: before.channels,
+          url: before.url,
+          sourceUrl: before.sourceUrl,
+          checkedAt: before.checkedAt.toISOString().slice(0, 10),
+          active: before.active,
+        }
+      : undefined,
+    after: { ...data, checkedAt: d.checkedAt.toISOString().slice(0, 10) },
+    ip: await clientIp(),
+  });
+  revalidatePath("/admin/meu-bairro/orgaos");
+  revalidatePath("/admin/meu-bairro/categorias");
+  revalidatePath("/meu-bairro/novo");
+  return { ok: true, message: before ? "Órgão atualizado." : "Órgão cadastrado." };
 }

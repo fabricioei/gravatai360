@@ -9,11 +9,15 @@ async function a11yAndOverflow(page: Page) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    ),
-  ).toBe(false);
+  const wide = await page.evaluate(() => {
+    const w = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= w) return [];
+    return [...document.querySelectorAll("body *")]
+      .filter((el) => el.getBoundingClientRect().right > w + 1)
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)}`);
+  });
+  expect(wide, "elementos que passam da largura da tela").toEqual([]);
 }
 
 /** JPEG com EXIF (marca e modelo de câmera fictícios) para provar que os metadados somem. */
@@ -24,57 +28,66 @@ async function photoWithExif() {
     .toBuffer();
 }
 
-async function stepToProblem(page: Page, hint: string) {
-  await page.getByRole("button", { name: /Seguir sem foto|Continuar/ }).click();
+/** Escolhe a categoria e o local (etapas 1 e 2) e chega à etapa "Conte e envie". */
+async function toLastStep(page: Page, category: string, hint: string) {
+  await page.getByText(category, { exact: true }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Rua e ponto de referência").fill(hint);
   await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Conte e envie" })).toBeVisible();
 }
 
-test("registro em etapas é acessível e aponta o que falta em cada etapa", async ({ page }) => {
+async function giveTitle(page: Page, title: string) {
+  await page.getByText("Dar um título (opcional)").click();
+  await page.getByLabel("Título", { exact: true }).fill(title);
+}
+
+test("registro em 3 etapas é acessível, mostra para onde vai e aponta o que falta", async ({
+  page,
+}) => {
   await signUp(page, "Eva Teste", uniqueEmail("bairro"));
   await page.goto("/meu-bairro/novo");
   await a11yAndOverflow(page);
-  await expect(page.getByRole("heading", { name: "Mostre o problema" })).toBeVisible();
-  await page.getByRole("button", { name: "Seguir sem foto" }).click();
+  await expect(page.getByRole("heading", { name: "Qual é o problema?" })).toBeVisible();
+  // 14 categorias administráveis, com o nome de cada uma
+  await expect(page.getByRole("radio")).toHaveCount(14);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Escolha o tipo de problema.")).toBeVisible();
+  await page.getByText("Iluminação pública", { exact: true }).click();
+  // Sem órgão cadastrado com fonte oficial, o site não inventa: a equipe identifica o setor.
+  await expect(page.getByRole("heading", { name: "Para onde vai" })).toBeVisible();
+  await expect(
+    page.getByText("Identifica o setor responsável da Prefeitura e encaminha pelo canal oficial", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await a11yAndOverflow(page);
+  await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { name: "Onde fica?" })).toBeFocused();
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("Escreva a rua e um ponto de referência")).toBeVisible();
   await page.getByLabel("Rua e ponto de referência").fill("Rua Fictícia, perto da escola");
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByRole("heading", { name: "Qual é o problema?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Conte e envie" })).toBeVisible();
+  await page.getByRole("button", { name: "Enviar ocorrência" }).click();
+  await expect(page.getByText("Conte o problema em poucas palavras")).toBeVisible();
+  await expect(
+    page.getByText("Sem título, usamos o tipo e o local", { exact: false }),
+  ).toBeAttached();
   await a11yAndOverflow(page);
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByText("Escolha a categoria.")).toBeVisible();
-  await expect(page.getByText("Título: escreva ao menos 5 caracteres.")).toBeVisible();
-  await expect(page.getByText("Descrição: escreva ao menos 20 caracteres.")).toBeVisible();
-  // 14 categorias administráveis, com o nome de cada uma
-  await expect(page.getByRole("radio")).toHaveCount(14);
-  await page.getByText("Iluminação pública", { exact: true }).click();
-  await page.getByLabel("Título").fill("Poste apagado");
-  await page
-    .getByLabel("O que está acontecendo?")
-    .fill("Poste apagado há duas semanas na esquina.");
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByRole("heading", { name: "Confira e envie" })).toBeVisible();
-  await expect(page.getByText("Iluminação pública: Poste apagado")).toBeVisible();
-  // Voltar para editar mantém o que foi escrito
-  await page.getByRole("button", { name: "Editar Local" }).click();
+  // Alterar o local mantém o que foi escrito
+  await page.getByRole("button", { name: "Alterar Local" }).click();
   await expect(page.getByLabel("Rua e ponto de referência")).toHaveValue(
     "Rua Fictícia, perto da escola",
   );
-  await a11yAndOverflow(page);
 });
 
 test("anonimato público: o nome do autor não aparece na ocorrência", async ({ page }) => {
   await signUp(page, "Olga Anônima Sobrenome", uniqueEmail("anon"));
   await page.goto("/meu-bairro/novo");
-  await stepToProblem(page, "Rua Fictícia Anônima, perto da praça");
-  await page.getByText("Praças e parques", { exact: true }).click();
-  await page.getByLabel("Título").fill("Brinquedo quebrado na praça");
-  await page
-    .getByLabel("O que está acontecendo?")
-    .fill("O balanço está quebrado e com ferro exposto, perigoso para crianças.");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await toLastStep(page, "Praças e parques", "Rua Fictícia Anônima, perto da praça");
+  // Sem título: o servidor monta "Categoria: local"
+  await page.getByLabel("O que está acontecendo?").fill("Balanço quebrado.");
   await page.getByText("Anônimo no site").click();
   await page.getByRole("button", { name: "Enviar ocorrência" }).click();
   await page.waitForURL(/\/meu-bairro\/ocorrencias\/G360-\d{4}-\d{6}\?enviado=1/);
@@ -82,11 +95,16 @@ test("anonimato público: o nome do autor não aparece na ocorrência", async ({
   await expect(page.getByText("por Morador anônimo")).toBeVisible();
   await expect(page.getByRole("main").getByText("Olga")).toHaveCount(0);
   const protocol = new URL(page.url()).pathname.split("/").pop()!;
-  const [row] = await sql<{ anonymous: boolean; slug: string; status: string }>(
-    `SELECT r.anonymous, c.slug, r.status FROM citizen_reports r JOIN report_categories c ON c.id = r."categoryId" WHERE r.protocol = $1`,
+  const [row] = await sql<{ anonymous: boolean; slug: string; status: string; title: string }>(
+    `SELECT r.anonymous, c.slug, r.status, r.title FROM citizen_reports r JOIN report_categories c ON c.id = r."categoryId" WHERE r.protocol = $1`,
     [protocol],
   );
-  expect(row).toEqual({ anonymous: true, slug: "pracas-e-parques", status: "UNDER_MODERATION" });
+  expect(row).toEqual({
+    anonymous: true,
+    slug: "pracas-e-parques",
+    status: "UNDER_MODERATION",
+    title: "Praças e parques: Rua Fictícia Anônima, perto da praça",
+  });
   await a11yAndOverflow(page);
 });
 
@@ -102,6 +120,14 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await sql(
     `DELETE FROM citizen_reports WHERE "locationHint" LIKE 'Rua Fictícia %, esquina com a Rua Teste'`,
   );
+  // Órgão de teste (fonte e data obrigatórias) ligado à categoria de buracos
+  await sql(
+    `INSERT INTO public_agencies (id, name, acronym, channels, "sourceUrl", "checkedAt", "updatedAt")
+     VALUES ('ag_e2e', 'Secretaria Municipal de Teste', 'SMTE', 'Telefone (51) 0000-0000',
+             'https://example.org/fonte-oficial', '2026-12-04', now())
+     ON CONFLICT (id) DO NOTHING`,
+  );
+  await sql(`UPDATE report_categories SET "agencyId" = 'ag_e2e' WHERE slug = 'buracos-nas-ruas'`);
   const tag = Date.now().toString(36);
   const hint = `Rua Fictícia ${tag}, esquina com a Rua Teste`;
   const title = `Buraco grande ${tag}`;
@@ -111,23 +137,25 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   const authorEmail = uniqueEmail("autor");
   await signUp(page, "Fábio Morador Sobrenome", authorEmail);
   await page.goto("/meu-bairro/novo");
-  await page.getByLabel("Escolher da galeria").setInputFiles({
-    name: "buraco.jpg",
-    mimeType: "image/jpeg",
-    buffer: await photoWithExif(),
-  });
-  await expect(page.getByRole("img", { name: "Foto 1 escolhida" })).toBeVisible();
+  await page.getByText("Buracos nas ruas", { exact: true }).click();
+  // Órgão cadastrado com fonte: o morador vê quem resolve antes de enviar
+  await expect(page.getByText("Quem resolve: Secretaria Municipal de Teste (SMTE)")).toBeVisible();
+  await expect(page.getByText("Canal oficial do órgão: Telefone (51) 0000-0000")).toBeVisible();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Usar minha localização" }).click();
   await expect(page.getByText("Localização aproximada adicionada")).toBeVisible();
   await page.getByLabel("Rua e ponto de referência").fill(hint);
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByText("Buracos nas ruas", { exact: true }).click();
-  await page.getByLabel("Título").fill(title);
   await page
     .getByLabel("O que está acontecendo?")
     .fill("Buraco grande no meio da pista, carros desviam pela contramão.");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Da galeria").setInputFiles({
+    name: "buraco.jpg",
+    mimeType: "image/jpeg",
+    buffer: await photoWithExif(),
+  });
+  await expect(page.getByRole("img", { name: "Foto 1 escolhida" })).toBeVisible();
+  await giveTitle(page, title);
   await page.getByRole("button", { name: "Enviar ocorrência" }).click();
   await page.waitForURL(/\/meu-bairro\/ocorrencias\/G360-\d{4}-\d{6}\?enviado=1/);
   const reportPath = new URL(page.url()).pathname;
@@ -174,6 +202,9 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await page.getByRole("link", { name: `Gerenciar ${protocol}` }).click();
   await page.waitForURL(`**/admin/meu-bairro/${protocol}`);
   await page.getByLabel("Nova situação").selectOption("FORWARDED");
+  await expect(page.getByLabel("Encaminhada para / canal")).toHaveValue(
+    "Secretaria Municipal de Teste (SMTE)",
+  );
   await page.getByLabel("Encaminhada para / canal").fill("Ouvidoria (teste)");
   await page.getByLabel("Protocolo oficial").fill("OUV-123");
   await page.getByRole("button", { name: "Salvar situação" }).click();
@@ -197,6 +228,8 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(page.getByText("Encaminhamento realizado", { exact: true })).toBeVisible();
   await expect(page.getByText("Protocolo oficial: OUV-123")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quem resolve" })).toBeVisible();
+  await expect(page.getByText("Quem resolve: Secretaria Municipal de Teste (SMTE)")).toBeVisible();
   await expect(page.getByText("Próxima etapa esperada: Vereador respondeu.")).toBeVisible();
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
@@ -208,17 +241,15 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await context.setGeolocation({ latitude: -29.9443, longitude: -50.9921 });
   await signUp(page, "Gina Vizinha", uniqueEmail("vizinha"));
   await page.goto("/meu-bairro/novo");
-  await page.getByRole("button", { name: "Seguir sem foto" }).click();
+  await page.getByText("Buracos nas ruas", { exact: true }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Usar minha localização" }).click();
   await expect(page.getByText("Localização aproximada adicionada")).toBeVisible();
   await page.getByLabel("Rua e ponto de referência").fill("Perto da esquina da Rua Teste");
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByText("Buracos nas ruas", { exact: true }).click();
-  await page.getByLabel("Título").fill("Buraco enorme");
   await page
     .getByLabel("O que está acontecendo?")
     .fill("Tem um buraco enorme nessa rua, já furou pneu de vizinho.");
-  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Enviar ocorrência" }).click();
   const alert = page.getByRole("alert").filter({ hasText: "Já existe uma ocorrência parecida" });
   await expect(alert).toBeVisible();
@@ -310,7 +341,8 @@ test("página do bairro e mapa: contorno, indicadores, ponto no mapa e bairro j�
   // Vindo do bairro, o formulário já abre com ele escolhido.
   await signUp(page, "Paula Bairro", uniqueEmail("bairro"));
   await page.goto(`/meu-bairro/novo?bairro=${slug}`);
-  await page.getByRole("button", { name: /Seguir sem foto|Continuar/ }).click();
+  await page.getByText("Iluminação pública", { exact: true }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByLabel("Bairro")).toHaveValue(n!.id);
   await expect(page.getByRole("region", { name: /Mapa para marcar o local/ })).toBeVisible();
 
@@ -391,6 +423,16 @@ test("painel do Meu Bairro: lista, foto oculta, correção, juntar duplicada, ca
   await nova.getByRole("button", { name: "Criar categoria" }).click();
   await expect(nova.getByText("Categoria criada.")).toBeVisible();
 
+  // Órgão responsável: fonte oficial obrigatória
+  await page.goto("/admin/meu-bairro/orgaos");
+  await a11yAndOverflow(page);
+  const orgao = page.getByRole("region", { name: "Novo órgão" });
+  await orgao.getByLabel("Nome oficial").fill(`Órgão Teste ${tag}`);
+  await orgao.getByLabel("Fonte oficial dos dados").fill("https://example.org/orgao");
+  await orgao.getByLabel("Conferido em").fill("2026-12-04");
+  await orgao.getByRole("button", { name: "Cadastrar órgão" }).click();
+  await expect(orgao.getByText("Órgão cadastrado.")).toBeVisible();
+
   // Bairros (só leitura)
   await page.goto("/admin/meu-bairro/bairros");
   await expect(page.getByRole("heading", { level: 1, name: "Meu Bairro" })).toBeVisible();
@@ -418,6 +460,10 @@ test("painel do Meu Bairro: lista, foto oculta, correção, juntar duplicada, ca
       "report.export",
     ]),
   );
+  const [ag] = await sql<{ n: number }>(
+    `SELECT count(*)::int AS n FROM audit_logs WHERE action = 'agency.create' AND "createdAt" > now() - interval '10 minutes'`,
+  );
+  expect(ag!.n).toBeGreaterThan(0);
 
   // Anônimo não vê a foto oculta nem o painel
   await context.clearCookies();
@@ -426,4 +472,5 @@ test("painel do Meu Bairro: lista, foto oculta, correção, juntar duplicada, ca
   await expect(page).toHaveURL(/\/entrar/);
 
   await sql(`DELETE FROM report_categories WHERE slug = $1`, [`teste-${tag}`]);
+  await sql(`DELETE FROM public_agencies WHERE name = $1`, [`Órgão Teste ${tag}`]);
 });

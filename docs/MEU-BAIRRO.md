@@ -127,3 +127,19 @@ atualizados (polígono e fonte) e o aviso de "não oficial" some.
   vêm do comando `bairros:importar`.
 - A seção "Ocorrências publicadas" da Moderação virou um link para cá; a aprovação de novas ocorrências
   continua na Moderação.
+
+## Registro em 3 passos e "Quem resolve"
+
+- O formulário /meu-bairro/novo tem 3 passos: **o que é** (categoria), **onde fica** (localização ou
+  rua) e **conte e envie** (descrição curta, foto opcional, título opcional). Sem título, o servidor usa
+  "Categoria: local". A descrição precisa de 10 letras.
+- **Quem resolve** (/admin/meu-bairro/orgaos, permissão de editor): cadastro dos órgãos (secretaria,
+  autarquia, concessionária) com nome oficial, sigla, canais oficiais, página oficial, **fonte oficial
+  obrigatória** e **data da conferência**. Em Categorias, cada categoria é ligada ao órgão.
+- O morador vê "Para onde vai" ao escolher a categoria e no envio, e "Quem resolve" na página da
+  ocorrência, com a fonte e a data. Sem órgão cadastrado, o texto diz que a equipe identifica o setor da
+  Prefeitura e encaminha pelo canal oficial (nada é inventado).
+- O envio ao órgão continua sendo feito pela equipe (situação "Encaminhada", com o órgão já preenchido).
+  Envio automático por e-mail ou WhatsApp a órgãos e vereadores só depois de autorização.
+- Vereadores não têm bairro oficial (são eleitos pela cidade toda); por isso a ocorrência fica pública
+  para todos acompanharem, sem atribuir um vereador ao bairro.

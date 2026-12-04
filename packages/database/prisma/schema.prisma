@@ -1337,11 +1337,35 @@ model ReportCategoryConfig {
   legacyCategory ReportCategory @default(OTHER)
   active         Boolean        @default(true)
   sortOrder      Int            @default(0)
+  /// Órgão que resolve problemas desta categoria (só órgãos com fonte oficial).
+  agencyId       String?
+  agency         PublicAgency?  @relation(fields: [agencyId], references: [id])
   createdAt      DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
   reports        CitizenReport[]
 
   @@map("report_categories")
+}
+
+/// Órgão público que resolve um tipo de problema (secretaria, autarquia, concessionária). Cadastrado
+/// pela equipe só com dados de fonte oficial: cada órgão guarda o link da fonte e a data da conferência.
+model PublicAgency {
+  id         String   @id @default(cuid())
+  name       String
+  acronym    String?
+  /// Canais oficiais de atendimento, como aparecem na fonte (telefone, WhatsApp, formulário).
+  channels   String?
+  /// Página oficial do órgão ou do serviço.
+  url        String?
+  /// Onde os dados foram conferidos (obrigatório).
+  sourceUrl  String
+  checkedAt  DateTime @db.Date
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  categories ReportCategoryConfig[]
+
+  @@map("public_agencies")
 }
 
 /// Fotos (e vídeos, quando habilitados) de uma ocorrência. Sempre regravadas sem metadados.
