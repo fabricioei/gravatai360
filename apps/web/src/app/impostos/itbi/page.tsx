@@ -51,7 +51,7 @@ export default async function ItbiPage({ searchParams }: { searchParams: Promise
       />
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
-        <div className="stat-row" data-stagger>
+        <div className="fact-row" data-stagger>
           <div>
             <p className="text-sm text-muted-foreground">Alíquota geral</p>
             <p className="stat-value">{formatRate(ITBI.rate)}</p>
@@ -161,15 +161,14 @@ export default async function ItbiPage({ searchParams }: { searchParams: Promise
                 </p>
               )}
               {!result && !error && (
-                <p className="panel p-6 leading-relaxed text-muted-foreground sm:p-8">
+                <p className="border-t border-border pt-6 leading-relaxed text-muted-foreground">
                   Digite o valor do imóvel e toque em Calcular.
                 </p>
               )}
               {result && (
-                <div className="relative isolate overflow-hidden rounded-[2rem] p-2 sm:p-3">
-                  <div className="mesh -z-10" aria-hidden="true" />
-                  <div className="glass p-6 sm:p-8">
-                    <p className="pill">Estimativa</p>
+                <div className="rounded-[1.75rem] bg-accent-soft">
+                  <div className="p-6 sm:p-8">
+                    <p className="label-mono text-accent-strong">Estimativa</p>
                     <p className="mt-5 text-sm text-muted-foreground">ITBI a pagar</p>
                     <p className="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-6xl">
                       {reais(result.taxCents)}
@@ -217,8 +216,8 @@ export default async function ItbiPage({ searchParams }: { searchParams: Promise
           title="Isenções e casos sem imposto"
           description="A isenção é pedida junto com a estimativa fiscal, com os documentos que comprovam a situação (art. 245)."
         >
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
+          <div className="grid grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-2">
+            <div className="border-t border-border pt-6">
               <h3 className="text-lg font-semibold tracking-[-0.02em]">Primeira aquisição</h3>
               <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-relaxed">
                 <li>
@@ -236,7 +235,7 @@ export default async function ItbiPage({ searchParams }: { searchParams: Promise
                 </li>
               </ul>
             </div>
-            <div className="rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
+            <div className="border-t border-border pt-6">
               <h3 className="text-lg font-semibold tracking-[-0.02em]">
                 Não há ITBI, entre outros
               </h3>

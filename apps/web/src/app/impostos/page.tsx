@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { IPTU_CALENDAR, ITBI, TAX_SOURCES, formatRate } from "@g360/shared";
-import { IndexList } from "@/components/index-list";
 import { PageHeader } from "@/components/page-header";
 import { TaxSources, longDay } from "@/components/tax";
 
@@ -36,6 +35,29 @@ const TAXES = [
   },
 ];
 
+const TOOLS = [
+  {
+    href: "/impostos/simulador",
+    title: "Simulador de IPTU",
+    text: "A conta com o valor venal do carnê, faixa por faixa, com os descontos.",
+  },
+  {
+    href: "/impostos/itbi#calculadora",
+    title: "Calculadora de ITBI",
+    text: "Quanto custa o imposto na compra, com ou sem financiamento.",
+  },
+  {
+    href: "/projetos-de-lei?q=tribut",
+    title: "Projetos que mexem com impostos",
+    text: "Propostas na Câmara que alteram tributos ou taxas.",
+  },
+  {
+    href: "/transparencia/receitas",
+    title: "Receitas da Prefeitura",
+    text: "Quanto entra no caixa da cidade, de onde vem, com a fonte oficial.",
+  },
+];
+
 export default function TaxesPage() {
   const cal = IPTU_CALENDAR;
   return (
@@ -46,22 +68,24 @@ export default function TaxesPage() {
         description="Os três impostos que a Prefeitura de Gravataí cobra, explicados sem juridiquês. Cada regra vem com a lei de origem."
       />
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
-        <section
-          aria-label="Os impostos da cidade"
-          className="relative isolate overflow-hidden rounded-[2rem] p-2 sm:p-3"
-        >
-          <div className="mesh -z-10" aria-hidden="true" />
-          <ul className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-3" data-stagger>
-            {TAXES.map((t) => (
-              <li key={t.href}>
+        <section aria-label="Os impostos da cidade">
+          <ul
+            className="grid grid-cols-1 border-y border-border lg:grid-cols-3 lg:divide-x lg:divide-border"
+            data-stagger
+          >
+            {TAXES.map((t, i) => (
+              <li
+                key={t.href}
+                className={`lg:px-8 lg:first:pl-0 lg:last:pr-0 ${i > 0 ? "border-t border-border lg:border-t-0" : ""}`}
+              >
                 <Link
                   href={t.href}
-                  className="glass group flex h-full flex-col p-6 transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-8 [@media(hover:hover)]:hover:-translate-y-0.5"
+                  className="group flex h-full flex-col py-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex items-center justify-between">
                     <span className="text-3xl font-semibold tracking-[-0.045em]">{t.name}</span>
                     <ArrowUpRight
-                      className="size-5 text-muted-foreground transition-colors group-hover:text-accent-strong"
+                      className="size-5 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-strong"
                       aria-hidden="true"
                     />
                   </span>
@@ -76,28 +100,28 @@ export default function TaxesPage() {
 
         <section
           aria-labelledby="iptu-prazo"
-          className="grid grid-cols-1 gap-3 lg:grid-cols-[1.2fr_1fr]"
+          className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16"
         >
-          <div className="rounded-[1.75rem] bg-foreground p-6 text-background sm:p-10">
-            <p className="label-mono opacity-70">IPTU {cal.fiscalYear}</p>
+          <div className="rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
+            <p className="label-mono text-accent-strong">IPTU {cal.fiscalYear}</p>
             <h2
               id="iptu-prazo"
               className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl"
             >
               10% de desconto na cota única até {longDay(cal.singlePayment.until)}
             </h2>
-            <p className="mt-3 opacity-80">
+            <p className="mt-3 text-pretty text-foreground/80">
               Ou {cal.installments.length} parcelas a partir de {longDay(cal.installments[0])}. Quem
               pagou em dia nos anos anteriores ganha até mais 10%.
             </p>
             <Link
               href="/impostos/simulador"
-              className="press mt-6 inline-flex h-12 items-center rounded-full bg-background px-6 text-sm font-medium text-foreground"
+              className="press mt-6 inline-flex h-12 items-center rounded-full bg-foreground px-6 text-sm font-medium text-background"
             >
               Simular o meu IPTU
             </Link>
           </div>
-          <div className="panel flex flex-col justify-center p-6 sm:p-10">
+          <div className="flex flex-col justify-center border-t border-border pt-8 lg:border-t-0 lg:pt-0">
             <p className="text-lg font-semibold tracking-[-0.02em]">Vai comprar um imóvel?</p>
             <p className="mt-2 text-muted-foreground">
               Faça a conta do ITBI e veja se a primeira casa própria é isenta.
@@ -111,30 +135,26 @@ export default function TaxesPage() {
           </div>
         </section>
 
-        <IndexList
-          items={[
-            {
-              href: "/impostos/simulador",
-              title: "Simulador de IPTU",
-              text: "A conta com o valor venal do carnê, faixa por faixa, com os descontos.",
-            },
-            {
-              href: "/impostos/itbi#calculadora",
-              title: "Calculadora de ITBI",
-              text: "Quanto custa o imposto na compra, com ou sem financiamento.",
-            },
-            {
-              href: "/projetos-de-lei?q=tribut",
-              title: "Projetos que mexem com impostos",
-              text: "Propostas na Câmara que alteram tributos ou taxas.",
-            },
-            {
-              href: "/transparencia/receitas",
-              title: "Receitas da Prefeitura",
-              text: "Quanto entra no caixa da cidade, de onde vem, com a fonte oficial.",
-            },
-          ]}
-        />
+        <nav aria-label="Ferramentas e dados">
+          <ul className="grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-16">
+            {TOOLS.map((t) => (
+              <li key={t.href} className="border-b border-border">
+                <Link href={t.href} className="group flex items-start justify-between gap-6 py-6">
+                  <span>
+                    <span className="block text-lg font-semibold tracking-[-0.02em]">
+                      {t.title}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted-foreground">{t.text}</span>
+                  </span>
+                  <ArrowUpRight
+                    className="mt-1 size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-strong"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <TaxSources
           sources={[

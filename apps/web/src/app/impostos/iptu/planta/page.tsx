@@ -35,7 +35,7 @@ const titulo = (s: string) =>
 function Rua({ r, open }: { r: PlantaRuaView; open: boolean }) {
   const igual = r.min === r.max;
   return (
-    <li className="panel p-5 sm:p-6">
+    <li className="py-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold tracking-[-0.02em]">{titulo(r.nome)}</h3>
@@ -143,7 +143,7 @@ export default async function PlantaPage({ searchParams }: { searchParams: Promi
 
           <div id="resultado" aria-live="polite" className="space-y-4">
             {q && total === 0 && (
-              <p className="panel p-6 leading-relaxed sm:p-8">
+              <p className="border-t border-border pt-6 leading-relaxed">
                 Nenhuma rua com “{q}” na planta. Tente só uma parte do nome, sem o tipo (rua,
                 avenida), ou confira a grafia no carnê.
               </p>
@@ -157,7 +157,7 @@ export default async function PlantaPage({ searchParams }: { searchParams: Promi
                       ? `Mostrando ${ruas.length} de ${total} resultados. Inclua o bairro para achar mais rápido.`
                       : `${total} resultados.`}
                 </p>
-                <ul className="space-y-3">
+                <ul className="divide-y divide-border border-y border-border">
                   {ruas.map((r) => (
                     <Rua key={`${r.codigo}-${r.bairro}`} r={r} open={ruas.length === 1} />
                   ))}

@@ -35,32 +35,22 @@ export function QuickAnswers({
   footer?: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby={id}
-      data-reveal
-      className="rounded-[2rem] border border-border bg-surface"
-    >
-      <div className="p-5 pb-2 sm:p-8 sm:pb-3">
-        <h2 id={id} className="section-title">
-          {title}
-        </h2>
-      </div>
-      <dl className="divide-y divide-border">
+    <section aria-labelledby={id} data-reveal>
+      <h2 id={id} className="section-title">
+        {title}
+      </h2>
+      <dl className="mt-6 divide-y divide-border border-y border-border">
         {rows.map((r) => (
           <div
             key={r.q}
-            className="grid grid-cols-1 gap-1.5 px-5 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6 sm:px-8 sm:py-5"
+            className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-[14rem_1fr] sm:gap-8 sm:py-5"
           >
             <dt className="font-semibold">{r.q}</dt>
             <dd className="text-pretty leading-relaxed">{r.a}</dd>
           </div>
         ))}
       </dl>
-      {footer && (
-        <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground sm:px-8">
-          {footer}
-        </div>
-      )}
+      {footer && <div className="pt-3 text-xs text-muted-foreground">{footer}</div>}
     </section>
   );
 }
@@ -83,7 +73,7 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
 /** Rodapé com as normas usadas na página e a data da conferência. */
 export function TaxSources({ sources, extra }: { sources: TaxSource[]; extra?: ReactNode }) {
   return (
-    <section aria-labelledby="fontes" className="panel space-y-3 p-6 sm:p-8">
+    <section aria-labelledby="fontes" className="max-w-3xl space-y-3 border-t border-border pt-8">
       <h2 id="fontes" className="text-lg font-semibold tracking-[-0.02em]">
         De onde vêm estes números
       </h2>
@@ -120,8 +110,8 @@ export async function TaxRevenue({ tax, id }: { tax: DcaTax; id: string }) {
   return (
     <section aria-labelledby={id} className="space-y-6">
       <div className="max-w-2xl" data-reveal>
-        <p className="pill">Arrecadação</p>
-        <h2 id={id} className="display-2 mt-5">
+        <p className="label-mono text-muted-foreground">Arrecadação</p>
+        <h2 id={id} className="display-2 mt-3">
           Quanto a cidade arrecada
         </h2>
         <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
@@ -130,13 +120,13 @@ export async function TaxRevenue({ tax, id }: { tax: DcaTax; id: string }) {
         </p>
       </div>
       {!latest ? (
-        <p className="panel max-w-2xl p-6 text-pretty leading-relaxed text-muted-foreground sm:p-8">
+        <p className="max-w-2xl border-t border-border pt-6 text-pretty leading-relaxed text-muted-foreground">
           A prestação de contas anual (DCA) ainda não foi coletada do Tesouro Nacional. Preferimos
           deixar este espaço vazio a mostrar um número sem conferência.
         </p>
       ) : (
         <>
-          <div className="stat-row">
+          <div className="fact-row">
             <div>
               <p className="text-sm text-muted-foreground">
                 {label} em {latest.d.exercicio}
@@ -162,7 +152,7 @@ export async function TaxRevenue({ tax, id }: { tax: DcaTax; id: string }) {
             role="region"
             aria-label={`Arrecadação do ${label} por ano`}
             tabIndex={0}
-            className="data-frame"
+            className="data-plain"
           >
             <table className="w-full min-w-[480px] text-sm">
               <thead className="data-head text-left">
@@ -232,7 +222,7 @@ export async function TaxRevenue({ tax, id }: { tax: DcaTax; id: string }) {
   );
 }
 
-/** Título de seção da página de imposto: selo, título grande e uma linha de apoio. */
+/** Título de seção da página de imposto: rótulo discreto, título grande e uma linha de apoio. */
 export function TaxSection({
   id,
   label,
@@ -249,8 +239,8 @@ export function TaxSection({
   return (
     <section aria-labelledby={id} className="space-y-6">
       <div className="max-w-2xl" data-reveal>
-        <p className="pill">{label}</p>
-        <h2 id={id} className="display-2 mt-5">
+        <p className="label-mono text-muted-foreground">{label}</p>
+        <h2 id={id} className="display-2 mt-3">
           {title}
         </h2>
         {description && (
