@@ -26,8 +26,12 @@ const email = (p: string) =>
 test("campanha: primeira dobra, acessibilidade e sem rolagem lateral", async ({ page }) => {
   await page.goto("/resgate-voluntario");
   await expect(
-    page.getByRole("heading", { level: 1, name: /Salvar vidas não pode depender/i }),
+    page.getByRole("heading", {
+      level: 1,
+      name: /Governos passam\. A necessidade de salvar vidas permanece/i,
+    }),
   ).toBeVisible();
+  await expect(page.getByText(/Salvar vidas não pode depender/).first()).toBeVisible();
   for (const name of [
     "Eu apoio essa causa",
     "Acompanhar o Projeto de Lei",
