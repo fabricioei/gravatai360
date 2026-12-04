@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { OPENAI_DEFAULT_MODEL, OpenAIHttpError, reasoningParams } from "./openai";
 import { evidenceKeys, extractFigures } from "./verifier";
 
@@ -245,3 +246,39 @@ export async function draftPlainSummaryWebhook(
   const { text, problems } = checkSummaryBody(body, input);
   return { text, problems, model: "openbot", usage: { inputTokens: 0, outputTokens: 0 } };
 }
+
+/**
+ * Contrato `g360.resumos/v1`: o OpenBot busca a fila de registros sem resumo (GET /api/openbot/resumos) e
+ * devolve os rascunhos (POST na mesma rota). Ele escreve com as mesmas instruções da OpenAI; o portal passa
+ * cada rascunho no mesmo verificador e, se estiver certo, ele cai em /admin/resumos para revisão humana.
+ */
+export const OPENBOT_SUMMARY_FORMAT = "g360.resumos/v1";
+export const OPENBOT_SUMMARY_MAX_ITEMS = 20;
+
+/** Lote devolvido pelo agente. Cada rascunho é conferido sozinho (um ruim não derruba os outros). */
+export const summaryBatchSchema = z.object({
+  formato: z.literal(OPENBOT_SUMMARY_FORMAT),
+  agente: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9][a-z0-9-]{1,39}$/, "Use letras minúsculas, números e hífen (2 a 40)."),
+  resumos: z.array(z.unknown()).min(1).max(OPENBOT_SUMMARY_MAX_ITEMS),
+});
+
+export const summaryReplySchema = z
+  .object({
+    tipo: z.string().trim().min(1).max(40),
+    id: z.string().trim().min(1).max(64),
+    /** Hash do texto oficial recebido na fila: garante que o rascunho foi escrito sobre o texto atual. */
+    hash: z
+      .string()
+      .trim()
+      .regex(/^[a-f0-9]{64}$/, "hash inválido."),
+    resumo: z.string().max(2000).optional(),
+    pontos: z.array(z.string().max(400)).max(10).optional(),
+    sem_base: z.boolean().optional(),
+  })
+  .refine((r) => r.resumo !== undefined || r.pontos !== undefined || r.sem_base === true, {
+    message: 'Envie "resumo" (modo resumo) ou "pontos"/"sem_base" (modo impacto).',
+  });
+export type SummaryReply = z.infer<typeof summaryReplySchema>;
