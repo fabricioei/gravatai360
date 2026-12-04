@@ -209,7 +209,10 @@ test("mural com foto autorizada passa pela moderação; painel edita a linha do 
   await step.getByLabel("Descrição (linguagem simples)").fill("Moradores organizam apoio.");
   await step.getByLabel("Fonte (link)").fill("https://example.org/fonte-oficial");
   await step.getByLabel("Nome da fonte").fill("Fonte de teste");
-  await step.getByRole("button", { name: "Salvar etapa" }).click();
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    step.getByRole("button", { name: "Salvar etapa" }).click(),
+  ]);
   await page.goto("/resgate-voluntario#linha-do-tempo");
   const pub = page.locator("#etapa-mobilizacao");
   await expect(pub.getByText("Em andamento")).toBeVisible();

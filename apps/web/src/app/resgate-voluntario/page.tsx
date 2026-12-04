@@ -117,19 +117,19 @@ export default async function RescuePage() {
           </>
         )}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-[#c8102e]" />
-        <div className="container-page relative py-14 sm:py-20 lg:py-24">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium">
+        <div className="container-page relative flex flex-col py-8 sm:py-20 lg:py-24">
+          <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium">
             <HeartHandshake className="size-4" aria-hidden="true" /> Gravataí pela Vida · Resgate
             Voluntário
           </p>
-          <h1 id="rv-title" className="display mt-6 max-w-5xl text-balance uppercase">
+          <h1 id="rv-title" className="display mt-5 max-w-5xl text-balance uppercase">
             Salvar vidas não pode depender de{" "}
             <span className="text-[#ff8a98]">quem está no governo.</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-white/85 sm:text-xl">
+          <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/85 sm:mt-6 sm:text-xl">
             {RESCUE.subtitle}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="order-4 mt-8 flex flex-wrap gap-3 lg:order-3">
             <a
               href="#eu-apoio"
               className={cn(
@@ -168,7 +168,7 @@ export default async function RescuePage() {
             </a>
           </div>
 
-          <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-[1.5rem] bg-white/15 lg:grid-cols-4">
+          <dl className="order-3 mt-8 grid grid-cols-2 lg:order-4 lg:mt-12 gap-px overflow-hidden rounded-[1.5rem] bg-white/15 lg:grid-cols-4">
             {[
               {
                 label: "Assinaturas confirmadas",
@@ -187,17 +187,24 @@ export default async function RescuePage() {
                 value: nf.format(stats.neighborhoods),
                 hint: "Com assinatura confirmada",
                 count: stats.neighborhoods,
+                wide: true,
               },
             ].map((s) => (
-              <div key={s.label} className="bg-[#0a2a66]/95 p-5 sm:p-6">
+              <div
+                key={s.label}
+                className={cn(
+                  "bg-[#0a2a66]/95 p-4 sm:p-6",
+                  "wide" in s && "col-span-2 lg:col-span-1",
+                )}
+              >
                 <dt className="text-sm text-white/75">{s.label}</dt>
-                <dd className="figure mt-2 text-4xl sm:text-5xl" data-count={s.count}>
+                <dd className="figure mt-2 text-3xl sm:text-5xl" data-count={s.count}>
                   {s.value}
                 </dd>
                 <dd className="mt-1 text-xs text-white/60">{s.hint}</dd>
               </div>
             ))}
-            <div className="col-span-2 bg-[#0a2a66]/95 p-5 sm:p-6 lg:col-span-1">
+            <div className="order-first col-span-2 bg-[#0a2a66]/95 p-4 sm:p-6 lg:order-none lg:col-span-1">
               <dt className="text-sm text-white/75">Situação da proposta</dt>
               <dd className="mt-2 text-xl font-semibold leading-snug">
                 {proposal.statusText ??
@@ -212,7 +219,7 @@ export default async function RescuePage() {
             </div>
           </dl>
           {campaign.heroImageUrl && campaign.heroImageCredit && (
-            <p className="mt-4 text-xs text-white/60">Foto: {campaign.heroImageCredit}</p>
+            <p className="order-5 mt-4 text-xs text-white/60">Foto: {campaign.heroImageCredit}</p>
           )}
         </div>
       </section>
