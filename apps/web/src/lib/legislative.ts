@@ -5,6 +5,7 @@ import {
   billReferences,
   computeActivityRanking,
   expandKind,
+  informedJustification,
   isoDay,
   sameBillKind,
 } from "@g360/shared";
@@ -133,30 +134,56 @@ const attendanceSession = {
 
 /** Presença do representante em cada sessão com lista de presença importada, da mais recente à mais antiga. */
 export async function listRepresentativeAttendance(representativeId: string) {
-  const rows = await prisma.sessionAttendance.findMany({
-    where: { representativeId },
-    select: { present: true, justification: true, session: attendanceSession },
-    orderBy: { session: { date: "desc" } },
-  });
+  const [found, rep] = await Promise.all([
+    prisma.sessionAttendance.findMany({
+      where: { representativeId },
+      select: { present: true, justification: true, session: attendanceSession },
+      orderBy: { session: { date: "desc" } },
+    }),
+    prisma.representative.findUnique({ where: { id: representativeId }, select: { slug: true } }),
+  ]);
+  const rows = found.map((r) => withInformedJustification(r, rep?.slug));
   return { summary: summarizeAttendance(rows), rows };
+}
+
+/**
+ * Ausência sem justificativa publicada pela Câmara, mas com justificativa informada ao portal
+ * (@g360/shared INFORMED_ABSENCE_JUSTIFICATIONS): mostra o texto "informada". A justificativa oficial,
+ * quando existe, sempre prevalece.
+ */
+function withInformedJustification<
+  T extends { present: boolean; justification: string | null; session: { date: Date } },
+>(row: T, slug: string | undefined): T {
+  if (row.present || row.justification || !slug) return row;
+  const informed = informedJustification(slug, row.session.date);
+  return informed ? { ...row, justification: informed } : row;
 }
 
 /** Resumo de presença de vários representantes de uma vez (comparativo da página de vereadores). */
 export async function getAttendanceSummaries(representativeIds: string[]) {
   const out = new Map<string, AttendanceSummary>();
   if (representativeIds.length === 0) return out;
-  const rows = await prisma.sessionAttendance.findMany({
-    where: { representativeId: { in: representativeIds } },
-    select: {
-      representativeId: true,
-      present: true,
-      justification: true,
-      session: { select: { date: true } },
-    },
-  });
+  const [rows, reps] = await Promise.all([
+    prisma.sessionAttendance.findMany({
+      where: { representativeId: { in: representativeIds } },
+      select: {
+        representativeId: true,
+        present: true,
+        justification: true,
+        session: { select: { date: true } },
+      },
+    }),
+    prisma.representative.findMany({
+      where: { id: { in: representativeIds } },
+      select: { id: true, slug: true },
+    }),
+  ]);
+  const slugById = new Map(reps.map((r) => [r.id, r.slug]));
   const byRep = new Map<string, typeof rows>();
-  for (const r of rows)
+  for (const found of rows) {
+    const r = withInformedJustification(found, slugById.get(found.representativeId));
     byRep.set(r.representativeId, [...(byRep.get(r.representativeId) ?? []), r]);
+  }
   for (const [id, list] of byRep) out.set(id, summarizeAttendance(list));
   return out;
 }
@@ -767,7 +794,13 @@ export const getActivityRanking = cache(async () => {
     }),
     prisma.sessionAttendance.findMany({
       where: { representativeId: { in: ids } },
-      select: { sessionId: true, representativeId: true, present: true },
+      select: {
+        sessionId: true,
+        representativeId: true,
+        present: true,
+        justification: true,
+        session: { select: { date: true } },
+      },
     }),
     prisma.legislativeVote.findMany({
       where: { project: { municipalityId: m.id, ...publishedProject } },
@@ -798,8 +831,9 @@ export const getActivityRanking = cache(async () => {
   if (sessions.length === 0) return null;
   const ballotKey = (v: (typeof votes)[number]) =>
     `${v.projectId}|${v.sessionId ?? isoDay(v.votedAt)}|${v.roundLabel}`;
-  const ballots = new Map<string, Date>();
-  for (const v of votes) ballots.set(ballotKey(v), v.votedAt);
+  const ballots = new Map<string, { date: Date; sessionId: string | null }>();
+  for (const v of votes) ballots.set(ballotKey(v), { date: v.votedAt, sessionId: v.sessionId });
+  const slugById = new Map(reps.map((r) => [r.id, r.slug]));
   const ranking = computeActivityRanking({
     people: reps.map((r) => ({
       id: r.id,
@@ -812,8 +846,15 @@ export const getActivityRanking = cache(async () => {
       date: s.date,
       hasAttendance: s._count.attendances > 0,
     })),
-    attendance,
-    ballots: [...ballots].map(([key, date]) => ({ key, date })),
+    attendance: attendance.map((a) => ({
+      sessionId: a.sessionId,
+      representativeId: a.representativeId,
+      present: a.present,
+      justified:
+        !a.present &&
+        !!withInformedJustification(a, slugById.get(a.representativeId)).justification,
+    })),
+    ballots: [...ballots].map(([key, b]) => ({ key, ...b })),
     votes: votes.map((v) => ({
       ballotKey: ballotKey(v),
       representativeId: v.representativeId,

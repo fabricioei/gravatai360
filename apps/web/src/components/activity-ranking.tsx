@@ -184,6 +184,9 @@ function RankRow({ row, pos }: { row: Row; pos: number }) {
           <span className="block font-medium sm:truncate">{row.rep.ballotName}</span>
           <span className="block truncate text-sm text-muted-foreground">
             {party ?? "Sem partido informado"}
+            {row.justifiedAbsences > 0
+              ? ` · ${row.justifiedAbsences} ${row.justifiedAbsences === 1 ? "falta justificada" : "faltas justificadas"}`
+              : ""}
             {row.rep.term.note ? ` · ${row.rep.term.note}` : ""}
           </span>
           {/* No celular, os três critérios numa linha só. */}
@@ -349,13 +352,17 @@ export function ActivityRanking({
             <li>
               <strong className="font-medium text-foreground">Presença:</strong> sessões em que a
               Câmara registrou o vereador como presente, sobre as sessões com lista de presença
-              publicada ({totals.sessionsWithAttendance} de {totals.sessions}).
+              publicada ({totals.sessionsWithAttendance} de {totals.sessions}). Falta justificada
+              não conta como ausência: aquela sessão sai da conta de presença e de votações do
+              vereador. Vale a justificativa publicada pela Câmara; quando ela ainda não está na
+              página da sessão e chegou ao portal por outro meio, o perfil mostra
+              &quot;justificativa informada&quot;.
             </li>
             <li>
               <strong className="font-medium text-foreground">Votações:</strong> votações nominais
               em que registrou voto (favorável, contra ou abstenção), sobre as {totals.ballots}{" "}
-              votações do período. Faltar à sessão conta como votação perdida; impedimento legal não
-              conta.
+              votações do período. Faltar à sessão sem justificativa conta como votação perdida;
+              impedimento legal não conta.
             </li>
             <li>
               <strong className="font-medium text-foreground">Proposições:</strong> requerimentos,

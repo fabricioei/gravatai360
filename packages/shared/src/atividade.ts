@@ -40,6 +40,44 @@ export const CAMARA_PRESIDENCY: VotingExemption[] = [
 ];
 
 /**
+ * Justificativas de falta que a Câmara ainda não publicou na página da sessão, mas que chegaram ao portal
+ * por outro meio. Aparecem sempre como "informada", sem afirmar mais do que se sabe; quando a Câmara
+ * publicar "Ausência justificada" (ou documento oficial), a informação oficial passa a valer e a linha sai daqui.
+ */
+export interface InformedJustification {
+  slug: string;
+  /** Dias das sessões (AAAA-MM-DD) a que a justificativa se refere. */
+  days: string[];
+  reason: string;
+  informedAt: string;
+}
+
+export const INFORMED_ABSENCE_JUSTIFICATIONS: InformedJustification[] = [
+  {
+    slug: "fabio-avila",
+    days: ["2026-12-01", "2026-12-03"],
+    reason: "saúde",
+    informedAt: "2026-12-04",
+  },
+];
+
+/**
+ * Texto da justificativa informada para a falta de uma pessoa numa sessão, ou null.
+ * Só vale para ausência: presença registrada pela Câmara nunca é alterada.
+ */
+export function informedJustification(
+  slug: string,
+  day: Date | string,
+  list: InformedJustification[] = INFORMED_ABSENCE_JUSTIFICATIONS,
+): string | null {
+  const d = isoDay(day);
+  const hit = list.find((j) => j.slug === slug && j.days.includes(d));
+  return hit
+    ? `Justificativa informada: ${hit.reason} (a página da sessão na Câmara registra "Ausente")`
+    : null;
+}
+
+/**
  * Tipos de documento que não são proposição de vereador: atas, correspondências, redação final,
  * mensagens e pedidos do Executivo. Ficam fora da contagem mesmo quando a Câmara indica um autor.
  */
@@ -64,9 +102,15 @@ export interface ActivityInput {
   people: ActivityPerson[];
   /** Sessões importadas. `hasAttendance` = a Câmara publicou lista de presença e ela foi importada. */
   sessions: { id: string; date: Date | string; hasAttendance: boolean }[];
-  attendance: { sessionId: string; representativeId: string; present: boolean }[];
-  /** Cada votação nominal distinta (projeto + sessão + turno), com a data. */
-  ballots: { key: string; date: Date | string }[];
+  /** `justified` = ausência com justificativa (publicada pela Câmara ou informada). */
+  attendance: {
+    sessionId: string;
+    representativeId: string;
+    present: boolean;
+    justified?: boolean;
+  }[];
+  /** Cada votação nominal distinta (projeto + sessão + turno), com a data e a sessão. */
+  ballots: { key: string; date: Date | string; sessionId?: string | null }[];
   votes: { ballotKey: string; representativeId: string; choice: string }[];
   /** Proposições publicadas de autoria de cada vereador; `date` = protocolo ou primeira votação. */
   authored: { representativeId: string; kind: string; year: number; date: Date | string | null }[];
@@ -89,6 +133,8 @@ export interface ActivityRow {
   presence: Ratio;
   voting: Ratio & { exemptNote?: string };
   proposals: { count: number; perSession: number; relative: number | null };
+  /** Faltas justificadas: não contam como ausência (a sessão sai da conta de presença e de votações). */
+  justifiedAbsences: number;
   /** Sessões do período em que estava em exercício (base para proposições por sessão). */
   sessionsInOffice: number;
 }
@@ -124,10 +170,16 @@ export function computeActivityRanking(input: ActivityInput): ActivityRanking {
   const exemptions = input.exemptions ?? CAMARA_PRESIDENCY;
 
   const attendanceBy = new Map<string, Map<string, boolean>>();
+  const justifiedBy = new Map<string, Set<string>>();
   for (const a of input.attendance) {
     const m = attendanceBy.get(a.representativeId) ?? new Map<string, boolean>();
     m.set(a.sessionId, a.present);
     attendanceBy.set(a.representativeId, m);
+    if (!a.present && a.justified) {
+      const j = justifiedBy.get(a.representativeId) ?? new Set<string>();
+      j.add(a.sessionId);
+      justifiedBy.set(a.representativeId, j);
+    }
   }
   const votesBy = new Map<string, Map<string, string>>();
   for (const v of input.votes) {
@@ -144,7 +196,9 @@ export function computeActivityRanking(input: ActivityInput): ActivityRanking {
 
     const mySessions = input.sessions.filter((s) => inOffice(isoDay(s.date)));
     const att = attendanceBy.get(p.id);
-    const withList = mySessions.filter((s) => s.hasAttendance);
+    const justified = justifiedBy.get(p.id) ?? new Set<string>();
+    const justifiedAbsences = mySessions.filter((s) => justified.has(s.id)).length;
+    const withList = mySessions.filter((s) => s.hasAttendance && !justified.has(s.id));
     const present = withList.filter((s) => att?.get(s.id) === true).length;
 
     const exemption = exemptions.find((e) => e.slug === p.slug);
@@ -166,6 +220,8 @@ export function computeActivityRanking(input: ActivityInput): ActivityRanking {
         continue;
       }
       if (choice === "IMPEDED") continue; // impedimento legal (ex.: interesse próprio): fora da conta
+      // Falta justificada: as votações daquela sessão não contam (a menos que tenha votado).
+      if (b.sessionId && justified.has(b.sessionId) && !(choice && VOTED.has(choice))) continue;
       ballots++;
       if (choice && VOTED.has(choice)) voted++;
     }
@@ -190,6 +246,7 @@ export function computeActivityRanking(input: ActivityInput): ActivityRanking {
       id: p.id,
       slug: p.slug,
       records,
+      justifiedAbsences,
       sessionsInOffice: mySessions.length,
       presence: ratio(present, withList.length),
       voting: {
@@ -237,6 +294,7 @@ export function computeActivityRanking(input: ActivityInput): ActivityRanking {
         presence: r.presence,
         voting: r.voting,
         proposals: { count: r.count, perSession: perSession(r), relative },
+        justifiedAbsences: r.justifiedAbsences,
         sessionsInOffice: r.sessionsInOffice,
       } satisfies ActivityRow;
     })
