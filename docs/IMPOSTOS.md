@@ -77,3 +77,18 @@ O cálculo é feito em centavos, sem ponto flutuante. O código está em `packag
 
 Valores monetários e alíquotas vão como texto com ponto decimal. Assim não há arredondamento ao ler o arquivo.
 Só a última faixa de cada uso pode ficar sem `upTo`, e os limites precisam ser crescentes.
+
+## Planta de valores da LC nº 16/2026 (anexo por rua)
+
+O anexo da lei, com o preço do m² de cada trecho de rua, só é publicado em .docx no Dropbox,
+com o link na página da lei no Portal de Legislação. Antes de importar, confira o formato real no VPS:
+
+```sh
+C="docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps -T worker"
+# 1. Acha o link do anexo na página da lei
+$C pnpm -s planta:ler "https://gravatai.cespro.com.br/visualizarDiploma.php?cdMunicipio=7545&cdDiploma=20260016&NroLei=016"
+# 2. Lê o anexo (cole o link do Dropbox achado acima) e mostra as tabelas
+$C pnpm -s planta:ler "<link do Dropbox>" > planta-formato.txt
+```
+
+O comando só lê: não grava nada no banco.
