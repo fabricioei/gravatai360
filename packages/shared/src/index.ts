@@ -21,3 +21,4 @@ export * from "./payroll";
 export * from "./tributos";
 export * from "./tributos";
 export * from "./atividade";
+export * from "./resgate";

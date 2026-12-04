@@ -37,6 +37,12 @@ function groups(p: AdminPending | null): AdminNavGroup[] {
       items: [
         { href: "/admin/moderacao", label: "Moderação", ready: true, pending: p?.moderation },
         { href: "/admin/meu-bairro", label: "Meu Bairro", ready: true },
+        {
+          href: "/admin/resgate",
+          label: "Resgate Voluntário",
+          ready: true,
+          pending: p?.rescue,
+        },
         { href: "/admin/correcoes", label: "Correções", ready: true, pending: p?.corrections },
         { href: "/admin/consultas", label: "Consultas públicas", ready: true },
         { href: "/admin/notificacoes", label: "Notificações", ready: true },

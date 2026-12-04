@@ -669,6 +669,7 @@ model Representative {
   responses       RepresentativeResponse[]
   staff           RepresentativeStaff[]
   elections       RepresentativeElection[]
+  rescuePosition  RescueRepPosition?
 
   @@unique([municipalityId, slug])
   @@map("representatives")
@@ -1821,4 +1822,258 @@ model AgentSubmission {
   @@index([status, createdAt])
   @@index([sourceUrl])
   @@map("agent_submissions")
+}
+
+// -----------------------------------------------------------------------------
+// Campanha "Gravataí pela Vida — Resgate Voluntário" (/resgate-voluntario)
+// Todo conteúdo factual (etapas, posicionamentos, compromissos, indicadores, documentos) é editado no
+// painel e nasce vazio: nada é publicado sem fonte. Dados pessoais ficam o mínimo necessário.
+// -----------------------------------------------------------------------------
+
+enum RescueModeration {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RescueStepStatus {
+  DONE
+  IN_PROGRESS
+  PENDING
+  AWAITING_DEFINITION
+}
+
+/// Posicionamento público documentado. Ausência de manifestação nunca é tratada como oposição.
+enum RescueStance {
+  SUPPORT
+  AGAINST
+  NONE_FOUND
+  AWAITING_VOTE
+}
+
+enum RescueCommitmentStatus {
+  FULFILLED
+  IN_PROGRESS
+  AWAITING_RESPONSE
+  DEADLINE_PASSED_UNPROVEN
+}
+
+enum RescueDocCategory {
+  BILL
+  HEARING_MINUTES
+  COURT_DECISION
+  LEGAL_OPINION
+  NEWS
+  OFFICIAL_NOTE
+  REGULARIZATION
+  PARTICIPATION_REPORT
+  OTHER
+}
+
+/// Textos e vínculos editáveis da campanha (chave → JSON). Valores padrão ficam no código.
+model RescueSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("rescue_settings")
+}
+
+/// Molduras "Eu apoio" (a imagem é montada no aparelho; o servidor só guarda o modelo).
+model RescueFrame {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  phrase    String
+  tagline   String?
+  /// Paleta: red | blue | white
+  theme     String   @default("red")
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("rescue_frames")
+}
+
+/// Contador de apoiadores únicos: um código anônimo por aparelho (com hash), sem foto e sem nome.
+model RescueSupporterDevice {
+  deviceHash String   @id
+  frameSlug  String?
+  format     String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@map("rescue_supporter_devices")
+}
+
+/// Assinatura do abaixo-assinado. O e-mail em claro só existe até a confirmação; depois fica só o hash
+/// (para impedir duplicidade). Revogar o consentimento apaga a linha.
+model RescueSignature {
+  id                String           @id @default(cuid())
+  name              String
+  neighborhood      String
+  /// Bairro normalizado (sem acento, minúsculo) para agregação no mapa e no ranking.
+  neighborhoodKey   String
+  emailHash         String           @unique
+  email             String?
+  message           String?
+  messageModeration RescueModeration @default(PENDING)
+  publishName       Boolean          @default(false)
+  consentVersion    String
+  consentAt         DateTime         @db.Timestamptz(6)
+  confirmTokenHash  String?          @unique
+  confirmExpiresAt  DateTime?        @db.Timestamptz(6)
+  confirmSentAt     DateTime?        @db.Timestamptz(6)
+  confirmedAt       DateTime?        @db.Timestamptz(6)
+  revokeTokenHash   String?          @unique
+  ipHash            String?
+  createdAt         DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([confirmedAt])
+  @@index([neighborhoodKey])
+  @@map("rescue_signatures")
+}
+
+/// Recado do mural de apoio (moderado). Foto só com autorização específica.
+model RescueMessage {
+  id            String           @id @default(cuid())
+  name          String?
+  neighborhood  String?
+  supportFor    String?
+  message       String?
+  photoKey      String?          @unique
+  photoConsent  Boolean          @default(false)
+  publishConsent Boolean         @default(false)
+  moderation    RescueModeration @default(PENDING)
+  moderatedById String?
+  moderatedAt   DateTime?        @db.Timestamptz(6)
+  removeTokenHash String?        @unique
+  ipHash        String?
+  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([moderation, createdAt])
+  @@map("rescue_messages")
+}
+
+model RescueTimelineStep {
+  id            String           @id @default(cuid())
+  slug          String           @unique
+  sortOrder     Int
+  title         String
+  description   String?
+  status        RescueStepStatus @default(AWAITING_DEFINITION)
+  date          DateTime?        @db.Date
+  dateNote      String?
+  documentUrl   String?
+  documentLabel String?
+  sourceUrl     String?
+  sourceLabel   String?
+  updatedById   String?
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(6)
+
+  @@map("rescue_timeline_steps")
+}
+
+/// Posicionamento público do vereador sobre a proposta (separado do voto oficial, que vem de legislative_votes).
+model RescueRepPosition {
+  representativeId String         @id
+  stance           RescueStance   @default(NONE_FOUND)
+  statement        String?
+  sourceUrl        String?
+  sourceLabel      String?
+  statedAt         DateTime?      @db.Date
+  updatedById      String?
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(6)
+  representative   Representative @relation(fields: [representativeId], references: [id], onDelete: Cascade)
+
+  @@map("rescue_rep_positions")
+}
+
+model RescueCommitment {
+  id            String                 @id @default(cuid())
+  title         String
+  authority     String
+  announcedAt   DateTime?              @db.Date
+  deadline      DateTime?              @db.Date
+  deadlineLabel String?
+  sourceUrl     String
+  sourceLabel   String?
+  status        RescueCommitmentStatus @default(AWAITING_RESPONSE)
+  /// [{ date, text, sourceUrl }]
+  updates       Json                   @default("[]")
+  published     Boolean                @default(false)
+  createdAt     DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime               @updatedAt @db.Timestamptz(6)
+
+  @@map("rescue_commitments")
+}
+
+/// Indicador de impacto social. Sem valor conferido, o site mostra "Dados aguardando confirmação".
+model RescueIndicator {
+  key         String    @id
+  label       String
+  sortOrder   Int       @default(0)
+  value       Decimal?  @db.Decimal(18, 2)
+  unit        String?
+  source      String?
+  sourceUrl   String?
+  period      String?
+  methodology String?
+  published   Boolean   @default(false)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@map("rescue_indicators")
+}
+
+model RescueDocument {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  title       String
+  category    RescueDocCategory
+  date        DateTime?         @db.Date
+  url         String
+  sourceLabel String
+  summary     String?
+  published   Boolean           @default(false)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+
+  @@index([category, date])
+  @@map("rescue_documents")
+}
+
+/// Sugestões para "Como podemos resolver?" (moderadas antes de aparecer).
+model RescueSuggestion {
+  id           String           @id @default(cuid())
+  pillar       String
+  authorKind   String
+  name         String?
+  organization String?
+  text         String
+  publishName  Boolean          @default(false)
+  moderation   RescueModeration @default(PENDING)
+  adminNote    String?
+  ipHash       String?
+  createdAt    DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([moderation, createdAt])
+  @@map("rescue_suggestions")
+}
+
+/// Novidade detectada em fonte oficial: só aparece no site depois de revisada.
+model RescueUpdate {
+  id          String           @id @default(cuid())
+  title       String
+  summary     String
+  sourceUrl   String
+  sourceLabel String
+  documentUrl String?
+  detectedAt  DateTime         @default(now()) @db.Timestamptz(6)
+  status      RescueModeration @default(PENDING)
+  reviewedById String?
+  reviewedAt  DateTime?        @db.Timestamptz(6)
+
+  @@index([status, detectedAt])
+  @@map("rescue_updates")
 }

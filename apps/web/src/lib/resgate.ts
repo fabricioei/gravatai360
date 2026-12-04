@@ -1,0 +1,245 @@
+import "server-only";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { prisma, type Prisma } from "@g360/database";
+import { RESCUE, normalizeEmailForDedupe } from "@g360/shared";
+import { SITE } from "./site";
+
+/** Endereço absoluto de uma página da campanha. */
+export const rescueUrl = (path = "") => `${SITE.url}${RESCUE.path}${path}`;
+
+/** Token aleatório que vai no link do e-mail; no banco fica só o hash. */
+export function newToken() {
+  const token = randomBytes(24).toString("base64url");
+  return { token, hash: hashToken(token) };
+}
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** Hash do e-mail com segredo do servidor: impede assinatura duplicada sem guardar o e-mail. */
+export function emailHash(email: string) {
+  return createHmac("sha256", `${process.env.BETTER_AUTH_SECRET ?? ""}:resgate`)
+    .update(normalizeEmailForDedupe(email))
+    .digest("hex");
+}
+
+/** Hash do código anônimo do aparelho (contador de apoiadores únicos). */
+export function deviceHash(deviceId: string) {
+  return createHmac("sha256", `${process.env.BETTER_AUTH_SECRET ?? ""}:resgate-aparelho`)
+    .update(deviceId)
+    .digest("hex")
+    .slice(0, 40);
+}
+
+// ——— Configurações editáveis (textos e vínculos) ———
+
+export interface ProposalSettings {
+  /** Projeto de lei do módulo legislativo (quando protocolado e importado). */
+  projectId: string | null;
+  protocolNumber: string | null;
+  officialUrl: string | null;
+  fullTextUrl: string | null;
+  justificationUrl: string | null;
+  /** Situação atual em uma frase, conferida pela equipe. */
+  statusText: string | null;
+  statusSourceUrl: string | null;
+  costText: string;
+}
+
+export const DEFAULT_PROPOSAL: ProposalSettings = {
+  projectId: null,
+  protocolNumber: null,
+  officialUrl: null,
+  fullTextUrl: null,
+  justificationUrl: null,
+  statusText: null,
+  statusSourceUrl: null,
+  costText:
+    "A proposta prevê que os grupos arquem com seus próprios custos operacionais, utilizando a estrutura de regulação e integração já existente na rede pública. O impacto financeiro para o Município depende de análise técnica e fiscal, que ainda não foi publicada.",
+};
+
+export interface CampaignSettings {
+  /** Link para a campanha original da GPSRS (sem migrar dados de lá). */
+  partnerUrl: string | null;
+  partnerLabel: string | null;
+  /** Desliga novas assinaturas (ex.: depois da entrega do relatório). */
+  petitionOpen: boolean;
+  /** Foto real e autorizada das equipes para a primeira dobra (sem foto, a dobra é só tipográfica). */
+  heroImageUrl: string | null;
+  heroImageAlt: string | null;
+  heroImageCredit: string | null;
+}
+export const DEFAULT_CAMPAIGN: CampaignSettings = {
+  partnerUrl: "https://www.gpsrs.com.br/eu-apoio",
+  partnerLabel: "Campanha Eu Apoio (GPSRS)",
+  petitionOpen: true,
+  heroImageUrl: null,
+  heroImageAlt: null,
+  heroImageCredit: null,
+};
+
+export async function getSetting<T extends object>(key: string, fallback: T): Promise<T> {
+  const row = await prisma.rescueSetting.findUnique({ where: { key } }).catch(() => null);
+  if (!row || typeof row.value !== "object" || row.value === null) return fallback;
+  return { ...fallback, ...(row.value as Partial<T>) };
+}
+
+export async function saveSetting(key: string, value: object, actorId: string) {
+  await prisma.rescueSetting.upsert({
+    where: { key },
+    create: { key, value: value as Prisma.InputJsonValue, updatedById: actorId },
+    update: { value: value as Prisma.InputJsonValue, updatedById: actorId },
+  });
+}
+
+// ——— Leituras públicas ———
+
+export async function listFrames() {
+  return prisma.rescueFrame.findMany({
+    where: { active: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { slug: true, phrase: true, tagline: true, theme: true },
+  });
+}
+
+/** Números da primeira dobra, todos calculados do banco a cada visita. */
+export async function campaignStats() {
+  const [signatures, devices, neighborhoods, messages, steps, lastSignature] = await Promise.all([
+    prisma.rescueSignature.count({ where: { confirmedAt: { not: null } } }),
+    prisma.rescueSupporterDevice.count(),
+    prisma.rescueSignature
+      .groupBy({ by: ["neighborhoodKey"], where: { confirmedAt: { not: null } } })
+      .then((r) => r.length),
+    prisma.rescueMessage.count({ where: { moderation: "APPROVED" } }),
+    prisma.rescueTimelineStep.findMany({
+      orderBy: { sortOrder: "asc" },
+      select: { title: true, status: true, sortOrder: true, updatedAt: true },
+    }),
+    prisma.rescueSignature.findFirst({
+      where: { confirmedAt: { not: null } },
+      orderBy: { confirmedAt: "desc" },
+      select: { confirmedAt: true },
+    }),
+  ]);
+  // Etapa atual: a última em andamento; se não houver, a última concluída.
+  const current =
+    [...steps].reverse().find((s) => s.status === "IN_PROGRESS") ??
+    [...steps].reverse().find((s) => s.status === "DONE") ??
+    null;
+  const done = steps.filter((s) => s.status === "DONE").length;
+  return {
+    signatures,
+    devices,
+    neighborhoods,
+    messages,
+    steps: steps.length,
+    stepsDone: done,
+    current,
+    lastSignatureAt: lastSignature?.confirmedAt ?? null,
+  };
+}
+export type CampaignStats = Awaited<ReturnType<typeof campaignStats>>;
+
+export interface MuralItem {
+  id: string;
+  kind: "recado" | "assinatura";
+  name: string | null;
+  neighborhood: string | null;
+  supportFor: string | null;
+  message: string | null;
+  photoUrl: string | null;
+  createdAt: Date;
+}
+
+/** Mural: recados aprovados + mensagens aprovadas do abaixo-assinado (nome só com autorização). */
+export async function listMural(limit = 24): Promise<MuralItem[]> {
+  const [messages, signatures] = await Promise.all([
+    prisma.rescueMessage.findMany({
+      where: { moderation: "APPROVED" },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    }),
+    prisma.rescueSignature.findMany({
+      where: { confirmedAt: { not: null }, messageModeration: "APPROVED", message: { not: null } },
+      orderBy: { confirmedAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        name: true,
+        neighborhood: true,
+        message: true,
+        publishName: true,
+        confirmedAt: true,
+      },
+    }),
+  ]);
+  const items: MuralItem[] = [
+    ...messages.map((m) => ({
+      id: m.id,
+      kind: "recado" as const,
+      name: m.name,
+      neighborhood: m.neighborhood,
+      supportFor: m.supportFor,
+      message: m.message,
+      photoUrl: m.photoKey && m.photoConsent ? `/api/fotos/${m.photoKey}` : null,
+      createdAt: m.createdAt,
+    })),
+    ...signatures.map((s) => ({
+      id: s.id,
+      kind: "assinatura" as const,
+      name: s.publishName ? s.name : null,
+      neighborhood: s.neighborhood,
+      supportFor: null,
+      message: s.message,
+      photoUrl: null,
+      createdAt: s.confirmedAt!,
+    })),
+  ];
+  return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
+}
+
+/** Assinaturas confirmadas por bairro (só agregado). */
+export async function signaturesByNeighborhood() {
+  const rows = await prisma.rescueSignature.groupBy({
+    by: ["neighborhoodKey"],
+    where: { confirmedAt: { not: null } },
+    _count: { _all: true },
+  });
+  // Nome de exibição: a grafia mais usada de cada bairro.
+  const names = await prisma.rescueSignature.groupBy({
+    by: ["neighborhoodKey", "neighborhood"],
+    where: { confirmedAt: { not: null } },
+    _count: { _all: true },
+  });
+  const best = new Map<string, { name: string; n: number }>();
+  for (const r of names) {
+    const cur = best.get(r.neighborhoodKey);
+    if (!cur || r._count._all > cur.n)
+      best.set(r.neighborhoodKey, { name: r.neighborhood, n: r._count._all });
+  }
+  return rows
+    .map((r) => ({
+      key: r.neighborhoodKey,
+      name: best.get(r.neighborhoodKey)?.name ?? r.neighborhoodKey,
+      count: r._count._all,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pt-BR"));
+}
+
+/** Assinaturas confirmadas por dia (fuso de Brasília). */
+export async function signaturesByDay() {
+  const rows = await prisma.$queryRaw<{ day: string; count: bigint }[]>`
+    SELECT to_char(("confirmedAt" AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS day,
+           count(*) AS count
+      FROM rescue_signatures
+     WHERE "confirmedAt" IS NOT NULL
+     GROUP BY 1
+     ORDER BY 1`;
+  return rows.map((r) => ({ day: r.day, count: Number(r.count) }));
+}
+
+/** Bairros já cadastrados no portal (sugestões no campo; o campo continua livre). */
+export async function neighborhoodSuggestions() {
+  const rows = await prisma.neighborhood
+    .findMany({ orderBy: { name: "asc" }, select: { name: true } })
+    .catch(() => []);
+  return rows.map((r) => r.name);
+}

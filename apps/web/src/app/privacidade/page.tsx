@@ -48,6 +48,29 @@ export default function PrivacyPage() {
             ele não guarda seu nome nem seu e-mail depois da exclusão.
           </li>
         </ul>
+        <h2>Campanha Gravataí pela Vida (resgate voluntário)</h2>
+        <ul>
+          <li>
+            A foto de apoio com moldura é montada no seu aparelho e não é enviada ao site. Ela só é
+            enviada se você marcar a autorização específica para publicá-la no mural, e passa por
+            moderação. Para contar apoiadores únicos guardamos apenas um código anônimo do aparelho.
+          </li>
+          <li>
+            No abaixo-assinado pedimos nome, bairro e e-mail. O e-mail serve só para confirmar a
+            assinatura: depois da confirmação ele é apagado e fica apenas um código que impede
+            assinatura repetida. Assinaturas não confirmadas são apagadas 7 dias depois que o link
+            vence.
+          </li>
+          <li>
+            Seu nome só aparece no site e no relatório entregue à Câmara se você autorizar. Mapas e
+            rankings da campanha mostram apenas totais por bairro, sem endereço, e bairros com menos
+            de 3 assinaturas não têm o número divulgado.
+          </li>
+          <li>
+            Você retira a assinatura e apaga os dados pelo link do e-mail de confirmação, e apaga um
+            recado do mural pelo link recebido ao enviá-lo.
+          </li>
+        </ul>
         <h2>Por quanto tempo guardamos</h2>
         <ul>
           <li>Perguntas ao Gravi: {RETENTION_DAYS.aiQueries} dias.</li>

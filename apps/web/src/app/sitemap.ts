@@ -31,6 +31,7 @@ const STATIC = [
   "/consultas",
   "/meu-bairro",
   "/meu-bairro/metodologia",
+  "/resgate-voluntario",
   "/indicadores",
   "/comparar-cidades",
   "/noticias",
