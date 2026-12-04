@@ -71,7 +71,7 @@ export default function MethodologyPage() {
         <h2 id="etapas" className="section-title">
           As etapas de uma ocorrência
         </h2>
-        <ol className="row-list">
+        <ol className="row-plain">
           {REPORT_TRACK.map((k, i) => (
             <li key={k} className="flex gap-4 py-4">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-strong">
@@ -91,7 +91,7 @@ export default function MethodologyPage() {
         <h2 id="situacoes" className="section-title">
           O que cada situação quer dizer
         </h2>
-        <dl className="row-list">
+        <dl className="divide-y divide-border border-y border-border">
           {[...PUBLIC_REPORT_STATUSES, "DUPLICATE" as const].map((k) => (
             <div key={k} className="space-y-1 py-4">
               <dt>
@@ -112,7 +112,7 @@ export default function MethodologyPage() {
           Os números são calculados direto do banco a cada visita. Nada é estimado ou arredondado
           para cima, e não mostramos números de exemplo.
         </p>
-        <dl className="row-list">
+        <dl className="divide-y divide-border border-y border-border">
           {INDICATORS.map(([k, v]) => (
             <div key={k} className="space-y-1 py-4">
               <dt className="font-semibold">{k}</dt>

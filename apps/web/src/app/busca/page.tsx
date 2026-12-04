@@ -45,7 +45,7 @@ export default async function SearchPage({
                 <Sparkles className="size-4" aria-hidden="true" /> Perguntar ao Gravi
               </Link>
             )}
-            <ul className="row-list">
+            <ul className="row-plain">
               {hits.map((h) => (
                 <li key={`${h.kind}:${h.id}`} className="space-y-1 p-4">
                   <div className="flex flex-wrap items-center gap-2">

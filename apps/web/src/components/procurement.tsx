@@ -30,7 +30,7 @@ export function AttentionFlags({
     );
   }
   return (
-    <section aria-labelledby="atencao" className="space-y-2 rounded-xl border border-border p-4">
+    <section aria-labelledby="atencao" className="space-y-2 border-l-2 border-warning pl-4">
       <h2 id="atencao" className="font-semibold">
         Indicadores de atenção
       </h2>
@@ -66,8 +66,8 @@ export function OfficialDataNote({ source, collectedAt }: { source: string; coll
 /** Estado vazio de dados coletados automaticamente (ainda não houve coleta). */
 export function AwaitingCollection({ what, source }: { what: string; source: string }) {
   return (
-    <Card className="border-0 bg-muted">
-      <CardContent className="max-w-2xl space-y-3 p-6 sm:p-10">
+    <Card className="rounded-none border-0 border-t border-border bg-transparent">
+      <CardContent className="max-w-2xl space-y-3 px-0 pb-0 pt-8">
         <h2 className="text-2xl font-semibold tracking-[-0.035em] sm:text-3xl">
           Ainda não há {what} coletados
         </h2>
@@ -196,7 +196,7 @@ export function MandateContracting({
             : `O que a Prefeitura e os demais órgãos do município, exceto a Câmara, publicaram desde ${day}, início do mandato atual.`}
         </p>
       </div>
-      <dl className="stat-row">
+      <dl className="fact-row">
         <div>
           <dt className="text-sm text-muted-foreground">Contratos assinados</dt>
           <dd className="stat-value">{data.contracts.toLocaleString("pt-BR")}</dd>

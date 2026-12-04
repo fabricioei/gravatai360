@@ -41,7 +41,7 @@ export default async function ServidoresPage({
               <h2 id="resumo" className="section-title">
                 Últimos 12 meses até o {doc.periodo}º {unit} de {doc.exercicio}
               </h2>
-              <dl className="stat-row">
+              <dl className="fact-row">
                 <div>
                   <dt className="text-sm text-muted-foreground">Despesa bruta com pessoal</dt>
                   <dd className="stat-value">{formatMoney(total(RGF_PERSONNEL.bruta))}</dd>
@@ -75,7 +75,7 @@ export default async function ServidoresPage({
                 <h2 id="limites" className="section-title">
                   Receita e limites
                 </h2>
-                <ul className="row-list">
+                <ul className="row-plain">
                   {s.limits.map(({ line, columns }, i) => (
                     <li
                       key={`${line.codConta}${line.conta}${i}`}
@@ -110,7 +110,7 @@ export default async function ServidoresPage({
                 Composição da despesa (12 meses)
               </h2>
               <div
-                className="data-frame"
+                className="data-plain"
                 role="region"
                 aria-label="Composição da despesa com pessoal com rolagem"
                 tabIndex={0}

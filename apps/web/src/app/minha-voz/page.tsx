@@ -70,7 +70,7 @@ export default async function MinhaVozPage({
           {data.total === 0 && (
             <p className="text-muted-foreground">Nenhuma pergunta pública aprovada até agora.</p>
           )}
-          <ul className="record-list">
+          <ul className="record-plain">
             {data.rows.map((q) => (
               <li key={q.id}>
                 <Link href={`/minha-voz/${q.protocol}`} className="group block">

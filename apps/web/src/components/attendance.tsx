@@ -36,7 +36,7 @@ const VISIBLE = 12;
 
 function Rows({ rows }: { rows: AttendanceRow[] }) {
   return (
-    <ul className="record-list">
+    <ul className="record-plain">
       {rows.map((r) => (
         <li
           key={r.session.id}
@@ -196,7 +196,7 @@ export function AttendanceTable({
         Comparecimento às sessões
       </h2>
       <AttendancePeriod summary={overall} />
-      <div className="data-frame">
+      <div className="data-plain">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <caption className="sr-only">
             Presença dos vereadores em exercício nas sessões importadas, em ordem alfabética

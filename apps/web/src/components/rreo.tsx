@@ -80,8 +80,8 @@ export function RgfSource({ doc, unit }: { doc: RgfDoc; unit: "quadrimestre" | "
   const table = pivotRreo(doc.rows);
   return (
     <div className="space-y-3">
-      <details className="rounded-xl border border-border">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium">
+      <details className="border-y border-border">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
           Ver o {doc.anexo} completo, com todas as colunas publicadas
         </summary>
         <div

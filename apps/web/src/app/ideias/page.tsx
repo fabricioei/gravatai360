@@ -86,7 +86,7 @@ export default async function IdeasPage({
             primeira?
           </p>
         )}
-        <ul className="record-list">
+        <ul className="record-plain">
           {data.rows.map((i) => (
             <li key={i.id}>
               <Link href={`/ideias/${i.id}`} className="group block">

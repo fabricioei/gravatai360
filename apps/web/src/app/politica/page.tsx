@@ -120,7 +120,7 @@ export default async function PoliticsPage({
           {executive.length === 0 ? (
             <Empty>{pending}</Empty>
           ) : (
-            <ul className="row-list">
+            <ul className="row-plain">
               {executive.map((r) => (
                 <li key={r.id}>
                   <Link
@@ -151,7 +151,7 @@ export default async function PoliticsPage({
           {o.projects.length === 0 ? (
             <Empty>{pending}</Empty>
           ) : (
-            <ul className="row-list">
+            <ul className="row-plain">
               {o.projects.map((p) => (
                 <li key={p.id}>
                   <Link
@@ -181,7 +181,7 @@ export default async function PoliticsPage({
           {o.votes.length === 0 ? (
             <Empty>{pending}</Empty>
           ) : (
-            <ul className="row-list">
+            <ul className="row-plain">
               {o.votes.map((v) => (
                 <li
                   key={`${v.project.id}-${v.votedAt.toISOString()}-${v.roundLabel}`}
@@ -215,7 +215,7 @@ export default async function PoliticsPage({
           {o.laws.length === 0 ? (
             <Empty>{pending}</Empty>
           ) : (
-            <ul className="row-list">
+            <ul className="row-plain">
               {o.laws.map((l) => (
                 <li key={l.id} className="space-y-1 p-4">
                   <p className="font-medium">

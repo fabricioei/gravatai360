@@ -51,14 +51,14 @@ export default async function DespesasPage({
                   )}
                 </p>
               </div>
-              <ul className="row-list">
+              <ul className="row-plain">
                 {data.functions.map((f) => {
                   const v = f.values[data.mainColumn] ?? null;
                   const width = v && max > 0 ? Math.max(1, (v / max) * 100) : 0;
                   return (
                     <li key={f.conta}>
                       <details className="group">
-                        <summary className="flex min-h-11 cursor-pointer list-none flex-col gap-2 px-4 py-3 hover:bg-muted sm:flex-row sm:items-center sm:gap-4 [&::-webkit-details-marker]:hidden">
+                        <summary className="flex min-h-11 cursor-pointer list-none flex-col gap-2 px-4 py-3 hover:text-accent-strong sm:flex-row sm:items-center sm:gap-4 [&::-webkit-details-marker]:hidden">
                           <span className="font-medium sm:w-56 sm:shrink-0">{f.conta}</span>
                           <span
                             className="hidden h-2 flex-1 rounded-full bg-muted sm:block"
@@ -75,7 +75,7 @@ export default async function DespesasPage({
                         </summary>
                         <div className="px-4 pb-4">
                           <div
-                            className="data-frame"
+                            className="data-plain"
                             role="region"
                             aria-label={`Detalhes de ${f.conta} com rolagem`}
                             tabIndex={0}

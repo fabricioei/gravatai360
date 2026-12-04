@@ -312,12 +312,12 @@ export default async function ParticipationPage({
               />
             </Link>
           </div>
-          <ol className="mt-6 divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface">
+          <ol className="mt-6 divide-y divide-border border-y border-border">
             {topIdeas.map((i, n) => (
               <li key={i.id} className="reveal">
                 <Link
                   href={`/ideias/${i.id}`}
-                  className="group flex items-baseline gap-4 p-5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="group flex items-baseline gap-4 py-5 transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <span
                     className="label-mono w-6 shrink-0 text-muted-foreground"

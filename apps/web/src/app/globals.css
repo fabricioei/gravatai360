@@ -385,6 +385,52 @@
   }
 }
 
+/*
+ * Versões sem moldura das listas (páginas públicas, padrão "Luz sem excessos"): só fios finos entre os
+ * itens, alinhadas ao texto da página. Ao passar o ponteiro, o texto do item ganha a cor de destaque.
+ */
+@utility record-plain {
+  border-block: 1px solid var(--border);
+  & > li + li {
+    border-top: 1px solid var(--border);
+  }
+  & > li [data-slot="card"] {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 1.25rem 0;
+    transition: color 200ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & > li > a:hover [data-slot="card"] {
+      color: var(--accent-strong);
+    }
+  }
+}
+@utility row-plain {
+  border-block: 1px solid var(--border);
+  & > li + li {
+    border-top: 1px solid var(--border);
+  }
+  & > li,
+  & > li > a,
+  & > li > details > summary,
+  & > li > details > div {
+    padding-inline: 0;
+  }
+  & > li > a {
+    transition: color 200ms var(--ease-out);
+  }
+  & > li > a:hover {
+    background: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & > li > a:hover {
+      color: var(--accent-strong);
+    }
+  }
+}
+
 /* Título de página das áreas de trabalho (painel): mesma família dos títulos públicos, em escala menor. */
 @utility page-title {
   font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem);

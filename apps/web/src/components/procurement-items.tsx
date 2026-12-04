@@ -92,7 +92,7 @@ export function ProcurementItems({ items }: { items: Item[] }) {
       )}
 
       <div
-        className="data-frame"
+        className="data-plain"
         role="region"
         aria-label="Itens da licitação (role para o lado)"
         tabIndex={0}

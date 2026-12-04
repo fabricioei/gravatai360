@@ -74,7 +74,7 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
       <div className="container-page grid grid-cols-1 gap-6 py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           <PlainSummary kind="procurement" id={p.id} />
-          <dl className="grid gap-5 rounded-[1.75rem] bg-muted p-6 sm:grid-cols-2 sm:p-8">
+          <dl className="grid grid-cols-1 gap-x-16 gap-y-5 border-y border-border py-6 sm:grid-cols-2 sm:py-8">
             <Field label="Valor estimado">
               {p.estimatedValue !== null ? formatBRL(p.estimatedValue) : "Não informado"}
             </Field>
@@ -101,7 +101,10 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
             {raw.srp === true && <Field label="Registro de preços">Sim</Field>}
           </dl>
           {twins.length > 1 && (
-            <section aria-labelledby="publicacoes" className="panel space-y-3 p-5 sm:p-6">
+            <section
+              aria-labelledby="publicacoes"
+              className="space-y-3 border-t border-border pt-6"
+            >
               <h2 id="publicacoes" className="font-semibold">
                 Mesma compra publicada duas vezes no PNCP
               </h2>
@@ -174,10 +177,7 @@ export default async function ProcurementPage({ params }: { params: Promise<{ id
             ) : (
               <ul className="space-y-2">
                 {p.contracts.map((c) => (
-                  <li
-                    key={c.id}
-                    className="rounded-2xl border border-border bg-surface p-4 text-sm"
-                  >
+                  <li key={c.id} className="border-t border-border py-4 text-sm">
                     <Link href={`/contratos/${c.id}`} className="font-medium underline">
                       Contrato {c.number}
                     </Link>{" "}

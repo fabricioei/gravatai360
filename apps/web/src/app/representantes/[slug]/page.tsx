@@ -330,7 +330,7 @@ export default async function RepresentativePage({
                 : "Nenhum voto com esses filtros."}
             </p>
           ) : (
-            <ul data-stagger className="row-list mt-6">
+            <ul data-stagger className="row-plain mt-6">
               {votes.rows.map((v) => (
                 <li
                   key={v.id}

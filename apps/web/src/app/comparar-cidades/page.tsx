@@ -94,7 +94,7 @@ export default async function CompararCidadesPage({
                 Ano de {year}, ordenado por {sortLabel.toLowerCase()}
               </h2>
               <div
-                className="data-frame"
+                className="data-plain"
                 role="region"
                 aria-label="Comparação entre cidades com rolagem"
                 tabIndex={0}

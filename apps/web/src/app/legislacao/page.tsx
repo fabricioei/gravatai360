@@ -183,7 +183,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
             </p>
 
             {tab === "leis" ? (
-              <ul className="record-list">
+              <ul className="record-plain">
                 {laws.rows.map((l) => {
                   const v = lawValidity(l);
                   return (
@@ -240,7 +240,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
                 })}
               </ul>
             ) : (
-              <ul className="record-list">
+              <ul className="record-plain">
                 {decrees.rows.map((d) => {
                   const v = lawValidity(d);
                   return (

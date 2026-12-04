@@ -322,7 +322,7 @@ export function ActivityRanking({
           <span>Proposições</span>
           <span className="text-right">Índice</span>
         </div>
-        <ol aria-label="Ranking de atividade" className="row-list">
+        <ol aria-label="Ranking de atividade" className="row-plain">
           {list.map(({ row, pos }) => (
             <RankRow key={row.id} row={row} pos={pos} />
           ))}
