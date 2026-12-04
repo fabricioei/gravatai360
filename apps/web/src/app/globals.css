@@ -534,3 +534,19 @@ html:has(form[data-sticky-actions]) {
   display: inline-block;
   padding-block: 4px;
 }
+
+/* Relatório da campanha (Resgate Voluntário): ao imprimir/salvar em PDF, só o relatório. */
+@media print {
+  body:has(.print-report) > header,
+  body:has(.print-report) > footer,
+  body:has(.print-report) > nav,
+  .no-print {
+    display: none !important;
+  }
+  .print-report {
+    font-size: 11pt;
+  }
+  .print-report section {
+    break-inside: avoid;
+  }
+}

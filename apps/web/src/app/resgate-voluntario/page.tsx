@@ -20,12 +20,23 @@ import {
   RESCUE_STEP_STATUS_LABEL,
   formatDate,
   formatDay,
+  dailyCumulative,
 } from "@g360/shared";
 import { prisma } from "@g360/database";
 import { ShareButton } from "@/components/bill/share-button";
 import { SectionHead } from "@/components/section-head";
 import { FrameStudio } from "@/components/resgate/frame-studio";
-import { MuralForm, PetitionForm } from "@/components/resgate/forms";
+import { MuralForm, PetitionForm, SuggestionForm } from "@/components/resgate/forms";
+import {
+  ApprovedSuggestions,
+  CommitmentsRadar,
+  CouncilorsPanel,
+  DocumentList,
+  ImpactDashboard,
+  SupportByNeighborhood,
+} from "@/components/resgate/sections";
+import { SignaturesOverTime } from "@/components/resgate/charts";
+import { SupportMap } from "@/components/resgate/support-map";
 import { mailMode } from "@/lib/mail";
 import {
   DEFAULT_CAMPAIGN,
@@ -33,7 +44,16 @@ import {
   campaignStats,
   requireCampaignVisible,
   getSetting,
+  hasNeighborhoodBoundaries,
+  listApprovedSuggestions,
+  listPublishedUpdates,
+  signaturesByDay,
+  signaturesByNeighborhood,
+  listCommitments,
+  listDocuments,
   listFrames,
+  listIndicators,
+  rescueCouncilors,
   listMural,
   neighborhoodSuggestions,
   rescueUrl,
@@ -86,6 +106,19 @@ export default async function RescuePage() {
     getSetting("campaign", DEFAULT_CAMPAIGN),
     getSetting("proposal", DEFAULT_PROPOSAL),
     prisma.rescueTimelineStep.findMany({ orderBy: { sortOrder: "asc" } }),
+  ]);
+  const [councilors, commitments, indicators, docs, suggestions] = await Promise.all([
+    rescueCouncilors(proposal.projectId),
+    listCommitments(),
+    listIndicators(),
+    listDocuments({}, 6),
+    listApprovedSuggestions(),
+  ]);
+  const [byHood, byDay, hasMap, updates] = await Promise.all([
+    signaturesByNeighborhood(),
+    signaturesByDay(),
+    hasNeighborhoodBoundaries(),
+    listPublishedUpdates(5),
   ]);
   const url = rescueUrl();
   const qr = await QRCode.toString(url, {
@@ -289,6 +322,39 @@ export default async function RescuePage() {
         </div>
       </section>
 
+      {/* ——— Apoio por bairro ——— */}
+      <section
+        id="apoio-por-bairro"
+        aria-labelledby="rv-bairros"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-bairros"
+          label="Apoio por bairro"
+          title="Gravataí inteira pedindo a mesma coisa"
+          description="Totais agregados de assinaturas confirmadas por bairro. Nunca mostramos endereço nem ponto no mapa, e bairros com menos de 3 assinaturas aparecem sem número."
+        />
+        <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-2">
+          <div className="min-w-0">
+            {hasMap ? <SupportMap /> : <SupportByNeighborhood rows={byHood} />}
+            {hasMap && (
+              <div className="mt-8">
+                <SupportByNeighborhood rows={byHood} />
+              </div>
+            )}
+          </div>
+          <div className="min-w-0">
+            <SignaturesOverTime rows={dailyCumulative(byDay)} />
+          </div>
+        </div>
+        {!hasMap && (
+          <p className="mt-8 text-xs text-muted-foreground">
+            O mapa colorido aparece quando os contornos oficiais dos bairros forem carregados no
+            portal.
+          </p>
+        )}
+      </section>
+
       {/* ——— A proposta ——— */}
       <section
         id="proposta"
@@ -450,6 +516,90 @@ export default async function RescuePage() {
               </li>
             ))}
           </ol>
+          {updates.length > 0 && (
+            <div className="mt-12">
+              <h3 className="section-title">Últimas novidades conferidas</h3>
+              <ul className="mt-4 divide-y divide-border border-y border-border">
+                {updates.map((u) => (
+                  <li key={u.id} className="py-4">
+                    <p className="font-medium">{u.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{u.summary}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatDate(u.detectedAt, { dateStyle: "short" })} ·{" "}
+                      <a href={u.sourceUrl} rel="noopener" className="underline underline-offset-2">
+                        {u.sourceLabel}
+                      </a>
+                      {u.documentUrl && (
+                        <>
+                          {" · "}
+                          <a
+                            href={u.documentUrl}
+                            rel="noopener"
+                            className="underline underline-offset-2"
+                          >
+                            documento
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ——— Vereadores ——— */}
+      <section
+        id="vereadores"
+        aria-labelledby="rv-vereadores"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-vereadores"
+          label="Painel dos vereadores"
+          title="Quem se posicionou e como votou"
+          description="Posicionamento público documentado e voto registrado na Câmara aparecem separados. Não ter manifestação localizada não significa ser contra."
+        />
+        <div className="mt-10">
+          <CouncilorsPanel councilors={councilors} hasProject={Boolean(proposal.projectId)} />
+        </div>
+      </section>
+
+      {/* ——— Radar de compromissos ——— */}
+      <section
+        id="compromissos"
+        aria-labelledby="rv-compromissos"
+        className="scroll-mt-20 bg-muted py-16 sm:py-24"
+      >
+        <div className="container-page">
+          <SectionHead
+            id="rv-compromissos"
+            label="Radar de compromissos"
+            title="O que foi prometido, por quem e quando"
+            description="Acompanhamos fatos e documentos, sem ataques pessoais. Cada compromisso tem fonte e data."
+          />
+          <div className="mt-10">
+            <CommitmentsRadar items={commitments} />
+          </div>
+        </div>
+      </section>
+
+      {/* ——— Impacto social ——— */}
+      <section
+        id="impacto"
+        aria-labelledby="rv-impacto"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-impacto"
+          label="Impacto social"
+          title="O que o resgate voluntário representa"
+          description="Cada número mostra fonte, período, data de atualização e metodologia. Sem dado conferido, não inventamos."
+        />
+        <div className="mt-10">
+          <ImpactDashboard items={indicators} />
         </div>
       </section>
 
@@ -457,28 +607,85 @@ export default async function RescuePage() {
       <section
         id="solucoes"
         aria-labelledby="rv-solucoes"
-        className="container-page scroll-mt-20 py-16 sm:py-24"
+        className="scroll-mt-20 bg-muted py-16 sm:py-24"
       >
-        <SectionHead
-          id="rv-solucoes"
-          label="Central de soluções"
-          title="Como podemos resolver?"
-          description="Os pontos necessários para uma solução definitiva, que não dependa de quem está no governo."
-        />
-        <ol
-          className="mt-10 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4"
-          data-stagger
-        >
-          {RESCUE_PILLARS.map((p, i) => (
-            <li key={p.slug} className="border-t-2 border-[#0a2a66] pt-4">
-              <span className="label-mono text-muted-foreground">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-1 font-semibold">{p.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="container-page">
+          <SectionHead
+            id="rv-solucoes"
+            label="Central de soluções"
+            title="Como podemos resolver?"
+            description="Os pontos necessários para uma solução definitiva, que não dependa de quem está no governo."
+          />
+          <ol
+            className="mt-10 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4"
+            data-stagger
+          >
+            {RESCUE_PILLARS.map((p, i) => (
+              <li key={p.slug} className="border-t-2 border-[#0a2a66] pt-4">
+                <span className="label-mono text-muted-foreground">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-1 font-semibold">{p.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div>
+              <h3 className="text-xl font-semibold">Sugestões recebidas</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Publicadas depois de análise da equipe.
+              </p>
+              <div className="mt-6">
+                {suggestions.length > 0 ? (
+                  <ApprovedSuggestions items={suggestions} />
+                ) : (
+                  <p className="text-muted-foreground">Ainda não há sugestões publicadas.</p>
+                )}
+              </div>
+            </div>
+            <div className="rounded-[1.75rem] bg-surface p-6 sm:p-8">
+              <h3 className="text-lg font-semibold">Envie sua sugestão</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Especialistas, moradores e organizações são bem-vindos.
+              </p>
+              <div className="mt-5">
+                <SuggestionForm />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ——— Documentos ——— */}
+      <section
+        id="documentos"
+        aria-labelledby="rv-documentos"
+        className="scroll-mt-20 py-16 sm:py-24"
+      >
+        <div className="container-page">
+          <SectionHead
+            id="rv-documentos"
+            label="Relatórios e documentos"
+            title="Biblioteca pública"
+            description="Projetos de lei, atas, decisões, pareceres, notas oficiais e relatórios, sempre com a fonte original."
+          />
+          <div className="mt-10">
+            <DocumentList docs={docs} />
+          </div>
+          <Link
+            href="/resgate-voluntario/documentos"
+            className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
+          >
+            Buscar na biblioteca <ArrowRight aria-hidden="true" />
+          </Link>
+          <Link
+            href="/resgate-voluntario/relatorio"
+            className={cn(buttonVariants({ variant: "ghost" }), "mt-6 sm:ml-2")}
+          >
+            Relatório da campanha em PDF
+          </Link>
+        </div>
       </section>
 
       {/* ——— Mural ——— */}

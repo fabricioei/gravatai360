@@ -131,7 +131,12 @@ export async function listUpdates(category?: UpdateCategory, limit = 50): Promis
         : none,
       want("compras")
         ? prisma.procurement.findMany({
-            where: { municipalityId: mid, ...visibleProcurement, publishedAt: { not: null } },
+            where: {
+              municipalityId: mid,
+              ...visibleProcurement,
+              duplicateOfId: null,
+              publishedAt: { not: null },
+            },
             orderBy: { publishedAt: "desc" },
             take: PER_TYPE,
             select: {

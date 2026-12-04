@@ -120,7 +120,7 @@ export function PetitionForm({
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="rv-name">Nome completo</Label>
           <Input
             id="rv-name"
@@ -132,7 +132,7 @@ export function PetitionForm({
             aria-invalid={bad("name")}
           />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="rv-bairro">Bairro</Label>
           <Input
             id="rv-bairro"
@@ -153,7 +153,7 @@ export function PetitionForm({
           )}
         </div>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 gap-1.5">
         <Label htmlFor="rv-email">E-mail (para confirmar a assinatura)</Label>
         <Input
           id="rv-email"
@@ -171,7 +171,7 @@ export function PetitionForm({
           assinatura repetida.
         </p>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 gap-1.5">
         <Label htmlFor="rv-msg">Mensagem (opcional)</Label>
         <textarea
           id="rv-msg"
@@ -255,11 +255,11 @@ export function MuralForm() {
     <form action={action} className="space-y-5">
       <Feedback state={state} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="mu-name">Nome (opcional)</Label>
           <Input id="mu-name" name="name" maxLength={80} autoComplete="given-name" />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="mu-bairro">Bairro (opcional)</Label>
           <Input id="mu-bairro" name="neighborhood" maxLength={80} />
         </div>
@@ -282,7 +282,7 @@ export function MuralForm() {
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 gap-1.5">
         <Label htmlFor="mu-msg">Mensagem de apoio</Label>
         <textarea
           id="mu-msg"
@@ -377,13 +377,13 @@ export function SuggestionForm() {
     <form action={action} className="space-y-5">
       <Feedback state={state} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="su-pillar">Sobre qual ponto?</Label>
           <select
             id="su-pillar"
             name="pillar"
             required
-            className="h-11 rounded-xl border border-border bg-surface px-3 text-base"
+            className="h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-base"
           >
             {RESCUE_PILLARS.map((p) => (
               <option key={p.slug} value={p.slug}>
@@ -392,13 +392,13 @@ export function SuggestionForm() {
             ))}
           </select>
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="su-kind">Você é</Label>
           <select
             id="su-kind"
             name="authorKind"
             required
-            className="h-11 rounded-xl border border-border bg-surface px-3 text-base"
+            className="h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-base"
           >
             {RESCUE_AUTHOR_KINDS.map((k) => (
               <option key={k.value} value={k.value}>
@@ -407,16 +407,16 @@ export function SuggestionForm() {
             ))}
           </select>
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="su-name">Nome (opcional)</Label>
           <Input id="su-name" name="name" maxLength={120} />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="su-org">Organização ou formação (opcional)</Label>
           <Input id="su-org" name="organization" maxLength={160} />
         </div>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 gap-1.5">
         <Label htmlFor="su-text">Sua sugestão</Label>
         <textarea
           id="su-text"

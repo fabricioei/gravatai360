@@ -36,7 +36,7 @@ function sourceBlocks(hideDemo: boolean): Record<SemanticKind, string> {
     procurement: `SELECT 'procurement'::text, t.id, t."municipalityId",
         'Licitação ' || coalesce(t."processNumber", '') || '. ' || t.object
           || coalesce('. Órgão: ' || t.agency || '.' || ${agencyAliasSql("t.agency")}, '')
-      FROM procurements t WHERE t.editorial IN ${VISIBLE} ${demo}`,
+      FROM procurements t WHERE t.editorial IN ${VISIBLE} AND t."duplicateOfId" IS NULL ${demo}`,
     contract: `SELECT 'contract'::text, t.id, t."municipalityId",
         'Contrato ' || t.number || '. ' || t.object
           || coalesce('. Órgão: ' || t.agency || '.' || ${agencyAliasSql("t.agency")}, '')
