@@ -32,13 +32,13 @@ export function BillOpinion({
     <section
       id="opiniao"
       aria-labelledby="opiniao-titulo"
-      className="scroll-mt-20 space-y-5 rounded-3xl border border-border bg-surface p-5 sm:p-6"
+      className="scroll-mt-20 space-y-6 border-t border-border pt-10"
     >
-      <div className="space-y-1">
-        <h2 id="opiniao-titulo" className="text-xl font-semibold tracking-tight">
+      <div className="space-y-2">
+        <h2 id="opiniao-titulo" className="section-title">
           Qual é a sua opinião?
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-[60ch] text-[0.9375rem] text-muted-foreground">
           Espaço dos moradores, separado da votação oficial da Câmara.{" "}
           <a
             href="#o-que-muda"
@@ -51,7 +51,7 @@ export function BillOpinion({
       </div>
 
       {signedIn ? (
-        <form action={setBillOpinion} className="grid gap-2 sm:grid-cols-3">
+        <form action={setBillOpinion} className="grid gap-2.5 sm:grid-cols-3">
           <input type="hidden" name="projectId" value={projectId} />
           {keys.map((k) => {
             const Icon = ICON[k];
@@ -63,7 +63,7 @@ export function BillOpinion({
                 name="option"
                 value={k}
                 aria-pressed={on}
-                className={`press flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`press flex min-h-14 items-center justify-center gap-2 rounded-full border px-5 text-[0.9375rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   on
                     ? "border-foreground bg-foreground text-background"
                     : "border-border bg-surface hover:bg-muted"
@@ -76,7 +76,7 @@ export function BillOpinion({
           })}
         </form>
       ) : (
-        <p className="rounded-xl bg-muted p-4 text-sm">
+        <p className="rounded-2xl bg-muted px-5 py-4 text-[0.9375rem] leading-relaxed">
           <Link
             href={`/entrar?retorno=${encodeURIComponent(returnTo)}`}
             className="font-medium underline underline-offset-4"
@@ -119,7 +119,7 @@ export function BillOpinion({
         )}
       </div>
 
-      <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+      <p className="max-w-[70ch] text-xs leading-relaxed text-muted-foreground">
         Não é pesquisa eleitoral nem amostra estatística da população: mostra só quem quis opinar
         aqui, com uma posição por conta. Nenhuma posição individual é mostrada.
       </p>

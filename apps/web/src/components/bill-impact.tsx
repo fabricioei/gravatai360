@@ -86,27 +86,19 @@ export async function BillImpact({
   const headingId = `entenda-${project.id}`;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className={`rounded-3xl border border-border bg-surface ${className ?? ""}`}
-    >
-      <div className="p-5 pb-2 sm:p-6 sm:pb-2">
-        <h2 id={headingId} className="section-title">
-          Entenda em 30 segundos
-        </h2>
-      </div>
-      <dl className="divide-y divide-border">
+    <section aria-labelledby={headingId} className={className}>
+      <h2 id={headingId} className="section-title">
+        Entenda em 30 segundos
+      </h2>
+      <dl className="mt-6 divide-y divide-border border-y border-border">
         {rows.map((r) => (
-          <div
-            key={r.q}
-            className="grid gap-1.5 px-5 py-4 sm:grid-cols-[13rem_1fr] sm:gap-6 sm:px-6"
-          >
+          <div key={r.q} className="grid gap-1.5 py-4 sm:grid-cols-[12rem_1fr] sm:gap-8 sm:py-5">
             <dt className="font-semibold">{r.q}</dt>
             <dd className="text-pretty leading-relaxed">{r.a}</dd>
           </div>
         ))}
         {cited.length > 0 && (
-          <div className="grid gap-1.5 px-5 py-4 sm:grid-cols-[13rem_1fr] sm:gap-6 sm:px-6">
+          <div className="grid gap-1.5 py-4 sm:grid-cols-[12rem_1fr] sm:gap-8 sm:py-5">
             <dt className="font-semibold">
               {cited.length === 1 ? "Projeto citado" : "Projetos citados"}
             </dt>
@@ -131,7 +123,7 @@ export async function BillImpact({
           </div>
         )}
       </dl>
-      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground sm:px-6">
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         {summary || impact ? (
           <>
             Respostas sobre o conteúdo escritas com ajuda de IA a partir da ementa oficial e
@@ -190,28 +182,30 @@ export async function BillDailyImpact({
     <section
       id="o-que-muda"
       aria-labelledby="o-que-muda-titulo"
-      className="relative isolate scroll-mt-24 overflow-hidden rounded-[1.75rem] bg-accent-soft p-6 sm:rounded-[2rem] sm:p-10"
+      className="scroll-mt-24 rounded-[1.75rem] bg-accent-soft px-5 py-7 sm:rounded-[2rem] sm:px-10 sm:py-10"
     >
-      <div className="mesh -z-10 opacity-40" aria-hidden="true" />
-      <p className="pill bg-surface/80">Para o morador</p>
+      <p className="text-sm font-medium text-accent-strong">Para o morador</p>
       <h2
         id="o-que-muda-titulo"
         data-reveal
-        className="mt-4 text-balance text-[2rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[2.75rem]"
+        className="mt-2 text-balance text-[1.875rem] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[2.5rem]"
       >
         O que muda no seu dia a dia
       </h2>
       {points.length > 0 ? (
         <>
-          <p className="mt-2 text-lg font-medium text-muted-foreground">{title}</p>
-          <ul data-stagger className="mt-6 grid gap-3 sm:grid-cols-2">
+          <p className="mt-2 text-[1.0625rem] text-muted-foreground">{title}</p>
+          <ul
+            data-stagger
+            className="mt-6 divide-y divide-accent-strong/15 border-y border-accent-strong/15"
+          >
             {points.map((pt) => (
               <li
                 key={pt}
-                className="flex gap-3 rounded-2xl bg-surface/90 p-5 text-[1.0625rem] leading-relaxed shadow-soft sm:text-lg"
+                className="flex gap-3.5 py-4 text-[1.0625rem] leading-relaxed sm:text-lg"
               >
                 <CircleCheck
-                  className="mt-1 size-5 shrink-0 text-accent-strong"
+                  className="mt-[0.3rem] size-5 shrink-0 text-accent-strong"
                   aria-hidden="true"
                 />
                 <span>{pt}</span>
@@ -220,7 +214,7 @@ export async function BillDailyImpact({
           </ul>
         </>
       ) : (
-        <p className="mt-4 max-w-[60ch] text-pretty text-lg leading-relaxed">
+        <p className="mt-4 max-w-[60ch] text-pretty text-[1.0625rem] leading-relaxed sm:text-lg">
           {rulesless
             ? info!.what
             : noBasis
