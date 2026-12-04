@@ -382,6 +382,87 @@ export async function collectPncpWindows<T>(
   };
 }
 
+/** Últimos dias coletados primeiro quando o histórico está atrasado. */
+export const PNCP_RECENT_DAYS = 45;
+
+/**
+ * Como `collectPncpWindows`, mas quando o início está mais de 2 × `recentDays` atrás do fim
+ * (histórico atrasado), coleta antes os últimos `recentDays` dias e depois segue o histórico
+ * com o tempo que sobrar. O cursor continua marcando só o avanço do histórico: os dias
+ * recentes voltam a ser consultados a cada execução até o histórico alcançá-los.
+ */
+export async function collectPncpPrioritized<T>(
+  cfg: PncpConfig,
+  range: { start: Date; end: Date },
+  collectWindow: (a: Date, b: Date) => Promise<CollectedRecord<T>[]>,
+  clock: () => number = Date.now,
+): Promise<CollectorResult<T>> {
+  const recent = cfg.recentDays ?? PNCP_RECENT_DAYS;
+  const recentStart = new Date(range.end.getTime() - (recent - 1) * DAY);
+  if (recent <= 0 || range.start.getTime() >= range.end.getTime() - 2 * recent * DAY) {
+    return collectPncpWindows(cfg, range, collectWindow, clock);
+  }
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const began = clock();
+  const maxMinutes = cfg.maxRunMinutes ?? PNCP_MAX_RUN_MINUTES;
+  const warnings: string[] = [];
+  const seen = new Map<string, CollectedRecord<T>>();
+  let recentOk = false;
+  try {
+    const r = await collectPncpWindows(
+      cfg,
+      { start: recentStart, end: range.end },
+      collectWindow,
+      clock,
+    );
+    for (const x of r.records) seen.set(x.externalId, x);
+    recentOk = true;
+    if (r.warnings?.length) warnings.push(...r.warnings.map((w) => `Dias recentes: ${w}`));
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : String(e);
+    warnings.push(
+      `Dias recentes (${day(recentStart)} a ${day(range.end)}) sem resposta: ${reason.slice(0, 300)}`,
+    );
+  }
+  const left = maxMinutes - (clock() - began) / 60_000;
+  // Cursor que faz a próxima execução recomeçar no mesmo início (compensa a sobreposição).
+  const keep = day(new Date(range.start.getTime() + (cfg.overlapDays ?? 0) * DAY));
+  if (left <= 0) {
+    return {
+      records: [...seen.values()],
+      nextCursor: keep,
+      warnings: [
+        ...warnings,
+        `Histórico do PNCP não avançou nesta execução (tempo gasto nos dias recentes); retoma em ${day(range.start)}.`,
+      ],
+    };
+  }
+  const backEnd = new Date(recentStart.getTime() - DAY);
+  let back: CollectorResult<T>;
+  try {
+    back = await collectPncpWindows(
+      { ...cfg, maxRunMinutes: left },
+      { start: range.start, end: backEnd },
+      collectWindow,
+      clock,
+    );
+  } catch (e) {
+    if (!recentOk) throw e;
+    const reason = e instanceof Error ? e.message : String(e);
+    return {
+      records: [...seen.values()],
+      nextCursor: keep,
+      warnings: [...warnings, `Histórico do PNCP sem resposta: ${reason.slice(0, 300)}`],
+    };
+  }
+  for (const x of back.records) seen.set(x.externalId, x);
+  return {
+    records: [...seen.values()],
+    nextCursor: back.nextCursor,
+    warnings: [...warnings, ...(back.warnings ?? [])],
+  };
+}
+
 /**
  * CPF de pessoa física nunca é guardado completo: mantém só os 6 dígitos centrais,
  * no padrão "***.456.789-**". CNPJ (14 dígitos) é dado público de pessoa jurídica.
@@ -423,6 +504,12 @@ export interface PncpConfig {
   maxRunMinutes?: number;
   /** Tamanho de página desejado; é ajustado ao limite de cada endpoint. */
   pageSize?: number;
+  /**
+   * Com atraso grande (carga inicial ou fila acumulada), coleta primeiro os últimos N dias e
+   * só depois continua o histórico pelo cursor, para o site não ficar meses sem as
+   * contratações atuais. Padrão 45; 0 desliga.
+   */
+  recentDays?: number;
 }
 
 function readCnpjs(v: unknown): string[] | undefined {
@@ -445,6 +532,10 @@ export function readPncpConfig(raw: Record<string, unknown> | undefined): PncpCo
     cnpjs: readCnpjs(raw?.cnpjs),
     cnpjsBase: readCnpjs(raw?.cnpjsBase),
     pageSize: raw?.pageSize === undefined ? undefined : Number(raw.pageSize) || undefined,
+    recentDays:
+      raw?.recentDays === undefined
+        ? PNCP_RECENT_DAYS
+        : Math.max(0, Math.trunc(Number(raw.recentDays) || 0)),
   };
 }
 
@@ -513,7 +604,7 @@ export const pncpContratacoesCollector: Collector<PncpContratacao> = {
     const now = ctx.now?.() ?? new Date();
     const { start, end } = collectionRange(cfg, ctx.cursor, now);
     const modalidades = cfg.modalidades ?? Object.keys(PNCP_MODALIDADES).map(Number);
-    return collectPncpWindows(cfg, { start, end }, async (a, b) => {
+    return collectPncpPrioritized(cfg, { start, end }, async (a, b) => {
       const out: CollectedRecord<PncpContratacao>[] = [];
       for (const mod of modalidades) {
         const { items, urls } = await fetchPncpAll<PncpContratacao>(
@@ -556,7 +647,7 @@ export const pncpContratosCollector: Collector<PncpContrato> = {
     }
     const now = ctx.now?.() ?? new Date();
     const { start, end } = collectionRange(cfg, ctx.cursor, now);
-    return collectPncpWindows(cfg, { start, end }, async (a, b) => {
+    return collectPncpPrioritized(cfg, { start, end }, async (a, b) => {
       const out: CollectedRecord<PncpContrato>[] = [];
       for (const cnpj of cnpjs) {
         const { items, urls } = await fetchPncpAll<PncpContrato>(

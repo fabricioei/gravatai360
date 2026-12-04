@@ -152,6 +152,8 @@ describe("execução de coleta", () => {
           windowDays: 10,
           overlapDays: 15,
           modalidades: [6],
+          // Este teste é sobre o histórico; sem a passada dos dias recentes, que usa a data de hoje.
+          recentDays: 0,
         },
       },
     });

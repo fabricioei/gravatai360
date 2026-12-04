@@ -10,6 +10,7 @@ import {
   pncpContratosCollector,
   readPncpConfig,
   collectPncpWindows,
+  collectPncpPrioritized,
   PncpHttpError,
   pncpPageSize,
   siconfiComparisonCollector,
@@ -658,5 +659,72 @@ describe("SICONFI DCA", () => {
         config: { ibgeCode: "4309209", exercicios: [2024] },
       }),
     ).rejects.toBeInstanceOf(SiconfiFormatError);
+  });
+});
+
+describe("PNCP: dias recentes primeiro quando o histórico está atrasado", () => {
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const range = { start: new Date("2025-01-01T00:00:00Z"), end: new Date("2026-12-04T00:00:00Z") };
+
+  it("coleta os últimos 45 dias antes do histórico e o cursor segue o histórico", async () => {
+    let t = 0;
+    const calls: string[] = [];
+    const r = await collectPncpPrioritized(
+      readPncpConfig({ ibgeCode: IBGE, maxRunMinutes: 30 }),
+      range,
+      async (a) => {
+        calls.push(day(a));
+        t += 10 * 60_000;
+        return [{ externalId: `w:${day(a)}`, url: "https://pncp.gov.br/x", data: {} }];
+      },
+      () => t,
+    );
+    // 45 dias = 2 janelas recentes (20/10 a 18/11, 19/11 a 04/12); depois 1 janela do histórico.
+    expect(calls).toEqual(["2026-10-21", "2026-11-20", "2025-01-01"]);
+    expect(r.records).toHaveLength(3);
+    expect(r.warnings?.join(" ")).toMatch(/retoma em 2025-01-31/);
+    const next = collectionRange(
+      readPncpConfig({ ibgeCode: IBGE }),
+      r.nextCursor,
+      new Date("2026-12-04T12:00:00Z"),
+    );
+    expect(day(next.start)).toBe("2025-01-30");
+  });
+
+  it("sem tempo para o histórico, o cursor não anda", async () => {
+    let t = 0;
+    const r = await collectPncpPrioritized(
+      readPncpConfig({ ibgeCode: IBGE, maxRunMinutes: 15 }),
+      range,
+      async () => {
+        t += 10 * 60_000;
+        return [];
+      },
+      () => t,
+    );
+    const next = collectionRange(readPncpConfig({ ibgeCode: IBGE }), r.nextCursor, range.end);
+    expect(day(next.start)).toBe("2025-01-01");
+    expect(r.warnings?.join(" ")).toMatch(/não avançou/);
+  });
+
+  it("atraso pequeno ou recentDays 0: ordem normal", async () => {
+    const calls: string[] = [];
+    await collectPncpPrioritized(
+      readPncpConfig({ ibgeCode: IBGE, recentDays: 0, windowDays: 300 }),
+      range,
+      async (a) => {
+        calls.push(day(a));
+        return [];
+      },
+    );
+    expect(calls[0]).toBe("2025-01-01");
+  });
+
+  it("tudo fora do ar continua sendo erro", async () => {
+    await expect(
+      collectPncpPrioritized(readPncpConfig({ ibgeCode: IBGE }), range, async () => {
+        throw new TypeError("terminated");
+      }),
+    ).rejects.toThrow(/terminated/);
   });
 });
