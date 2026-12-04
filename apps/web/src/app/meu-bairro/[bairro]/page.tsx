@@ -188,15 +188,25 @@ export default async function NeighborhoodReportsPage({ params }: Props) {
           }
         />
 
-        {n.sourceUrl && (
-          <p className="text-sm text-muted-foreground">
-            Limites do bairro conforme a{" "}
-            <a href={n.sourceUrl} className="underline underline-offset-2" rel="noreferrer">
-              fonte oficial
-            </a>
-            .
-          </p>
-        )}
+        {n.sourceUrl &&
+          (n.sourceUrl.includes("openstreetmap.org") ? (
+            <p className="text-sm text-muted-foreground">
+              Limites aproximados do OpenStreetMap (não oficial), enquanto a Prefeitura não publica
+              o mapa oficial dos bairros. ©{" "}
+              <a href={n.sourceUrl} className="underline underline-offset-2" rel="noreferrer">
+                colaboradores do OpenStreetMap
+              </a>
+              , dados sob a licença ODbL.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Limites do bairro conforme a{" "}
+              <a href={n.sourceUrl} className="underline underline-offset-2" rel="noreferrer">
+                fonte oficial
+              </a>
+              .
+            </p>
+          ))}
       </div>
       <RegisterFab href={newHref} />
     </>

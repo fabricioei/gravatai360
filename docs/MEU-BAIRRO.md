@@ -72,6 +72,31 @@ arquivo oficial da Prefeitura.
    sem bairro ao polígono que contém o ponto. Nunca apaga bairros; os que não estão no arquivo só
    aparecem na lista do resultado. Se o campo do nome não for `NM_BAIRRO`, use `--campo-nome`.
 
+### Alternativa não oficial: OpenStreetMap
+
+A malha de bairros do IBGE 2022 não inclui Gravataí, e a Prefeitura não publica o arquivo dos bairros
+(em 04/12/2026). Enquanto isso, dá para usar os bairros que o OpenStreetMap tiver desenhados. As páginas
+mostram "Limites aproximados do OpenStreetMap (não oficial)" com o crédito exigido pela licença ODbL.
+
+1. Gere o arquivo (consulta o Overpass; só grava se houver polígonos de bairro):
+
+   ```sh
+   pnpm --filter @g360/worker bairros:osm /caminho/completo/bairros-osm.geojson
+   ```
+
+   O resultado lista quantos bairros têm contorno, quais existem só como ponto (sem limite) e quais
+   ficaram de fora por contorno aberto.
+
+2. Simule e depois carregue com o importador de sempre:
+
+   ```sh
+   pnpm --filter @g360/worker bairros:importar /caminho/completo/bairros-osm.geojson \
+     --fonte https://www.openstreetmap.org/copyright --campo-nome nome --simular
+   ```
+
+Quando o arquivo oficial chegar, importe-o com a fonte oficial: os bairros com o mesmo nome são
+atualizados (polígono e fonte) e o aviso de "não oficial" some.
+
 ## Próximas etapas
 
 3. Moderação e administração (categorias, bairros, contatos, fusão de duplicadas, relatórios).
