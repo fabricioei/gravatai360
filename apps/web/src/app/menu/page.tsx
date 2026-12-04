@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { SmartSearch } from "@/components/smart-search";
 import { FOOTER_LINKS, SITE_MAP } from "@/lib/site";
+import { campaignPublished } from "@/lib/resgate";
 
 export const metadata: Metadata = {
   title: "Menu",
@@ -13,7 +14,14 @@ export const metadata: Metadata = {
  * Mapa completo do portal. É o destino do botão "Menu" no celular e do ícone de grade no
  * computador: uma página comum (funciona sem JavaScript e respeita a CSP), não uma gaveta.
  */
-export default function MenuPage() {
+export const revalidate = 60;
+
+export default async function MenuPage() {
+  const rescueOn = await campaignPublished();
+  const groups = SITE_MAP.map((g) => ({
+    ...g,
+    links: g.links.filter((l) => rescueOn || !l.href.startsWith("/resgate-voluntario")),
+  }));
   return (
     <div className="container-page pb-10 pt-10 sm:pt-16">
       <p className="label-mono flex items-center gap-2.5 text-muted-foreground">
@@ -26,7 +34,7 @@ export default function MenuPage() {
       </div>
 
       <div className="mt-12 grid gap-x-10 gap-y-12 border-t border-foreground/15 pt-8 sm:mt-16 md:grid-cols-2 xl:grid-cols-3">
-        {SITE_MAP.map((g, gi) => (
+        {groups.map((g, gi) => (
           <nav
             key={g.title}
             aria-labelledby={`grupo-${gi}`}

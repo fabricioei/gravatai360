@@ -287,6 +287,10 @@ export async function saveCampaignSettings(fd: FormData) {
     .object({
       partnerUrl: optUrl,
       partnerLabel: opt(80),
+      published: z
+        .string()
+        .optional()
+        .transform((v) => v === "on"),
       petitionOpen: z
         .string()
         .optional()

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
+import { campaignPublished } from "@/lib/resgate";
 import { listPublishedForSitemap } from "@/lib/legislative";
 import { listProcurementsForSitemap } from "@/lib/procurement";
 import { listNeighborhoods, listReportsForSitemap } from "@/lib/reports";
@@ -48,7 +49,10 @@ const STATIC = [
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const fixed: MetadataRoute.Sitemap = STATIC.map((p) => ({
+  const rescueOn = await campaignPublished();
+  const fixed: MetadataRoute.Sitemap = STATIC.filter(
+    (p) => rescueOn || !p.startsWith("/resgate-voluntario"),
+  ).map((p) => ({
     url: `${SITE.url}${p}`,
     changeFrequency: "daily",
     priority: p === "" ? 1 : 0.6,

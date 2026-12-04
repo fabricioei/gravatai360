@@ -31,6 +31,7 @@ import {
   DEFAULT_CAMPAIGN,
   DEFAULT_PROPOSAL,
   campaignStats,
+  requireCampaignVisible,
   getSetting,
   listFrames,
   listMural,
@@ -76,6 +77,7 @@ const PROBLEMS = [
 ];
 
 export default async function RescuePage() {
+  const { preview } = await requireCampaignVisible();
   const [stats, frames, mural, neighborhoods, campaign, proposal, steps] = await Promise.all([
     campaignStats(),
     listFrames(),
@@ -97,6 +99,15 @@ export default async function RescuePage() {
 
   return (
     <div className="rv">
+      {preview && (
+        <p
+          role="status"
+          className="bg-warning/15 px-4 py-2 text-center text-sm font-medium text-warning"
+        >
+          Campanha fora do ar: só a equipe vê esta página. Ligue em Painel → Resgate Voluntário →
+          Configurações.
+        </p>
+      )}
       {/* ——— Primeira dobra ——— */}
       <section
         aria-labelledby="rv-title"
