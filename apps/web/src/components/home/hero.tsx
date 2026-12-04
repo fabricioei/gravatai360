@@ -213,12 +213,13 @@ export function HomeHero({
     <>
       <section
         aria-labelledby="hero-title"
-        className="relative isolate flex min-h-[calc(100svh-4rem)] items-end overflow-hidden bg-[#0b192c] text-white sm:min-h-[38rem] lg:min-h-[44rem]"
+        className="relative isolate flex min-h-[min(84svh,46rem)] items-end overflow-hidden bg-[#0b192c] text-white sm:min-h-[38rem] lg:min-h-[44rem]"
       >
         <CityPicture
           photo={photo}
           priority
-          sizes="100vw"
+          sizes="(min-width: 64rem) max(100vw, 2020px), max(100vw, 1740px)"
+          portraitSizes="160vw"
           className="absolute inset-0 -z-20 size-full object-cover object-[62%_50%]"
         />
         {/* Véu escuro para a leitura do texto sobre a foto (contraste AA garantido no canto do texto). */}
@@ -340,11 +341,11 @@ export function HomeDoors() {
           <li key={d.href}>
             <Link
               href={d.href}
-              className="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[#0b192c] p-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:aspect-[16/11] sm:rounded-[1.75rem] sm:p-7 md:aspect-[4/5]"
+              className="group relative isolate flex aspect-square flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[#0b192c] p-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:aspect-[16/11] sm:rounded-[1.75rem] sm:p-7 md:aspect-[4/5]"
             >
               <CityPicture
                 photo={d.photo}
-                sizes="(min-width: 48rem) 34vw, 100vw"
+                sizes="(min-width: 48rem) 48vw, 130vw"
                 className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
               />
               <span

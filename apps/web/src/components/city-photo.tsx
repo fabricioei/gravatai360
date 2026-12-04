@@ -25,12 +25,15 @@ export function PhotoCredit({ photo, className = "" }: { photo: CityPhoto; class
 export function CityPicture({
   photo,
   sizes,
+  portraitSizes = "100vw",
   priority = false,
   className = "",
   alt,
 }: {
   photo: CityPhoto;
   sizes: string;
+  /** Tamanho na tela estreita, para o recorte em retrato (quando a foto tem um). */
+  portraitSizes?: string;
   priority?: boolean;
   className?: string;
   /** Texto alternativo; "" quando a foto é decorativa (ex.: dentro de um link com título). */
@@ -39,8 +42,23 @@ export function CityPicture({
   const largest = photo.widths[photo.widths.length - 1]!;
   return (
     <picture>
+      {photo.portrait && (
+        <>
+          <source
+            media="(max-width: 39.99rem)"
+            type="image/avif"
+            srcSet={photoSrcSet(photo.portrait, "avif")}
+            sizes={portraitSizes}
+          />
+          <source
+            media="(max-width: 39.99rem)"
+            type="image/webp"
+            srcSet={photoSrcSet(photo.portrait)}
+            sizes={portraitSizes}
+          />
+        </>
+      )}
       <source type="image/avif" srcSet={photoSrcSet(photo, "avif")} sizes={sizes} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- arquivos já otimizados em /fotos */}
       <img
         src={photoSrc(photo, largest)}
         srcSet={photoSrcSet(photo)}
