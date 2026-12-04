@@ -204,12 +204,17 @@ export default async function RescuePage() {
             </p>
             <h1
               id="rv-title"
-              className="mt-5 text-balance text-[clamp(2.4rem,1.4rem+3.6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#0a2a66] dark:text-white"
+              className="mt-5 text-balance text-[clamp(2.4rem,1.2rem+2.9vw,3.9rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#0a2a66] dark:text-white"
             >
-              Salvar vidas não pode depender de{" "}
-              <span className="text-[#c8102e]">quem está no governo.</span>
+              <span className="block">Governos passam.</span>{" "}
+              <span className="block">
+                A necessidade de <span className="text-[#c8102e]">salvar vidas</span> permanece.
+              </span>
             </h1>
-            <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
+            <p className="mt-6 max-w-xl text-pretty text-lg font-semibold leading-snug sm:text-xl">
+              {RESCUE.headline}
+            </p>
+            <p className="mt-2 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
               {RESCUE.subtitle}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -391,7 +396,7 @@ export default async function RescuePage() {
               grupos de resgate voluntário à rede de urgência e emergência, com regras claras,
               regulação médica, fiscalização e segurança para a população.
             </p>
-            <p className="mt-5 border-l-2 border-[#ff8a98] pl-4 font-medium">{RESCUE.motto}</p>
+            <p className="mt-5 border-l-2 border-[#ff8a98] pl-4 font-medium">{RESCUE.headline}</p>
           </div>
         </div>
       </section>
