@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { hostname } from "node:os";
 import type { Job } from "bullmq";
 import { prisma } from "@g360/database";
 import {
@@ -72,6 +74,37 @@ async function resolveMunicipalityId(
 /** Execução RUNNING mais antiga que isto é tratada como abandonada (worker caiu). */
 export const RUN_LOCK_STALE_MS = 6 * 60 * 60 * 1000;
 
+/** Identifica o processo que abre as execuções (gravado em collection_runs.runner). */
+let runner = `cli:${hostname()}:${process.pid}`;
+
+/** O worker permanente se identifica com um id novo a cada início. */
+export function useWorkerRunner(): string {
+  runner = `worker:${randomUUID()}`;
+  return runner;
+}
+
+/**
+ * Ao iniciar o worker: fecha como FAILED as execuções RUNNING abertas por outro processo do
+ * worker (deploy ou queda no meio da coleta). Sem isso, a trava da tarefa só expira depois de
+ * RUN_LOCK_STALE_MS e as próximas execuções são puladas. Execuções da linha de comando
+ * ("cli:") não são tocadas: podem estar rodando em outro contêiner.
+ */
+export async function closeOrphanRuns(): Promise<number> {
+  const now = new Date();
+  const r = await prisma.collectionRun.updateMany({
+    where: {
+      status: "RUNNING",
+      runner: { startsWith: "worker:", not: runner },
+    },
+    data: {
+      status: "FAILED",
+      finishedAt: now,
+      error: "Execução interrompida: o worker reiniciou (deploy ou queda) antes de terminar.",
+    },
+  });
+  return r.count;
+}
+
 /**
  * Trava por tarefa: abre a execução só se não houver outra RUNNING recente da mesma
  * tarefa. A checagem e a criação rodam sob um advisory lock transacional do Postgres,
@@ -90,7 +123,7 @@ export async function startRun(jobId: string, attempt: number) {
     });
     if (busy) return null;
     return tx.collectionRun.create({
-      data: { jobId, status: "RUNNING", attempt, startedAt: new Date() },
+      data: { jobId, status: "RUNNING", attempt, startedAt: new Date(), runner },
     });
   });
 }

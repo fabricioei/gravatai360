@@ -607,6 +607,9 @@ model CollectionRun {
   itemsSkipped  Int        @default(0)
   pendingReview Int        @default(0)
   error         String?
+  /// Quem abriu a execução: "worker:<id do processo>" ou "cli:<host>:<pid>". Ao iniciar, o worker
+  /// fecha as execuções RUNNING deixadas por outro processo do worker (reinício ou deploy).
+  runner        String?
   createdAt     DateTime   @default(now()) @db.Timestamptz(6)
   job           CollectionJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
   logs          AgentLog[]

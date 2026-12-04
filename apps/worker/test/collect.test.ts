@@ -1,6 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "@g360/database";
-import { RUN_LOCK_STALE_MS, runCollection, startRun } from "../src/processors/collect";
+import {
+  RUN_LOCK_STALE_MS,
+  closeOrphanRuns,
+  runCollection,
+  startRun,
+  useWorkerRunner,
+} from "../src/processors/collect";
 
 // Fonte, município e tarefa isolados. A API do PNCP é simulada com respostas no formato do manual.
 const IBGE = "9999903";
@@ -252,5 +258,34 @@ describe("execução de coleta", () => {
       where: { id: stale.id },
       data: { status: "FAILED", finishedAt: new Date() },
     });
+  });
+
+  it("worker reiniciado fecha as execuções que o anterior deixou abertas, e só elas", async () => {
+    const mk = (runner: string | null) =>
+      prisma.collectionRun.create({
+        data: { jobId, status: "RUNNING", attempt: 1, startedAt: new Date(), runner },
+      });
+    const old = await mk("worker:anterior");
+    const cli = await mk("cli:outro-conteiner:42");
+    const legacy = await mk(null);
+    const me = useWorkerRunner();
+    const mine = await mk(me);
+    try {
+      expect(await closeOrphanRuns()).toBe(1);
+      const status = async (id: string) =>
+        (await prisma.collectionRun.findUniqueOrThrow({ where: { id } })).status;
+      expect(await status(old.id)).toBe("FAILED");
+      expect(
+        (await prisma.collectionRun.findUniqueOrThrow({ where: { id: old.id } })).error,
+      ).toMatch(/worker reiniciou/);
+      expect(await status(cli.id)).toBe("RUNNING");
+      expect(await status(legacy.id)).toBe("RUNNING");
+      expect(await status(mine.id)).toBe("RUNNING");
+    } finally {
+      await prisma.collectionRun.updateMany({
+        where: { id: { in: [cli.id, legacy.id, mine.id] } },
+        data: { status: "FAILED", finishedAt: new Date() },
+      });
+    }
   });
 });

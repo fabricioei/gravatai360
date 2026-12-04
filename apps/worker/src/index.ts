@@ -3,7 +3,12 @@ import { prisma } from "@g360/database";
 import { config } from "./config";
 import { logger } from "./logger";
 import { AGENT_QUEUES, DLQ, createConnection, createQueues } from "./queues";
-import { processCollect, type CollectJobData } from "./processors/collect";
+import {
+  closeOrphanRuns,
+  processCollect,
+  useWorkerRunner,
+  type CollectJobData,
+} from "./processors/collect";
 import { runInfraCheck } from "./processors/infra";
 import { runSemanticIndex, semanticIndexConfig } from "./processors/semantic";
 import { syncSchedulers } from "./scheduler";
@@ -13,6 +18,10 @@ import { startHealthServer, type HealthState } from "./health";
  * Worker permanente do Gravataí360 (roda no VPS via Docker Compose; nunca em serverless).
  */
 async function main() {
+  // Antes de pegar tarefas: libera as travas das execuções que o worker anterior deixou abertas.
+  useWorkerRunner();
+  const orphans = await closeOrphanRuns();
+  if (orphans > 0) logger.warn({ orphans }, "Execuções abandonadas pelo worker anterior fechadas");
   const connection = createConnection();
   const queues = createQueues(connection);
   const state: HealthState = { startedAt: new Date(), shuttingDown: false };
