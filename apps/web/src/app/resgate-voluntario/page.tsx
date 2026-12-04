@@ -181,7 +181,7 @@ export default async function RescuePage() {
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {RESCUE_INSTITUTIONS.map((g) => (
                 <li key={g.value} className="flex items-center gap-3">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white p-1.5 sm:size-14">
+                  <span className="grid size-12 shrink-0 place-items-center sm:size-14">
                     {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
                     <img
                       src={g.logo}
@@ -767,12 +767,9 @@ export default async function RescuePage() {
                           )}
                         </p>
                         {m.kind !== "assinatura" && groupLogos(m.supportFor).length > 0 && (
-                          <span className="mt-3 flex -space-x-2" aria-hidden="true">
+                          <span className="mt-3 flex gap-1.5" aria-hidden="true">
                             {groupLogos(m.supportFor).map((g) => (
-                              <span
-                                key={g.value}
-                                className="grid size-8 place-items-center rounded-full bg-white p-0.5 ring-2 ring-surface"
-                              >
+                              <span key={g.value} className="grid size-8 place-items-center">
                                 {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
                                 <img
                                   src={g.logo}

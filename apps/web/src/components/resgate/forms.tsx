@@ -285,15 +285,12 @@ export function MuralForm() {
                 defaultChecked={i === 2}
                 className="size-5 shrink-0 accent-[#c8102e]"
               />
-              <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+              <span className="flex shrink-0 gap-1.5" aria-hidden="true">
                 {(g.value === "ambos"
                   ? RESCUE_INSTITUTIONS
                   : RESCUE_INSTITUTIONS.filter((x) => x.value === g.value)
                 ).map((x) => (
-                  <span
-                    key={x.value}
-                    className="grid size-9 place-items-center rounded-full bg-white p-0.5 ring-2 ring-background"
-                  >
+                  <span key={x.value} className="grid size-9 place-items-center">
                     {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
                     <img
                       src={x.logo}
