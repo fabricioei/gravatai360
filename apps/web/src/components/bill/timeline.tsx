@@ -11,11 +11,8 @@ const DOT: Record<TimelineStep["kind"], string> = {
 /** Tramitação: só etapas com data registrada na fonte oficial, da mais antiga à mais recente. */
 export function BillTimeline({ steps }: { steps: TimelineStep[] }) {
   return (
-    <section
-      aria-labelledby="tramitacao"
-      className="rounded-3xl border border-border bg-surface p-5 sm:p-6"
-    >
-      <h2 id="tramitacao" className="text-xl font-semibold tracking-[-0.03em]">
+    <section aria-labelledby="tramitacao">
+      <h2 id="tramitacao" className="text-lg font-semibold tracking-[-0.02em]">
         Tramitação
       </h2>
       {steps.length === 0 ? (
@@ -23,7 +20,7 @@ export function BillTimeline({ steps }: { steps: TimelineStep[] }) {
           A fonte oficial ainda não traz etapas com data.
         </p>
       ) : (
-        <ol className="mt-4">
+        <ol className="mt-5">
           {steps.map((s, i) => (
             <li key={`${s.kind}-${i}`} className="relative flex gap-3 pb-5 last:pb-0">
               {i < steps.length - 1 && (

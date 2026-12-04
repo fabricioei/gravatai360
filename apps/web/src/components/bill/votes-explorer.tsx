@@ -19,12 +19,12 @@ export interface ExplorerRound {
 }
 
 const TONE: Record<VoteChoice, string> = {
-  YES: "bg-success/10 text-success ring-success/25",
-  NO: "bg-danger/10 text-danger ring-danger/25",
-  ABSTENTION: "bg-warning/10 text-warning ring-warning/30",
-  ABSENT: "bg-muted text-foreground ring-foreground/25",
-  IMPEDED: "bg-muted text-muted-foreground ring-border",
-  UNAVAILABLE: "bg-muted text-muted-foreground ring-border",
+  YES: "bg-surface text-success ring-success/30",
+  NO: "bg-surface text-danger ring-danger/30",
+  ABSTENTION: "bg-surface text-warning ring-warning/35",
+  ABSENT: "bg-surface text-foreground ring-foreground/25",
+  IMPEDED: "bg-surface text-muted-foreground ring-border",
+  UNAVAILABLE: "bg-surface text-muted-foreground ring-border",
 };
 
 const FILTERS: { key: "ALL" | VoteChoice | "OTHER"; label: string }[] = [
@@ -45,9 +45,9 @@ function Avatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
         alt=""
         loading="lazy"
         decoding="async"
-        width={48}
-        height={48}
-        className="size-12 shrink-0 rounded-full border border-border object-cover"
+        width={44}
+        height={44}
+        className="size-11 shrink-0 rounded-full object-cover ring-1 ring-border"
       />
     );
   const initials = name
@@ -59,7 +59,7 @@ function Avatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-12 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold text-muted-foreground"
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-sm font-semibold text-muted-foreground ring-1 ring-border"
     >
       {initials}
     </span>
@@ -130,11 +130,7 @@ export function VotesExplorer({ rounds }: { rounds: ExplorerRound[] }) {
         </label>
       )}
 
-      <div
-        role="group"
-        aria-label="Filtrar por voto"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-      >
+      <div role="group" aria-label="Filtrar por voto" className="flex flex-wrap gap-2">
         {FILTERS.filter((f) => f.key === "ALL" || counts[f.key]! > 0).map((f) => (
           <button
             key={f.key}
@@ -217,15 +213,15 @@ export function VotesExplorer({ rounds }: { rounds: ExplorerRound[] }) {
       </p>
 
       {list.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-2xl bg-muted p-6 text-center text-sm text-muted-foreground">
           Nenhum vereador com esse filtro.
         </p>
       ) : view === "cards" ? (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {list.map((v) => (
             <li
               key={v.slug}
-              className="flex items-center gap-3 rounded-3xl border border-border bg-surface p-3 transition-colors hover:border-foreground/20 sm:p-4"
+              className="flex items-center gap-3 rounded-2xl bg-muted/70 px-3 py-3 transition-colors hover:bg-muted sm:px-4"
             >
               <Avatar name={v.name} photoUrl={v.photoUrl} />
               <div className="min-w-0 flex-1">
@@ -250,9 +246,9 @@ export function VotesExplorer({ rounds }: { rounds: ExplorerRound[] }) {
           ))}
         </ul>
       ) : (
-        <ul className="divide-y divide-border rounded-3xl border border-border bg-surface">
+        <ul className="divide-y divide-border border-y border-border">
           {list.map((v) => (
-            <li key={v.slug} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li key={v.slug} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <Link href={`/representantes/${v.slug}`} className="font-medium hover:underline">
                   {v.name}

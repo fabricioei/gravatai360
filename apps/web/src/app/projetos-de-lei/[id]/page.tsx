@@ -17,6 +17,7 @@ import { BillDailyImpact, BillImpact } from "@/components/bill-impact";
 import { VoteScoreboard, type VoteRound } from "@/components/bill/scoreboard";
 import { BillTimeline } from "@/components/bill/timeline";
 import { ShareButton } from "@/components/bill/share-button";
+import { ExpandableText } from "@/components/bill/expandable-text";
 import { VotesExplorer, type ExplorerRound } from "@/components/bill/votes-explorer";
 import {
   FollowButton,
@@ -136,10 +137,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const latest = [...rounds].sort((a, b) => b.votedAt.getTime() - a.votedAt.getTime())[0];
   const latestTally = latest ? tallyVotes(latest.choices) : null;
 
+  const facts: { label: string; value: React.ReactNode }[] = [
+    {
+      label: "Apresentado em",
+      value: p.filedAt ? formatDay(p.filedAt) : "Não informado",
+    },
+    { label: "Última atualização", value: formatDate(p.updatedAt) },
+  ];
+
   return (
-    <div className="container-page space-y-4 py-8 sm:space-y-6 sm:py-14">
-      {/* Cabeçalho */}
-      <header className="pb-6 sm:pb-10">
+    <div className="container-page py-8 sm:py-14">
+      {/* Cabeçalho: o que é, autoria e ações. Sem caixas: tipografia e espaço fazem a hierarquia. */}
+      <header className="max-w-4xl">
         <p className="text-sm text-muted-foreground">
           <Link href="/projetos-de-lei" className="hover:text-foreground hover:underline">
             Câmara
@@ -149,25 +158,26 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </p>
         <h1
           data-reveal
-          className="mt-4 max-w-[18ch] text-balance text-[2.75rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-[4.75rem]"
+          className="mt-4 text-balance text-[2.75rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-[4.5rem]"
         >
           {title}
         </h1>
-        <p className="mt-5 max-w-[60ch] text-pretty text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-xl">
-          {p.summary}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           <StageBadge stage={p.stage} />
           {p.affectsTaxes && <Badge tone="warning">Mexe com impostos ou taxas</Badge>}
           {p.topics.map((t) => (
             <Badge key={t}>{t}</Badge>
           ))}
         </div>
+        <ExpandableText
+          text={p.summary}
+          className="mt-5 max-w-[62ch] text-pretty text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-lg"
+        />
 
         {latest && latestTally && (
           <a
             href="#placar-oficial"
-            className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3 text-sm lg:hidden"
+            className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3.5 text-sm lg:hidden"
           >
             <span>
               <span className="font-semibold text-success">{latestTally.counts.YES}</span>{" "}
@@ -178,11 +188,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </a>
         )}
 
-        <dl className="mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-4 text-sm lg:grid-cols-4">
+        <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-border pt-6 text-sm sm:grid-cols-4">
           <div className="col-span-2">
             <dt className="text-muted-foreground">Autoria</dt>
             <dd className="mt-1.5 space-y-2">
-              {p.authors.length === 0 && <span>Não informada</span>}
+              {p.authors.length === 0 && <span className="font-medium">Não informada</span>}
               {p.authors.map((a) => {
                 const rep = a.representative?.status === "PUBLISHED" ? a.representative : null;
                 const party = rep ? partyAt(rep.terms, p.filedAt ?? undefined) : null;
@@ -215,16 +225,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               })}
             </dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground">Apresentado em</dt>
-            <dd className="mt-1.5 font-medium">
-              {p.filedAt ? formatDay(p.filedAt) : "Não informado"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Última atualização</dt>
-            <dd className="mt-1.5 font-medium">{formatDate(p.updatedAt)}</dd>
-          </div>
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt className="text-muted-foreground">{f.label}</dt>
+              <dd className="mt-1.5 font-medium">{f.value}</dd>
+            </div>
+          ))}
         </dl>
 
         <div className="mt-8 flex flex-wrap items-center gap-2">
@@ -252,127 +258,120 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </div>
       </header>
 
-      <BillDailyImpact project={p} />
-
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
-        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-8">
+      <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-12 sm:mt-14 lg:grid-cols-12">
+        <div className="min-w-0 space-y-12 sm:space-y-16 lg:col-span-8">
+          <BillDailyImpact project={p} />
           <VoteScoreboard rounds={rounds} />
           <BillImpact project={p} related={related} />
           {explorerRounds.length > 0 && (
-            <section
-              aria-labelledby="votacoes"
-              className="space-y-4 rounded-3xl border border-border bg-surface p-5 sm:p-7"
-            >
+            <section aria-labelledby="votacoes" className="space-y-6">
               <h2 id="votacoes" className="section-title">
                 Como cada vereador votou
               </h2>
               <VotesExplorer rounds={explorerRounds} />
             </section>
           )}
+          <BillOpinion projectId={p.id} opinions={opinions} signedIn={Boolean(viewer)} />
+          <div className="border-t border-border pt-10">
+            <CommentThread
+              targetType="bill"
+              targetId={p.id}
+              comments={comments}
+              canComment
+              signedIn={Boolean(viewer)}
+              returnTo={`/projetos-de-lei/${p.id}#opiniao`}
+            />
+          </div>
         </div>
 
-        <aside className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-4">
-          <BillTimeline steps={steps} />
-          <section
-            aria-labelledby="fontes"
-            className="space-y-4 rounded-3xl border border-border bg-surface p-5 sm:p-7"
-          >
-            <h2 id="fontes" className="text-xl font-semibold tracking-[-0.03em]">
-              Documentos e fontes oficiais
-            </h2>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <SourceLink href={p.sourceUrl} label="Página oficial na Câmara" />
-              </li>
-              {p.fullTextUrl && (
+        <aside className="min-w-0 lg:col-span-4">
+          <div className="space-y-10 lg:sticky lg:top-24">
+            <BillTimeline steps={steps} />
+            <section aria-labelledby="fontes" className="space-y-4 border-t border-border pt-8">
+              <h2 id="fontes" className="text-lg font-semibold tracking-[-0.02em]">
+                Documentos e fontes oficiais
+              </h2>
+              <ul className="space-y-3 text-sm">
                 <li>
-                  <SourceLink href={p.fullTextUrl} label="Texto integral" />
+                  <SourceLink href={p.sourceUrl} label="Página oficial na Câmara" />
                 </li>
-              )}
-              {p.documents.map((d) => (
-                <li key={d.id} className="flex gap-2">
-                  <FileText
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    <a
-                      href={d.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-accent-strong underline"
-                    >
-                      {d.title}
-                    </a>
-                    <span className="block text-xs text-muted-foreground">
-                      {d.kind}
-                      {d.date ? ` · ${formatDay(d.date)}` : ""}
+                {p.fullTextUrl && (
+                  <li>
+                    <SourceLink href={p.fullTextUrl} label="Texto integral" />
+                  </li>
+                )}
+                {p.documents.map((d) => (
+                  <li key={d.id} className="flex gap-2">
+                    <FileText
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-accent-strong underline underline-offset-2"
+                      >
+                        {d.title}
+                      </a>
+                      <span className="block text-xs text-muted-foreground">
+                        {d.kind}
+                        {d.date ? ` · ${formatDay(d.date)}` : ""}
+                      </span>
                     </span>
-                  </span>
-                </li>
-              ))}
-              {sessions.map((s) => (
-                <li key={s.sourceUrl} className="space-y-1">
-                  <SourceLink
-                    href={s.sourceUrl}
-                    label={`Sessão ${s.kind.toLowerCase()} de ${formatDay(s.date)}`}
-                  />
-                  {s.minutesUrl && (
-                    <span className="block">
-                      <SourceLink href={s.minutesUrl} label="Ata da sessão" />
-                    </span>
-                  )}
-                </li>
-              ))}
-              {p.law?.status === "PUBLISHED" && (
-                <li>
-                  <SourceLink
-                    href={p.law.officialUrl}
-                    label={`${p.law.kind} ${p.law.number}/${p.law.year}`}
-                  />
-                </li>
-              )}
-            </ul>
-            <div className="space-y-3 border-t border-border pt-4 text-xs text-muted-foreground">
-              <p>
-                Coletado em {formatDateTime(p.collectedAt)} · atualizado em{" "}
-                {formatDateTime(p.updatedAt)} · versão {p.version}
-              </p>
-              <Link
-                href="/correcoes"
-                className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}
-              >
-                <Flag aria-hidden="true" /> Solicitar correção
-              </Link>
-            </div>
-          </section>
+                  </li>
+                ))}
+                {sessions.map((s) => (
+                  <li key={s.sourceUrl} className="space-y-1">
+                    <SourceLink
+                      href={s.sourceUrl}
+                      label={`Sessão ${s.kind.toLowerCase()} de ${formatDay(s.date)}`}
+                    />
+                    {s.minutesUrl && (
+                      <span className="block">
+                        <SourceLink href={s.minutesUrl} label="Ata da sessão" />
+                      </span>
+                    )}
+                  </li>
+                ))}
+                {p.law?.status === "PUBLISHED" && (
+                  <li>
+                    <SourceLink
+                      href={p.law.officialUrl}
+                      label={`${p.law.kind} ${p.law.number}/${p.law.year}`}
+                    />
+                  </li>
+                )}
+              </ul>
+              <div className="space-y-2 pt-2 text-xs text-muted-foreground">
+                <p>
+                  Coletado em {formatDateTime(p.collectedAt)} · atualizado em{" "}
+                  {formatDateTime(p.updatedAt)} · versão {p.version}
+                </p>
+                <Link
+                  href="/correcoes"
+                  className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}
+                >
+                  <Flag aria-hidden="true" /> Solicitar correção
+                </Link>
+              </div>
+            </section>
+          </div>
         </aside>
       </div>
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-5">
-          <BillOpinion projectId={p.id} opinions={opinions} signedIn={Boolean(viewer)} />
-        </div>
-        <div className="min-w-0 rounded-3xl border border-border bg-surface p-5 sm:p-6 lg:col-span-7">
-          <CommentThread
-            targetType="bill"
-            targetId={p.id}
-            comments={comments}
-            canComment
-            signedIn={Boolean(viewer)}
-            returnTo={`/projetos-de-lei/${p.id}#opiniao`}
-          />
-        </div>
-      </div>
-
       {citing.length > 0 && (
-        <section aria-labelledby="relacionados" className="space-y-4">
+        <section
+          aria-labelledby="relacionados"
+          className="mt-16 space-y-4 border-t border-border pt-10"
+        >
           <h2 id="relacionados" className="section-title">
             Matérias relacionadas
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
             {citing.map((r) => (
-              <li key={r.id} className="rounded-3xl border border-border bg-surface p-4">
+              <li key={r.id} className="border-b border-border py-4">
                 <Link
                   href={`/projetos-de-lei/${r.id}`}
                   className="font-medium underline-offset-2 hover:underline"
