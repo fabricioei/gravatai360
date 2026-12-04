@@ -11,3 +11,4 @@ export * from "./siconfi";
 export * from "./licitacon";
 export * from "./licitacon-precos";
 export * from "./cespro";
+export * from "./docx";

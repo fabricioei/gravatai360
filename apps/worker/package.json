@@ -16,6 +16,7 @@
     "camara:sessoes": "tsx src/cli/camara-sessoes.ts",
     "bairros:importar": "tsx src/cli/bairros.ts",
     "coletar": "tsx src/cli/coletar.ts",
+    "planta:ler": "tsx src/cli/planta-ler.ts",
     "indexar": "tsx src/cli/indexar.ts",
     "bairros:osm": "tsx src/cli/bairros-osm.ts"
   },
