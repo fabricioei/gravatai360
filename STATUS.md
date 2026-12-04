@@ -1,5 +1,17 @@
 # Status — 03/12/2026 (Fase 7: produção, código quase todo pronto)
 
+## Resumos de /admin/resumos pelo OpenBot (04/12/2026)
+
+- `SUMMARY_PROVIDER=openbot` faz o OpenBot escrever os rascunhos (resumo e "o que muda para você") pelo
+  webhook do Gravi, formato `g360.resumo/v1` (docs/RESUMOS-OPENBOT.md). URL/token próprios opcionais
+  (`OPENBOT_SUMMARY_URL/TOKEN`); vazios usam os do Gravi.
+- Mesmo verificador, mesma revisão humana e mesmo limite diário. Se o OpenBot cair, a OpenAI escreve de
+  reserva (motivo registrado em `ai_queries`). Sem a variável, tudo segue pela OpenAI, como antes.
+- `/admin/resumos` e `/admin/configuracoes` mostram quem está escrevendo.
+- **Testado:** unidades em `packages/ai` e `apps/web/test/summaries.test.ts`; lint e typecheck.
+  **Não testado:** chamada ao OpenBot real.
+- **Fica com você:** configurar o agente no OpenBot com o prompt do documento e ligar no `.env` do VPS.
+
 ## Folha de pagamento: quanto custa a máquina pública (03/12/2026)
 
 Feito:

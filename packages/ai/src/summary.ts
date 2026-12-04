@@ -128,6 +128,27 @@ export interface SummaryDraft {
   usage: { inputTokens: number; outputTokens: number };
 }
 
+/**
+ * Lê o JSON devolvido pela IA ({"resumo"} ou {"pontos","sem_base"}) e passa no verificador.
+ * Comum à OpenAI e ao OpenBot: quem escreve muda, a conferência é a mesma.
+ */
+export function checkSummaryBody(
+  body: unknown,
+  input: SummaryInput,
+): { text: string; problems: string[] } {
+  const impact = input.mode === "impact";
+  let text = "";
+  if (body && typeof body === "object") {
+    if (impact) text = impactTextFromResponse(body) ?? "";
+    else {
+      const resumo = (body as { resumo?: unknown }).resumo;
+      if (typeof resumo === "string") text = resumo.trim();
+    }
+  }
+  const verify = impact ? verifyImpact : verifySummary;
+  return { text, problems: text ? verify(text, input.sourceText) : ["Resposta fora do formato."] };
+}
+
 export async function draftPlainSummaryOpenAI(
   config: {
     apiKey: string;
@@ -170,16 +191,13 @@ export async function draftPlainSummaryOpenAI(
     choices?: { message?: { content?: string | null } }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   } | null;
-  let text = "";
+  let body: unknown = null;
   try {
-    const body = JSON.parse(data?.choices?.[0]?.message?.content ?? "") as { resumo?: unknown };
-    if (impact) text = impactTextFromResponse(body) ?? "";
-    else if (typeof body.resumo === "string") text = body.resumo.trim();
+    body = JSON.parse(data?.choices?.[0]?.message?.content ?? "");
   } catch {
-    text = "";
+    body = null;
   }
-  const verify = impact ? verifyImpact : verifySummary;
-  const problems = text ? verify(text, input.sourceText) : ["Resposta fora do formato."];
+  const { text, problems } = checkSummaryBody(body, input);
   return {
     text,
     problems,
@@ -189,4 +207,41 @@ export async function draftPlainSummaryOpenAI(
       outputTokens: data?.usage?.completion_tokens ?? 0,
     },
   };
+}
+
+/** Formato do pedido de resumo ao OpenBot (mesmo webhook do Gravi, campo "formato" diferente). */
+export const SUMMARY_WEBHOOK_FORMAT = "g360.resumo/v1";
+
+/** Corpo enviado ao agente externo: as mesmas instruções e a mesma entrada que vão à OpenAI. */
+export function summaryWebhookPayload(input: SummaryInput) {
+  const impact = input.mode === "impact";
+  return {
+    formato: SUMMARY_WEBHOOK_FORMAT,
+    modo: impact ? "impacto" : "resumo",
+    instrucoes: impact ? BILL_IMPACT_PROMPT : PLAIN_SUMMARY_PROMPT,
+    entrada: { tipo: input.kind, titulo: input.title, texto_oficial: input.sourceText },
+    formato_resposta: impact ? { pontos: ["texto"], sem_base: false } : { resumo: "texto" },
+  };
+}
+
+/**
+ * Rascunho de resumo escrito pelo OpenBot (ou outro agente) por webhook. Falha de rede ou HTTP lança
+ * erro (quem chama decide se usa a OpenAI de reserva); resposta fora do formato vira rascunho vazio
+ * com problema, como na OpenAI. O verificador e a revisão humana são os mesmos.
+ */
+export async function draftPlainSummaryWebhook(
+  config: { url: string; token: string; timeoutMs?: number; fetchImpl?: typeof fetch },
+  input: SummaryInput,
+): Promise<SummaryDraft> {
+  const doFetch = config.fetchImpl ?? fetch;
+  const res = await doFetch(config.url, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${config.token}` },
+    body: JSON.stringify(summaryWebhookPayload(input)),
+    signal: AbortSignal.timeout(config.timeoutMs ?? 60_000),
+  });
+  if (!res.ok) throw new Error(`OpenBot respondeu HTTP ${res.status}`);
+  const body = await res.json().catch(() => null);
+  const { text, problems } = checkSummaryBody(body, input);
+  return { text, problems, model: "openbot", usage: { inputTokens: 0, outputTokens: 0 } };
 }
