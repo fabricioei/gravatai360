@@ -8,13 +8,16 @@ import type { PrismaClient } from "@g360/database";
 export const OSM_SOURCE_URL = "https://www.openstreetmap.org/copyright";
 export const OSM_LABEL = "OpenStreetMap (não oficial)";
 
-/** Consulta: relações de bairro (admin_level 9/10 ou place=suburb/neighbourhood/quarter) com geometria. */
+/**
+ * Consulta: áreas marcadas como bairro (place=suburb/neighbourhood/quarter ou admin_level=10) com
+ * geometria. Distritos (admin_level 9) e o próprio município ficam de fora.
+ */
 export function overpassQuery(municipality = "Gravataí") {
   const name = municipality.replace(/"/g, "");
   return `[out:json][timeout:90];
 area["boundary"="administrative"]["admin_level"="8"]["name"="${name}"]->.a;
 (
-  relation(area.a)["boundary"="administrative"]["admin_level"~"^(9|10)$"];
+  relation(area.a)["boundary"="administrative"]["admin_level"="10"];
   relation(area.a)["place"~"^(suburb|neighbourhood|quarter)$"];
   way(area.a)["place"~"^(suburb|neighbourhood|quarter)$"];
 );
@@ -35,6 +38,18 @@ interface OsmElement {
   members?: { type: string; role: string; geometry?: OsmPoint[] }[];
 }
 
+/** Condomínios, loteamentos fechados e afins marcados como "bairro" no OSM não são bairros. */
+function notNeighborhood(tags: Record<string, string>, municipality: string) {
+  const name = (tags.name ?? "").trim().toLowerCase();
+  return (
+    name === municipality.toLowerCase() ||
+    (tags.boundary === "administrative" && tags.admin_level !== "10") ||
+    Boolean(tags.landuse || tags.building || tags.amenity || tags.residential) ||
+    tags.access === "private" ||
+    /^(condom[ií]nio|residencial|loteamento)\b/.test(name)
+  );
+}
+
 export interface OsmArea {
   name: string;
   osmId: string;
@@ -43,15 +58,20 @@ export interface OsmArea {
 }
 
 /** Separa o que tem contorno (vira polígono) do que é só um ponto com nome (não serve para limites). */
-export function parseOverpass(json: unknown) {
+export function parseOverpass(json: unknown, municipality = "Gravataí") {
   const elements = ((json as { elements?: OsmElement[] })?.elements ?? []) as OsmElement[];
   const areas: OsmArea[] = [];
   const pointsOnly: string[] = [];
+  const excluded: string[] = [];
   const toLine = (g?: OsmPoint[]) =>
     (g ?? []).map((p) => [p.lon, p.lat] as [number, number]).filter((p) => p.length === 2);
   for (const e of elements) {
     const name = e.tags?.name?.trim();
     if (!name) continue;
+    if (notNeighborhood(e.tags ?? {}, municipality)) {
+      excluded.push(name);
+      continue;
+    }
     if (e.type === "node") {
       pointsOnly.push(name);
       continue;
@@ -68,7 +88,7 @@ export function parseOverpass(json: unknown) {
     const valid = lines.filter((l) => l.length >= 2);
     if (valid.length) areas.push({ name, osmId: `${e.type}/${e.id}`, lines: valid });
   }
-  return { areas, pointsOnly };
+  return { areas, pointsOnly, excluded };
 }
 
 /** Monta cada área com ST_BuildArea; descarta o que não fecha um polígono. */

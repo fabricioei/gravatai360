@@ -170,12 +170,15 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await page.goto("/admin/moderacao");
   await page.getByRole("button", { name: `Aprovar ${title}` }).click();
   await expect(page.getByRole("button", { name: `Aprovar ${title}` })).toHaveCount(0);
-  const item = page.getByRole("listitem").filter({ hasText: protocol });
-  await item.getByLabel("Nova situação").selectOption("FORWARDED");
-  await item.getByLabel("Encaminhada para / canal").fill("Ouvidoria (teste)");
-  await item.getByLabel("Protocolo oficial").fill("OUV-123");
-  await item.getByRole("button", { name: /^Salvar/ }).click();
-  await expect(item.getByText("Encaminhada", { exact: true }).first()).toBeVisible();
+  await page.goto(`/admin/meu-bairro?q=${protocol}`);
+  await page.getByRole("link", { name: `Gerenciar ${protocol}` }).click();
+  await page.waitForURL(`**/admin/meu-bairro/${protocol}`);
+  await page.getByLabel("Nova situação").selectOption("FORWARDED");
+  await page.getByLabel("Encaminhada para / canal").fill("Ouvidoria (teste)");
+  await page.getByLabel("Protocolo oficial").fill("OUV-123");
+  await page.getByRole("button", { name: "Salvar situação" }).click();
+  await expect(page.getByText("Encaminhada", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Encaminhamento realizado").first()).toBeVisible();
 
   // Foto pública, regravada em WebP e sem os metadados da câmera
   await context.clearCookies();
@@ -312,4 +315,115 @@ test("página do bairro e mapa: contorno, indicadores, ponto no mapa e bairro j�
   await expect(page.getByRole("region", { name: /Mapa para marcar o local/ })).toBeVisible();
 
   await sql(`DELETE FROM neighborhoods WHERE id = $1`, [n!.id]);
+});
+
+test("painel do Meu Bairro: lista, foto oculta, correção, juntar duplicada, categoria e CSV", async ({
+  page,
+  context,
+}) => {
+  const tag = Date.now().toString(36);
+  const { email } = await signUpAdminWithMfa(page, context);
+  // Duas ocorrências publicadas sobre o mesmo problema, uma com foto, criadas direto no banco.
+  const seed = await sql<{ id: string; protocol: string }>(
+    `WITH u AS (SELECT id FROM users WHERE email = $1),
+          c AS (SELECT id FROM report_categories WHERE slug = 'buracos-nas-ruas')
+     INSERT INTO citizen_reports (id, "municipalityId", "userId", protocol, category, "categoryId",
+       title, description, "locationHint", status, "updatedAt")
+     SELECT 'rp_' || $2 || '_' || n, m.id, u.id, 'G360-2099-' || lpad((floor(random()*900000)+100000)::int::text, 6, '0'),
+       'POTHOLE', c.id, 'Buraco painel ' || $2 || ' ' || n,
+       'Buraco no meio da rua, telefone 51 99999-0000 do vizinho.', 'Rua do Painel', 'REGISTERED', now()
+     FROM municipalities m, u, c, generate_series(1, 2) n WHERE m.slug = 'gravatai'
+     RETURNING id, protocol`,
+    [email, tag],
+  );
+  const [first, second] = seed.sort((a, b) => a.id.localeCompare(b.id));
+  const key = `reports/${tag.padEnd(32, "0").slice(0, 32)}.webp`;
+  await sql(`INSERT INTO report_media (id, "reportId", key) VALUES ($1, $2, $3)`, [
+    `rm_${tag}`,
+    second!.id,
+    key,
+  ]);
+
+  // Lista com busca por protocolo
+  await page.goto(`/admin/meu-bairro?q=${second!.protocol}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Meu Bairro" })).toBeVisible();
+  await expect(page.getByText(`Buraco painel ${tag} 2`)).toBeVisible();
+  await expect(page.getByText(`Buraco painel ${tag} 1`)).toHaveCount(0);
+  await a11yAndOverflow(page);
+
+  // Ocultar a foto: some do site, fica para a equipe
+  await page.goto(`/admin/meu-bairro/${second!.protocol}`);
+  await a11yAndOverflow(page);
+  await page.getByLabel("Motivo", { exact: true }).fill("Placa de carro visível");
+  await page.getByRole("button", { name: "Ocultar foto 1" }).click();
+  await expect(page.getByText("oculta no site")).toBeVisible();
+  const [media] = await sql<{ hidden: boolean }>(`SELECT hidden FROM report_media WHERE key = $1`, [
+    key,
+  ]);
+  expect(media!.hidden).toBe(true);
+
+  // Correção do texto com motivo; o texto anterior fica só na auditoria
+  await page
+    .getByLabel("Descrição")
+    .fill("Buraco no meio da rua, carros desviam pela contramão o dia todo.");
+  await page.getByLabel("Motivo da correção (fica só na auditoria)").fill("Tirar telefone");
+  await page.getByRole("button", { name: "Salvar correção" }).click();
+  await expect(page.getByText("Correção salva.")).toBeVisible();
+
+  // Juntar a segunda à primeira: vira duplicada, autor e apoios passam para a original
+  await page.getByLabel("Protocolo da original").fill(first!.protocol);
+  await page.getByRole("button", { name: "Juntar" }).click();
+  await expect(page.getByText("Duplicada", { exact: true }).first()).toBeVisible();
+  const [dup] = await sql<{ status: string; duplicateOfId: string; description: string }>(
+    `SELECT status, "duplicateOfId", description FROM citizen_reports WHERE id = $1`,
+    [second!.id],
+  );
+  expect(dup).toMatchObject({ status: "DUPLICATE", duplicateOfId: first!.id });
+  expect(dup!.description).not.toContain("99999");
+
+  // Nova categoria (criada desativada para não mudar o formulário de outros testes em paralelo)
+  await page.goto("/admin/meu-bairro/categorias");
+  await a11yAndOverflow(page);
+  const nova = page.getByRole("region", { name: "Nova categoria" });
+  await nova.getByLabel("Nome").fill(`Teste ${tag}`);
+  await nova.getByLabel("Endereço (slug)").fill(`teste-${tag}`);
+  await nova.getByLabel("Ativa no formulário").uncheck();
+  await nova.getByRole("button", { name: "Criar categoria" }).click();
+  await expect(nova.getByText("Categoria criada.")).toBeVisible();
+
+  // Bairros (só leitura)
+  await page.goto("/admin/meu-bairro/bairros");
+  await expect(page.getByRole("heading", { level: 1, name: "Meu Bairro" })).toBeVisible();
+
+  // CSV sem dado pessoal
+  const csv = await page.request.get(`/admin/meu-bairro/exportar?q=${first!.protocol}`);
+  expect(csv.status()).toBe(200);
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  const text = await csv.text();
+  expect(text).toContain(first!.protocol);
+  expect(text).not.toContain(email);
+  expect(text).not.toContain("Ana Admin");
+
+  const audit = await sql<{ action: string }>(
+    `SELECT action FROM audit_logs WHERE "entityId" IN ($1, $2) OR action IN ('report.export', 'report.category.create')
+     ORDER BY "createdAt"`,
+    [first!.id, second!.id],
+  );
+  expect(audit.map((a) => a.action)).toEqual(
+    expect.arrayContaining([
+      "report.media.hide",
+      "report.edit",
+      "report.merge",
+      "report.category.create",
+      "report.export",
+    ]),
+  );
+
+  // Anônimo não vê a foto oculta nem o painel
+  await context.clearCookies();
+  expect((await page.request.get(`/api/fotos/${key}`)).status()).toBe(404);
+  await page.goto("/admin/meu-bairro");
+  await expect(page).toHaveURL(/\/entrar/);
+
+  await sql(`DELETE FROM report_categories WHERE slug = $1`, [`teste-${tag}`]);
 });

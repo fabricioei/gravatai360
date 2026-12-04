@@ -81,16 +81,21 @@ mostram "Limites aproximados do OpenStreetMap (não oficial)" com o crédito exi
 1. Gere o arquivo (consulta o Overpass; só grava se houver polígonos de bairro):
 
    ```sh
-   pnpm --filter @g360/worker bairros:osm /caminho/completo/bairros-osm.geojson
+   pnpm --filter @g360/worker bairros:osm /tmp/bairros-osm.geojson
    ```
 
-   O resultado lista quantos bairros têm contorno, quais existem só como ponto (sem limite) e quais
-   ficaram de fora por contorno aberto.
+   O resultado lista quantos bairros têm contorno, quais existem só como ponto (sem limite), quais
+   ficaram de fora por contorno aberto e quais não são bairros (o município, distritos e condomínios).
+   No container o usuário é `app`: grave em `/tmp` ou use `-` para mandar o GeoJSON à saída padrão.
+
+   Resultado no VPS em 04/12/2026: o OSM devolveu 8 contornos, mas eram o município, distritos e um
+   condomínio (agora filtrados), e 158 bairros só como ponto. Não vale carregar; a saída é o arquivo
+   oficial.
 
 2. Simule e depois carregue com o importador de sempre:
 
    ```sh
-   pnpm --filter @g360/worker bairros:importar /caminho/completo/bairros-osm.geojson \
+   pnpm --filter @g360/worker bairros:importar /tmp/bairros-osm.geojson \
      --fonte https://www.openstreetmap.org/copyright --campo-nome nome --simular
    ```
 
@@ -105,3 +110,20 @@ atualizados (polígono e fonte) e o aviso de "não oficial" some.
 5. Painel dos vereadores (contas criadas só com autorização do Fabricio).
 6. Ranking de atuação com metodologia pública.
 7. IA para revisão humana e relatórios semanais/mensais em PDF e CSV.
+
+## Etapa 3: painel da equipe (/admin/meu-bairro)
+
+- **Ocorrências**: lista com busca por protocolo/título/rua, filtros de situação, categoria e bairro, e
+  contagem por situação. "Exportar CSV" baixa a lista filtrada sem dado pessoal (sem nome, e-mail,
+  telefone nem descrição); cada exportação fica na auditoria.
+- **Página da ocorrência**: ocultar/mostrar foto (com motivo; a foto oculta some do site e continua
+  guardada), mudar a situação (a mesma regra de antes: resposta sozinha nunca resolve), juntar a uma
+  ocorrência original (a repetida vira "Duplicada" e os apoios passam para a original, sem contar a mesma
+  pessoa duas vezes), corrigir texto, categoria e bairro (com motivo; o texto anterior fica só na
+  auditoria) e a linha do tempo completa, inclusive etapas só da equipe.
+- **Categorias** (permissão de editor): criar, renomear, trocar ícone, cor, setor sugerido, ordem e
+  ativar/desativar. Categoria não é apagada para não quebrar ocorrências antigas.
+- **Bairros**: só leitura, com origem do contorno (oficial, OpenStreetMap ou sem contorno). Os bairros
+  vêm do comando `bairros:importar`.
+- A seção "Ocorrências publicadas" da Moderação virou um link para cá; a aprovação de novas ocorrências
+  continua na Moderação.
