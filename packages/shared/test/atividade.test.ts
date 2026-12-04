@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computeActivityRanking, isCouncilorProposal, type ActivityInput } from "../src/atividade";
+import {
+  computeActivityRanking,
+  informedJustification,
+  isCouncilorProposal,
+  type ActivityInput,
+} from "../src/atividade";
 
 const base = (): ActivityInput => ({
   people: [
@@ -109,6 +114,30 @@ describe("computeActivityRanking", () => {
     const x = computeActivityRanking(input);
     expect(x.criteria.presence).toBe(false);
     expect(x.rows.find((y) => y.slug === "bia")!.score).toBe(25); // média de 50% (votos) e 0 (proposições)
+  });
+});
+
+describe("faltas justificadas", () => {
+  it("falta justificada sai da conta de presença e das votações daquela sessão", () => {
+    const input = base();
+    input.attendance = input.attendance.map((a) =>
+      a.representativeId === "b" && a.sessionId === "s1" ? { ...a, justified: true } : a,
+    );
+    input.ballots = input.ballots.map((b) => ({ ...b, sessionId: b.key === "v1" ? "s1" : "s2" }));
+    const bia = computeActivityRanking(input).rows.find((x) => x.slug === "bia")!;
+    expect(bia.presence).toEqual({ done: 1, total: 1, rate: 1 });
+    expect(bia.voting).toMatchObject({ done: 1, total: 1, rate: 1 });
+    expect(bia.justifiedAbsences).toBe(1);
+  });
+
+  it("justificativa informada vale só para a pessoa e os dias listados, e diz que é informada", () => {
+    const list = [{ slug: "x", days: ["2026-12-01"], reason: "saúde", informedAt: "2026-12-04" }];
+    expect(informedJustification("x", "2026-12-01", list)).toMatch(
+      /^Justificativa informada: saúde/,
+    );
+    expect(informedJustification("x", new Date("2026-12-01T15:00:00Z"), list)).not.toBeNull();
+    expect(informedJustification("x", "2026-12-03", list)).toBeNull();
+    expect(informedJustification("y", "2026-12-01", list)).toBeNull();
   });
 });
 
