@@ -150,7 +150,13 @@ export const SITE_MAP: SiteMapGroup[] = [
     description: "O que sai do seu bolso",
     links: [
       { href: "/impostos/iptu", label: "IPTU", text: "Imposto da casa ou terreno" },
+      {
+        href: "/impostos/iptu/o-que-muda",
+        label: "IPTU 2027",
+        text: "O que muda com a nova planta",
+      },
       { href: "/impostos/iss", label: "ISS", text: "Imposto sobre serviços" },
+      { href: "/impostos/itbi", label: "ITBI", text: "Imposto na compra de imóvel" },
       { href: "/impostos/simulador", label: "Simulador", text: "Faça a conta" },
     ],
   },

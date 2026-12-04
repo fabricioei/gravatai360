@@ -14,10 +14,12 @@ test("ISS mostra a arrecadação por ano com fonte e sem inventar alíquotas", a
     "https://example.org/e2e/dca/2025",
   );
   await expect(table.getByRole("row", { name: /^2024/ })).toContainText("R$ 850.000,00");
-  await expect(page.getByText(/não foram conferidas pela equipe/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Alíquotas do ISS por item" })).toContainText(
+    "3,5%",
+  );
   await page.goto("/impostos");
-  const card = page.getByRole("link", { name: /^ISS/ });
-  await expect(card.getByText("Disponível")).toBeVisible();
+  const card = page.getByRole("link", { name: /^ISS Quem presta serviço/ });
+  await expect(card).toContainText("1% a 5%");
 });
 
 test("indicadores mostram a série anual com fonte e traço onde falta dado", async ({ page }) => {

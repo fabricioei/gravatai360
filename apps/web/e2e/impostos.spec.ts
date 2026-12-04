@@ -9,10 +9,75 @@ const RULE = readFileSync(
   "utf8",
 );
 
-test("simulador mostra cada etapa, comparação com o ano anterior e base legal", async ({
+test("simulador de IPTU 2027 mostra faixas, comparação com 2026 e transição da LC 16/2026", async ({
   page,
 }) => {
   await page.goto("/impostos/simulador");
+  await page.getByLabel(/Casa ou apartamento/).check();
+  await page.getByLabel("Valor venal no carnê de 2027 (R$)").fill("400.000");
+  await page.getByLabel(/Valor venal no carnê de 2026/).fill("200.000");
+  await page.getByRole("button", { name: "Calcular" }).click();
+  const result = page.locator("section[aria-labelledby=resultado]");
+  // UFM 2026 = 6,5055. Referência (regras antigas, 200 mil): 39,03 + 91,08 + 260,22 + 623,43 = 1.013,76
+  await expect(result.getByText(/R\$\s1\.013,76/).first()).toBeVisible();
+  // Integral (novas, 400 mil): 26,02 + 52,04 + 130,11 + 312,26 + 767,30 = 1.287,73; aumento 273,97
+  await expect(result.getByText(/R\$\s1\.287,73/).first()).toBeVisible();
+  const transition = page.getByRole("region", { name: "Transição até 2030" });
+  await expect(transition.getByRole("row", { name: /^2027/ })).toContainText("1.082,25");
+  await expect(transition.getByRole("row", { name: /^2030/ })).toContainText("1.287,73");
+  await expect(page.getByRole("link", { name: /Lei Complementar nº 16\/2026/ })).toBeVisible();
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
+
+  await page.goto("/impostos/simulador?tipo=residencial&valor=abc");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Não entendi o valor venal" }),
+  ).toBeVisible();
+});
+
+test("páginas de IPTU, ITBI, ISS e o que muda trazem a lei e passam no axe", async ({ page }) => {
+  await page.goto("/impostos/itbi?valor=300.000&financiado=200.000");
+  await expect(page.getByText(/R\$\s4\.000,00/).first()).toBeVisible();
+  await page.goto("/impostos/iptu/o-que-muda");
+  await expect(page.getByRole("heading", { name: /O que muda no IPTU/ })).toBeVisible();
+  for (const path of [
+    "/impostos",
+    "/impostos/iptu",
+    "/impostos/iptu/o-que-muda",
+    "/impostos/itbi",
+    "/impostos/iss",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("link", { name: /Código Tributário|Lei Complementar nº 16/ }).first(),
+    ).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      results.violations,
+      `${path}: ${results.violations.map((v) => v.id).join(", ")}`,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+      path,
+    ).toBe(false);
+  }
+});
+
+test("simulador pela planta de valores publicada mostra cada etapa e a base legal", async ({
+  page,
+}) => {
+  await page.goto("/impostos/simulador/planta");
   await page.getByLabel("Uso do imóvel").selectOption("RESIDENTIAL");
   await page.getByLabel("Zona (planta de valores)").selectOption("z1");
   await page.getByLabel("Área do terreno (m²)").fill("300");
@@ -41,7 +106,7 @@ test("simulador mostra cada etapa, comparação com o ano anterior e base legal"
     ),
   ).toBe(false);
 
-  await page.goto("/impostos/simulador?uso=RESIDENTIAL&zona=z1&terreno=abc");
+  await page.goto("/impostos/simulador/planta?uso=RESIDENTIAL&zona=z1&terreno=abc");
   await expect(
     page.getByRole("alert").filter({ hasText: "Área do terreno inválida" }),
   ).toBeVisible();
@@ -49,7 +114,7 @@ test("simulador mostra cada etapa, comparação com o ano anterior e base legal"
 
 test("página do IPTU mostra alíquotas e planta de valores publicadas", async ({ page }) => {
   await page.goto("/impostos");
-  await page.getByRole("link", { name: /^IPTU/ }).click();
+  await page.getByRole("link", { name: /^IPTU Quem tem casa/ }).click();
   await expect(page.getByRole("heading", { name: "Exercício 2026" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Zona fictícia 2/ })).toContainText("250,00");
   await expect(page.getByText("Desconto para pagamento à vista: 10%.")).toBeVisible();

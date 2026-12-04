@@ -18,3 +18,5 @@ export * from "./bill-impact";
 export * from "./account";
 export * from "./bill-page";
 export * from "./payroll";
+export * from "./tributos";
+export * from "./tributos";
