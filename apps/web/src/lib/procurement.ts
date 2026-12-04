@@ -21,6 +21,8 @@ const visible = {
   editorial: { in: ["VALIDATED", "PUBLISHED", "CORRECTED"] as VisibleStatus[] },
   ...notDemo,
 };
+/** Nas listas e contagens, a publicação repetida no PNCP fica de fora (ver linkPncpTwins). */
+const listed = { ...visible, duplicateOfId: null };
 
 export const PAGE_SIZE = 20;
 
@@ -80,7 +82,7 @@ export async function listProcurements(f: {
     });
   const where: Prisma.ProcurementWhereInput = {
     municipalityId: m.id,
-    ...visible,
+    ...listed,
     AND: and,
     ...(f.modality ? { modality: f.modality as Prisma.ProcurementWhereInput["modality"] } : {}),
     ...(f.q
@@ -117,11 +119,11 @@ export async function listProcurements(f: {
     prisma.procurement.count({ where }),
     prisma.$queryRaw<{ y: number }[]>`
       SELECT DISTINCT EXTRACT(YEAR FROM COALESCE("publishedAt", "openingAt") AT TIME ZONE 'America/Sao_Paulo')::int AS y
-      FROM procurements WHERE "municipalityId" = ${m.id}
+      FROM procurements WHERE "municipalityId" = ${m.id} AND "duplicateOfId" IS NULL
         AND COALESCE("publishedAt", "openingAt") IS NOT NULL ORDER BY 1 DESC`,
     prisma.procurement.groupBy({
       by: ["modality"],
-      where: { municipalityId: m.id, ...visible },
+      where: { municipalityId: m.id, ...listed },
       _count: { _all: true },
     }),
     prisma.procurement.aggregate({ where, _sum: { estimatedValue: true, awardedValue: true } }),
@@ -140,6 +142,15 @@ export async function listProcurements(f: {
   };
 }
 
+const twinSelect = {
+  id: true,
+  processNumber: true,
+  agency: true,
+  externalId: true,
+  sourceUrl: true,
+  rawData: true,
+} as const;
+
 export const getProcurement = cache(async (id: string) => {
   const m = await getMunicipality();
   if (!m) return null;
@@ -151,6 +162,8 @@ export const getProcurement = cache(async (id: string) => {
         include: { supplier: { select: { id: true, name: true, document: true } } },
         orderBy: { signedAt: { sort: "desc", nulls: "last" } },
       },
+      duplicateOf: { where: visible, select: twinSelect },
+      duplicates: { where: visible, select: twinSelect },
     },
   });
   if (!p) return null;
@@ -266,7 +279,7 @@ export async function listProcurementsForSitemap() {
   if (!m) return { procurements: [], contracts: [] };
   const [procurements, contracts] = await Promise.all([
     prisma.procurement.findMany({
-      where: { municipalityId: m.id, ...visible },
+      where: { municipalityId: m.id, ...listed },
       select: { id: true, updatedAt: true },
       take: 5000,
       orderBy: { publishedAt: { sort: "desc", nulls: "last" } },
@@ -348,7 +361,7 @@ export async function contractingSince(agency: AgencyGroup, since: string) {
       _sum: { value: true },
     }),
     prisma.procurement.count({
-      where: { municipalityId: m.id, ...visible, AND: [group, procurementSince(since)] },
+      where: { municipalityId: m.id, ...listed, AND: [group, procurementSince(since)] },
     }),
   ]);
   return {

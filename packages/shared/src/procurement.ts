@@ -91,3 +91,17 @@ export function contractFlags(c: {
   }
   return flags;
 }
+
+/** Página pública da contratação no PNCP (formato conferido em pncp.gov.br/app/editais em 04/12/2026). */
+export function pncpEditalUrl(raw: unknown): string | null {
+  const r = (raw ?? {}) as {
+    orgaoEntidade?: { cnpj?: string | null } | null;
+    anoCompra?: number | string | null;
+    sequencialCompra?: number | string | null;
+  };
+  const cnpj = String(r.orgaoEntidade?.cnpj ?? "").replace(/\D/g, "");
+  const ano = String(r.anoCompra ?? "");
+  const seq = String(r.sequencialCompra ?? "");
+  if (cnpj.length !== 14 || !/^\d{4}$/.test(ano) || !/^\d+$/.test(seq)) return null;
+  return `https://pncp.gov.br/app/editais/${cnpj}/${ano}/${seq}`;
+}

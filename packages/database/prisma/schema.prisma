@@ -1118,9 +1118,15 @@ model Procurement {
   updatedAt      DateTime @updatedAt @db.Timestamptz(6)
   items          ProcurementItem[]
   contracts      Contract[]
+  /// A mesma compra publicada duas vezes no PNCP pela Prefeitura (sistema interno e Portal de
+  /// Compras Públicas): aponta para a publicação mantida nas listas. Recalculado a cada coleta.
+  duplicateOfId  String?
+  duplicateOf    Procurement?  @relation("ProcurementTwin", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates     Procurement[] @relation("ProcurementTwin")
 
   @@unique([sourceId, externalId])
   @@index([municipalityId, publishedAt])
+  @@index([duplicateOfId])
   @@map("procurements")
 }
 
