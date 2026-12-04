@@ -207,9 +207,7 @@ export default async function RescuePage() {
               className="mt-5 text-balance text-[clamp(2.4rem,1.4rem+3.6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#0a2a66] dark:text-white"
             >
               Salvar vidas não pode depender de{" "}
-              <span className="text-[#c8102e]">
-                quem está no governo.
-              </span>
+              <span className="text-[#c8102e]">quem está no governo.</span>
             </h1>
             <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
               {RESCUE.subtitle}
