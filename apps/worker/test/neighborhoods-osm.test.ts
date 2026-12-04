@@ -53,6 +53,34 @@ describe("bairros do OpenStreetMap", () => {
     const r = parseOverpass(overpass);
     expect(r.areas.map((a) => a.name)).toEqual(["Bairro Exemplo", "Contorno Aberto"]);
     expect(r.pointsOnly).toEqual(["Vila Só Ponto"]);
+    // Município, distrito e condomínio marcados no OSM não viram bairro.
+    const other = parseOverpass({
+      elements: [
+        {
+          type: "relation",
+          id: 9,
+          tags: { name: "Gravataí", admin_level: "8", boundary: "administrative" },
+        },
+        {
+          type: "relation",
+          id: 10,
+          tags: { name: "Morungava", admin_level: "9", boundary: "administrative" },
+        },
+        {
+          type: "way",
+          id: 11,
+          tags: { name: "Paseo Centralle", place: "neighbourhood", landuse: "residential" },
+        },
+        { type: "way", id: 12, tags: { name: "Condomínio Jardins", place: "neighbourhood" } },
+      ],
+    });
+    expect(other.areas).toEqual([]);
+    expect(other.excluded).toEqual([
+      "Gravataí",
+      "Morungava",
+      "Paseo Centralle",
+      "Condomínio Jardins",
+    ]);
   });
 
   it("junta os trechos em polígono, descarta o aberto e gera arquivo aceito pelo importador", async () => {

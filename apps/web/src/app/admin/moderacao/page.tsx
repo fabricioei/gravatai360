@@ -5,7 +5,6 @@ import {
   IDEA_STATUS,
   QUESTION_STATUS,
   REPORT_CATEGORY,
-  REPORT_STATUS,
   formatDateTime,
   opinionTopicLabel,
 } from "@g360/shared";
@@ -15,7 +14,6 @@ import {
   registerDelivery,
   registerResponse,
   setIdeaStatus,
-  setReportStatus,
 } from "@/app/admin/moderacao-actions";
 
 export const metadata = { title: "Moderação" };
@@ -34,7 +32,7 @@ export default async function ModerationAdmin() {
   const questionIds = items.filter((i) => i.targetType === "question").map((i) => i.targetId);
   const reportIds = items.filter((i) => i.targetType === "report").map((i) => i.targetId);
   const commentIds = items.filter((i) => i.targetType === "comment").map((i) => i.targetId);
-  const [reports, comments, openReports] = await Promise.all([
+  const [reports, comments] = await Promise.all([
     prisma.citizenReport.findMany({
       where: { id: { in: reportIds } },
       include: {
@@ -43,24 +41,6 @@ export default async function ModerationAdmin() {
       },
     }),
     prisma.comment.findMany({ where: { id: { in: commentIds } } }),
-    prisma.citizenReport.findMany({
-      where: {
-        status: {
-          in: [
-            "REGISTERED",
-            "FORWARDED",
-            "ACKNOWLEDGED",
-            "IN_PROGRESS",
-            "SOLUTION_REPORTED",
-            "REOPENED",
-            "RESOLVED",
-          ],
-        },
-      },
-      orderBy: { createdAt: "asc" },
-      take: 50,
-      include: { _count: { select: { supports: true } } },
-    }),
   ]);
   const reportById = new Map(reports.map((r) => [r.id, r]));
   const commentById = new Map(comments.map((c) => [c.id, c]));
@@ -316,109 +296,17 @@ export default async function ModerationAdmin() {
         </ul>
       </section>
 
-      <section className="space-y-4" aria-labelledby="problemas">
+      <section className="space-y-2" aria-labelledby="problemas">
         <h2 id="problemas" className="section-title">
           Ocorrências publicadas
         </h2>
         <p className="text-sm text-muted-foreground">
-          Cada mudança vira uma etapa da linha do tempo pública. Encaminhamento exige o canal;
-          &quot;solução confirmada&quot; exige dizer como foi confirmada (foto, visita ou morador).
-          Uma resposta, sozinha, nunca resolve a ocorrência. Para duplicadas, informe o protocolo da
-          original.
+          A situação, as fotos, as correções e as duplicadas de cada ocorrência agora ficam em{" "}
+          <Link href="/admin/meu-bairro" className="font-medium underline underline-offset-2">
+            Meu Bairro
+          </Link>
+          .
         </p>
-        {openReports.length === 0 && (
-          <p className="text-muted-foreground">Nenhuma ocorrência aberta.</p>
-        )}
-        <ul className="space-y-3">
-          {openReports.map((r) => {
-            const label = r.title ?? `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
-            return (
-              <li key={r.id} className="space-y-2 rounded-3xl border border-border bg-surface p-5">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <Badge>{REPORT_STATUS[r.status]}</Badge>
-                  <span>{r._count.supports} apoios</span>
-                  <code>{r.protocol ?? r.id}</code>
-                </div>
-                <Link
-                  href={`/meu-bairro/ocorrencias/${r.protocol ?? r.id}`}
-                  className="font-medium underline-offset-2 hover:underline"
-                >
-                  {label}
-                </Link>
-                <form action={setReportStatus} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  <input type="hidden" name="reportId" value={r.id} />
-                  <div className="grid gap-1">
-                    <Label htmlFor={`rs-${r.id}`}>Nova situação</Label>
-                    <select
-                      id={`rs-${r.id}`}
-                      name="status"
-                      className="h-9 rounded-lg border border-border bg-surface px-2 text-sm"
-                    >
-                      {(
-                        [
-                          "FORWARDED",
-                          "ACKNOWLEDGED",
-                          "IN_PROGRESS",
-                          "SOLUTION_REPORTED",
-                          "RESOLVED",
-                          "REOPENED",
-                          "DUPLICATE",
-                        ] as const
-                      ).map((k) => (
-                        <option key={k} value={k}>
-                          {REPORT_STATUS[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`rf-${r.id}`}>Encaminhada para / canal</Label>
-                    <Input
-                      id={`rf-${r.id}`}
-                      name="forwardedTo"
-                      maxLength={200}
-                      placeholder="Ouvidoria, e-mail oficial"
-                    />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`rp-${r.id}`}>Protocolo oficial</Label>
-                    <Input id={`rp-${r.id}`} name="externalProtocol" maxLength={80} />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`re-${r.id}`}>Previsão de resolução</Label>
-                    <Input id={`re-${r.id}`} name="expectedAt" type="date" />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`rd-${r.id}`}>Original (se duplicada)</Label>
-                    <Input
-                      id={`rd-${r.id}`}
-                      name="duplicateOfId"
-                      maxLength={64}
-                      placeholder="G360-2026-000001"
-                    />
-                  </div>
-                  <div className="grid gap-1 sm:col-span-2 lg:col-span-3">
-                    <Label htmlFor={`rn-${r.id}`}>
-                      Nota pública (obrigatória para confirmar solução ou reabrir)
-                    </Label>
-                    <textarea
-                      id={`rn-${r.id}`}
-                      name="note"
-                      rows={2}
-                      maxLength={1000}
-                      className={area}
-                    />
-                  </div>
-                  <div>
-                    <Button type="submit" size="sm" variant="outline">
-                      Salvar<span className="sr-only"> situação de {label}</span>
-                    </Button>
-                  </div>
-                </form>
-              </li>
-            );
-          })}
-        </ul>
       </section>
 
       <section className="space-y-4" aria-labelledby="ideias">
