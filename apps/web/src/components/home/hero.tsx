@@ -12,6 +12,8 @@ import { SmartSearch } from "@/components/smart-search";
 import { formatPercent } from "@/components/rreo";
 import { VOTE_COLOR } from "@/components/bill/scoreboard";
 import { projectTitle } from "@/components/legislative";
+import { CityPhotoFigure, PhotoCredit } from "@/components/city-photo";
+import { CITY_PHOTOS, photoSrc, photoSrcSet } from "@/lib/city-photos";
 
 export interface HeroRevenue {
   exercicio: number;
@@ -61,7 +63,7 @@ function VoteCard({ vote }: { vote: HeroVote }) {
   const others = t.total - t.counts.YES - t.counts.NO;
   const href = `/projetos-de-lei/${vote.project.id}`;
   return (
-    <article data-reveal className="glass p-5 sm:p-6">
+    <article data-reveal className="py-8">
       <p className={`flex items-center gap-2 text-xs font-semibold ${resultTone(vote.result)}`}>
         <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
         {vote.result ?? "Votação"} · {formatDay(vote.votedAt, { day: "numeric", month: "long" })}
@@ -108,13 +110,13 @@ function VoteCard({ vote }: { vote: HeroVote }) {
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Link
           href={`${href}#opiniao`}
-          className="press inline-flex h-11 items-center justify-center rounded-xl bg-foreground text-sm font-medium text-background"
+          className="press inline-flex h-11 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background"
         >
           Dar minha opinião
         </Link>
         <Link
           href={`${href}#votacoes`}
-          className="press inline-flex h-11 items-center justify-center rounded-xl bg-muted text-sm font-medium"
+          className="press inline-flex h-11 items-center justify-center rounded-full border border-border text-sm font-medium"
         >
           Ver os votos
         </Link>
@@ -126,7 +128,7 @@ function VoteCard({ vote }: { vote: HeroVote }) {
 function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
   const pct = revenue.percentual;
   return (
-    <article data-reveal className="glass p-5 sm:p-6">
+    <article data-reveal className="py-8">
       <h3 className="text-xs font-medium text-muted-foreground">
         A Prefeitura arrecadou em {revenue.exercicio}
       </h3>
@@ -171,7 +173,7 @@ function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
 
 function ReportCard({ report }: { report: HeroReport }) {
   return (
-    <article data-reveal className="glass p-5 sm:p-6">
+    <article data-reveal className="py-8">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <MapPin className="size-3.5" aria-hidden="true" /> No bairro
         {report.locationHint ? ` · ${report.locationHint}` : ""}
@@ -192,9 +194,9 @@ function ReportCard({ report }: { report: HeroReport }) {
 }
 
 /**
- * Abertura: manchete curta, convite para agir e um "palco" com o que está acontecendo agora,
- * em cartões de vidro sobre uma malha de cores suaves. Cada cartão só aparece se houver dado oficial
- * ou registro real por trás; nada é simulado.
+ * Abertura: manchete curta, convite para agir, uma foto da cidade (licença livre, com crédito) e o
+ * que está acontecendo agora, em colunas separadas por fios finos. Cada coluna só aparece se houver
+ * dado oficial ou registro real por trás; nada é simulado.
  */
 export function HomeHero({
   revenue,
@@ -244,83 +246,114 @@ export function HomeHero({
         </Link>
       </div>
 
-      <div className="relative isolate mt-12 overflow-hidden rounded-[1.75rem] bg-[#eef3f7] p-4 text-left sm:mt-16 sm:rounded-[2rem] sm:p-8 lg:p-12 dark:bg-muted">
-        <div className="mesh -z-10" aria-hidden="true" />
-        <h2 className="sr-only">Agora na cidade</h2>
-        <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
-          <div className="min-w-0 space-y-4 lg:col-span-6 lg:space-y-6">
-            {vote && <VoteCard vote={vote} />}
-            <div className="glass p-5 sm:p-6">
-              <p className="mb-3 text-xs font-medium text-muted-foreground">
-                Pergunte sobre Gravataí
-              </p>
-              <SmartSearch />
-            </div>
+      <CityPhotoFigure
+        name="itacolomi"
+        priority
+        sizes="(min-width: 80rem) 1216px, 100vw"
+        className="mt-12 text-left sm:mt-16"
+        imgClassName="aspect-[4/3] object-[65%_50%] sm:aspect-[1920/671]"
+      />
+
+      <div className="mt-14 text-left sm:mt-20">
+        <h2 className="label-mono text-muted-foreground">Agora na cidade</h2>
+        {(vote || hasRevenue || report) && (
+          <div className="mt-4 grid grid-cols-1 border-y border-border lg:grid-cols-3 lg:divide-x lg:divide-border [&>*+*]:border-t [&>*+*]:border-border lg:[&>*+*]:border-t-0">
+            {vote && (
+              <div className="min-w-0 lg:pr-8">
+                <VoteCard vote={vote} />
+              </div>
+            )}
+            {hasRevenue && (
+              <div className="min-w-0 lg:px-8 lg:first:pl-0 lg:last:pr-0">
+                <RevenueCard revenue={revenue} />
+              </div>
+            )}
+            {report && (
+              <div className="min-w-0 lg:pl-8">
+                <ReportCard report={report} />
+              </div>
+            )}
           </div>
-          {(hasRevenue || report) && (
-            <div className="min-w-0 space-y-4 lg:col-span-5 lg:col-start-8 lg:space-y-6 lg:pt-12">
-              {hasRevenue && <RevenueCard revenue={revenue} />}
-              {report && <ReportCard report={report} />}
-            </div>
-          )}
+        )}
+        <div className="mt-10 max-w-2xl">
+          <p className="mb-3 text-lg font-semibold tracking-[-0.02em]">Pergunte sobre Gravataí</p>
+          <SmartSearch />
         </div>
       </div>
     </section>
   );
 }
 
-/** Três portas de entrada, em blocos grandes e calmos. */
+/** Três portas de entrada, cada uma com uma foto da cidade (licença livre, com crédito). */
 export function HomeDoors() {
   const doors = [
     {
       href: "/vereadores",
       title: "Como votou o seu vereador",
       text: "Placar de cada votação, voto a voto, com a ata oficial.",
-      tone: "bg-muted",
+      photo: CITY_PHOTOS.camara,
     },
     {
       href: "/transparencia",
       title: "Para onde vai o dinheiro",
       text: "Receitas, gastos e contratos da Prefeitura, explicados.",
-      tone: "bg-[#eef5ff] dark:bg-muted",
+      photo: CITY_PHOTOS.ponte,
     },
     {
       href: "/meu-bairro",
       title: "O que acontece no seu bairro",
       text: "Registre problemas e veja o que os vizinhos apoiam.",
-      tone: "bg-[#fff6e6] dark:bg-muted",
+      photo: CITY_PHOTOS.praca,
     },
   ];
   return (
     <section className="container-page mt-24 sm:mt-36" aria-labelledby="portas">
-      <div className="text-center">
-        <h2 id="portas" data-reveal className="display-2 mx-auto max-w-[16ch]">
+      <div className="max-w-2xl">
+        <h2 id="portas" data-reveal className="display-2 max-w-[16ch]">
           Tudo o que importa, em três toques.
         </h2>
         <p data-reveal className="mt-4 text-lg text-muted-foreground">
           Sem juridiquês. Sem planilha. Só o que muda na sua vida.
         </p>
       </div>
-      <ul data-stagger className="mt-10 grid gap-4 sm:mt-14 md:grid-cols-3">
+      <ul data-stagger className="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 sm:mt-14 md:grid-cols-3">
         {doors.map((d) => (
           <li key={d.href}>
             <Link
               href={d.href}
-              className={`group flex h-full min-h-56 flex-col rounded-[1.75rem] p-7 transition-transform duration-300 ease-[var(--ease-out)] hover:-translate-y-1 sm:min-h-72 sm:p-8 ${d.tone}`}
+              className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span
-                className="grid size-12 place-items-center rounded-2xl bg-surface shadow-soft"
-                aria-hidden="true"
-              >
-                <ArrowUpRight className="size-5 text-accent-strong transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <span className="block overflow-hidden rounded-[1.25rem] bg-muted sm:rounded-[1.75rem]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- arquivos já otimizados em /fotos */}
+                <img
+                  src={photoSrc(d.photo, 640)}
+                  srcSet={photoSrcSet(d.photo)}
+                  sizes="(min-width: 48rem) 33vw, 100vw"
+                  width={d.photo.width}
+                  height={d.photo.height}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.03]"
+                />
               </span>
-              <span className="mt-auto block pt-10 text-[1.625rem] font-semibold leading-[1.1] tracking-[-0.035em]">
-                {d.title}
+              <span className="mt-5 flex items-start justify-between gap-4">
+                <span className="text-[1.625rem] font-semibold leading-[1.1] tracking-[-0.035em]">
+                  {d.title}
+                </span>
+                <ArrowUpRight
+                  className="mt-1.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent-strong"
+                  aria-hidden="true"
+                />
               </span>
               <span className="mt-2 block text-[0.9375rem] leading-relaxed text-muted-foreground">
                 {d.text}
               </span>
             </Link>
+            <p className="mt-3">
+              <span className="sr-only">{d.photo.caption} </span>
+              <PhotoCredit photo={d.photo} />
+            </p>
           </li>
         ))}
       </ul>

@@ -52,7 +52,7 @@ export function RoleBars({
 }) {
   const max = Math.max(...roles.map((r) => r.max), 1);
   return (
-    <ul data-stagger className="panel divide-y divide-border px-6 py-2 sm:px-10 sm:py-4">
+    <ul data-stagger className="divide-y divide-border border-y border-border">
       {roles.map((r) => {
         const times = base && r.id !== base.id ? timesOf(r.min, base.min) : null;
         const range = r.min !== r.max;
@@ -194,35 +194,34 @@ export function PayrollTeaser({
   base: PayReference;
 }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-[1fr_1.4fr]">
-      <div className="relative isolate flex flex-col justify-between overflow-hidden rounded-[2rem] border border-border p-6 sm:p-10">
-        <div className="mesh -z-10 opacity-70" aria-hidden="true" />
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <div className="flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
         {monthly !== null && label ? (
           <div>
-            <p className="label-mono text-muted-foreground">Custo da folha por mês</p>
+            <p className="label-mono text-accent-strong">Custo da folha por mês</p>
             <p className="mt-3 text-[3rem] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-[4.5rem]">
               <data value={monthly} title={formatBRL(monthly)}>
                 {formatShortBRL(monthly)}
               </data>
             </p>
-            <p className="mt-3 text-sm text-muted-foreground">{label}</p>
+            <p className="mt-3 text-sm text-foreground/75">{label}</p>
           </div>
         ) : (
-          <p className="text-pretty leading-relaxed text-muted-foreground">
+          <p className="text-pretty leading-relaxed text-foreground/75">
             O custo total com pessoal aparece aqui assim que o relatório oficial (RGF) for coletado.
           </p>
         )}
-        <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-8 text-xs leading-relaxed text-foreground/75">
           Salários, encargos, aposentadorias e pensões. Média de 12 meses (RGF, Tesouro Nacional).
         </p>
       </div>
       <ul
         data-stagger
-        className="grid gap-px overflow-hidden rounded-[2rem] border border-border bg-border sm:grid-cols-2"
+        className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-10"
       >
         {roles.map((r) => {
           return (
-            <li key={r.id} className="bg-surface p-6 sm:p-8">
+            <li key={r.id} className="border-b border-border py-6 sm:py-8">
               <p className="label-mono text-muted-foreground">
                 {r.id === "professor" ? "Professor (20 h)" : r.role}
               </p>

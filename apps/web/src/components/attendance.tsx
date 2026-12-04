@@ -99,7 +99,7 @@ export function AttendanceSection({
         </p>
       ) : (
         <>
-          <div className="panel mt-8 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
+          <div className="mt-8 grid grid-cols-1 gap-8 border-y border-border py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
             <div>
               <p className="text-sm text-muted-foreground">Comparecimento</p>
               <p className="mt-1 text-[4rem] font-semibold leading-none tabular-nums tracking-[-0.06em] sm:text-[5.5rem]">
@@ -129,9 +129,9 @@ export function AttendanceSection({
                     />
                   ))}
               </div>
-              <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+              <dl className="mt-5 grid grid-cols-1 gap-x-6 sm:grid-cols-3">
                 {parts.map((p) => (
-                  <div key={p.key} className="rounded-2xl bg-surface p-4 shadow-soft">
+                  <div key={p.key} className="border-t border-border py-4">
                     <dt className="flex items-start gap-1.5 text-[0.8125rem] leading-snug text-muted-foreground">
                       <span
                         className={`mt-1.5 size-2 shrink-0 rounded-full ${p.cls}`}

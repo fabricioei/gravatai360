@@ -394,6 +394,9 @@
   & > li + li {
     border-top: 1px solid var(--border);
   }
+  & > li {
+    padding-inline: 0;
+  }
   & > li [data-slot="card"] {
     border: 0;
     border-radius: 0;

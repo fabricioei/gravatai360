@@ -62,18 +62,17 @@ export default async function FolhaPage() {
           </div>
 
           {!prefeitura && !camara ? (
-            <p className="panel max-w-2xl p-6 text-pretty leading-relaxed text-muted-foreground sm:p-8">
+            <p className="max-w-2xl border-t border-border pt-6 text-pretty leading-relaxed text-muted-foreground">
               O relatório de pessoal (RGF) ainda não foi coletado do Tesouro Nacional. Preferimos
               deixar este espaço vazio a mostrar um número sem conferência. Os valores por cargo,
               abaixo, vêm da lei e já estão disponíveis.
             </p>
           ) : (
-            <div className="relative isolate overflow-hidden rounded-[2rem] p-2 sm:p-3">
-              <div className="mesh -z-10" aria-hidden="true" />
-              <div className="grid gap-2 sm:gap-3 lg:grid-cols-[1.1fr_1fr_1fr]">
-                <div className="glass flex flex-col justify-between p-6 sm:p-8">
+            <div>
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-0">
+                <div className="flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-8 lg:mr-8">
                   <div>
-                    <p className="label-mono text-muted-foreground">
+                    <p className="label-mono text-accent-strong">
                       {samePeriod ? "Prefeitura + Câmara" : "Prefeitura"}
                     </p>
                     <p className="mt-3 text-[3rem] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-[4rem]">
@@ -84,9 +83,9 @@ export default async function FolhaPage() {
                         {formatShortBRL(monthlyTotal ?? prefeitura?.cost.monthlyAverage ?? 0)}
                       </data>
                     </p>
-                    <p className="mt-2 text-muted-foreground">por mês</p>
+                    <p className="mt-2 text-foreground/75">por mês</p>
                   </div>
-                  <p className="mt-6 text-sm text-muted-foreground">
+                  <p className="mt-6 text-sm text-foreground/75">
                     {periodLabel((prefeitura ?? camara)!.cost)}. Em 12 meses:{" "}
                     <span className="font-medium text-foreground tabular-nums">
                       {formatShortBRL(
@@ -101,7 +100,10 @@ export default async function FolhaPage() {
                   { name: "Câmara de Vereadores", d: camara },
                 ].map(({ name, d }) =>
                   d ? (
-                    <div key={name} className="glass p-6 sm:p-8">
+                    <div
+                      key={name}
+                      className="border-t border-border pt-6 lg:border-l lg:border-t-0 lg:px-8 lg:pt-2"
+                    >
                       <p className="label-mono text-muted-foreground">{name}</p>
                       <p className="figure mt-3 text-3xl sm:text-4xl">
                         <data
@@ -124,7 +126,10 @@ export default async function FolhaPage() {
                       )}
                     </div>
                   ) : (
-                    <div key={name} className="glass p-6 text-sm text-muted-foreground sm:p-8">
+                    <div
+                      key={name}
+                      className="border-t border-border pt-6 text-sm text-muted-foreground lg:border-l lg:border-t-0 lg:px-8 lg:pt-2"
+                    >
                       <p className="label-mono">{name}</p>
                       <p className="mt-3">Relatório deste período ainda não coletado.</p>
                     </div>
@@ -194,12 +199,12 @@ export default async function FolhaPage() {
           </div>
           <ul
             data-stagger
-            className="grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4"
+            className="grid grid-cols-1 gap-x-8 border-t border-border sm:grid-cols-2 lg:grid-cols-4"
           >
             {comparisons.map((c) => {
               const t = timesOf(c.value, professor.min);
               return (
-                <li key={c.label} className="bg-surface p-6 sm:p-8">
+                <li key={c.label} className="border-b border-border py-6 sm:py-8">
                   <p className="label-mono text-muted-foreground">{c.label}</p>
                   <p className="mt-3 text-5xl font-semibold tracking-[-0.05em] tabular-nums">
                     {t !== null ? formatTimes(t) : "—"}
@@ -223,20 +228,20 @@ export default async function FolhaPage() {
           <h2 id="faixas" className="section-title">
             Todas as faixas publicadas
           </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-16 lg:grid-cols-2">
             {[cc, professor].map((r) => (
-              <details key={r.id} className="panel p-0">
-                <summary className="min-h-11 cursor-pointer px-6 py-4 font-medium">
+              <details key={r.id} className="border-y border-border">
+                <summary className="min-h-11 cursor-pointer py-4 font-medium">
                   {r.role}: {r.steps!.length} faixas
                 </summary>
                 <table className="w-full border-t border-border text-left text-sm">
                   <caption className="sr-only">Faixas de {r.role}</caption>
                   <thead className="data-head">
                     <tr>
-                      <th scope="col" className="px-6 py-2 font-medium">
+                      <th scope="col" className="py-2 font-medium">
                         {r.id === "cc" ? "Padrão" : "Nível"}
                       </th>
-                      <th scope="col" className="px-6 py-2 text-right font-medium">
+                      <th scope="col" className="py-2 text-right font-medium">
                         Valor mensal
                       </th>
                     </tr>
@@ -244,15 +249,15 @@ export default async function FolhaPage() {
                   <tbody>
                     {r.steps!.map((s) => (
                       <tr key={s.code} className="border-t border-border">
-                        <th scope="row" className="px-6 py-2 font-normal">
+                        <th scope="row" className="py-2 font-normal">
                           {s.code}
                         </th>
-                        <td className="px-6 py-2 text-right tabular-nums">{formatBRL(s.value)}</td>
+                        <td className="py-2 text-right tabular-nums">{formatBRL(s.value)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="label-mono border-t border-border px-6 py-3 text-muted-foreground">
+                <p className="label-mono border-t border-border py-3 text-muted-foreground">
                   Fonte: <SourceLinks sources={r.sources} />
                 </p>
               </details>

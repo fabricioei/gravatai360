@@ -105,7 +105,7 @@ function Highlight({ row, tiedWith }: { row: Row; tiedWith: Row[] }) {
     },
   ];
   return (
-    <div data-reveal className="overflow-hidden rounded-[2rem] bg-accent-soft p-6 sm:p-10">
+    <div data-reveal className="overflow-hidden rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="flex min-w-0 flex-row items-center gap-5 sm:gap-7">
           <RepresentativeAvatar name={row.rep.ballotName} photoUrl={row.rep.photoUrl} size="xl" />
@@ -144,9 +144,9 @@ function Highlight({ row, tiedWith }: { row: Row; tiedWith: Row[] }) {
           <p className="mt-1 text-sm text-muted-foreground">índice de atividade</p>
         </div>
       </div>
-      <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-3xl bg-border">
+      <dl className="mt-8 grid grid-cols-3 gap-x-4 border-t border-foreground/10 sm:gap-x-8">
         {facts.map((f) => (
-          <div key={f.label} className="min-w-0 bg-surface p-4 sm:p-5">
+          <div key={f.label} className="min-w-0 pt-5">
             <dt className="text-sm text-muted-foreground">
               <span className="sm:hidden">{f.short}</span>
               <span className="hidden sm:inline">{f.label}</span>
@@ -393,8 +393,8 @@ export function ActivityRanking({
             uma a uma. O período cresce à medida que novas sessões entram, então o ranking muda.
             Cada número leva ao perfil do vereador, com sessão por sessão e voto por voto.
           </p>
-          <details className="group rounded-3xl border border-border bg-surface">
-            <summary className="cursor-pointer list-none px-5 py-4 font-medium marker:hidden">
+          <details className="group border-y border-border">
+            <summary className="cursor-pointer list-none py-4 font-medium marker:hidden">
               {totals.sessions} sessões consideradas
               <span className="ml-2 text-muted-foreground group-open:hidden">· ver lista</span>
             </summary>
@@ -402,7 +402,7 @@ export function ActivityRanking({
               {data.sessions.map((s) => (
                 <li
                   key={s.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-3 last:border-b-0"
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-3 last:border-b-0"
                 >
                   <span>
                     {formatDay(s.date)}

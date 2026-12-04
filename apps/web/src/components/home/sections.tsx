@@ -30,8 +30,8 @@ export function HomeSection({
     <section className="container-page mt-24 sm:mt-36" aria-labelledby={id}>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div data-reveal className="max-w-2xl">
-          <p className="pill">{label}</p>
-          <h2 id={id} className="display-2 mt-5">
+          <p className="label-mono text-muted-foreground">{label}</p>
+          <h2 id={id} className="display-2 mt-3">
             {title}
           </h2>
           {description && (
@@ -88,7 +88,7 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
   const max = Math.max(...groups.map((g) => Math.max(g.previsto ?? 0, g.arrecadado ?? 0)), 1);
   if (groups.length === 0) return null;
   return (
-    <ul data-stagger className="panel divide-y divide-border px-6 py-2 sm:px-10 sm:py-4">
+    <ul data-stagger className="divide-y divide-border border-y border-border">
       {groups.map((g) => (
         <li key={`${g.codConta}|${g.conta}`} className="py-6">
           <div className="flex items-baseline justify-between gap-4">
@@ -131,12 +131,12 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
 /** Linha do tempo enxuta: data em coluna fixa, título e categoria. */
 export function UpdatesTimeline({ items }: { items: UpdateItem[] }) {
   return (
-    <ol data-stagger className="overflow-hidden rounded-3xl border border-border bg-surface">
+    <ol data-stagger className="border-y border-border">
       {items.map((it) => (
         <li key={it.key} className="border-t border-border first:border-t-0">
           <Link
             href={it.href}
-            className="group grid gap-x-6 gap-y-1 px-5 py-5 transition-colors hover:bg-muted sm:px-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[8.5rem_1fr_auto] sm:items-baseline"
+            className="group grid gap-x-6 gap-y-1 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[8.5rem_1fr_auto] sm:items-baseline"
           >
             <time
               dateTime={it.date.toISOString()}
