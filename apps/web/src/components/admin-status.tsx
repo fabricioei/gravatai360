@@ -19,6 +19,7 @@ export function StatusActions({
   action,
   label,
   extra,
+  blockPublish,
 }: {
   id: string;
   status: EditorialStatus;
@@ -26,19 +27,24 @@ export function StatusActions({
   label: string;
   /** Campos ocultos adicionais enviados com a ação. */
   extra?: Record<string, string>;
+  /** Motivo para não oferecer "Publicar" (o item ainda não pode ir ao ar). */
+  blockPublish?: string;
 }) {
   const targets: {
     to: "PUBLISHED" | "AWAITING_REVIEW" | "ARCHIVED";
     text: string;
     variant: "primary" | "outline" | "ghost";
   }[] = [];
-  if (status !== "PUBLISHED")
+  if (status !== "PUBLISHED" && !blockPublish)
     targets.push({ to: "PUBLISHED", text: "Publicar", variant: "primary" });
   if (status === "PUBLISHED" || status === "ARCHIVED")
     targets.push({ to: "AWAITING_REVIEW", text: "Devolver para revisão", variant: "outline" });
   if (status !== "ARCHIVED") targets.push({ to: "ARCHIVED", text: "Arquivar", variant: "ghost" });
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {status !== "PUBLISHED" && blockPublish && (
+        <p className="text-sm text-muted-foreground">{blockPublish}</p>
+      )}
       {targets.map((t) => (
         <form key={t.to} action={action}>
           <input type="hidden" name="id" value={id} />

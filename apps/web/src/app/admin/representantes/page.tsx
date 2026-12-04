@@ -17,10 +17,10 @@ export const metadata = { title: "Representantes" };
 export default async function AdminRepresentativesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; lote?: string; sem?: string }>;
+  searchParams: Promise<{ status?: string; lote?: string; sem?: string; erro?: string }>;
 }) {
   const viewer = await requirePermission("content.edit", "/admin/representantes");
-  const { status, lote, sem } = await searchParams;
+  const { status, lote, sem, erro } = await searchParams;
   const filter = STATUS_FILTERS.some((f) => f.value === status) ? status : "";
   const m = await getMunicipality();
   const reps = m
@@ -66,6 +66,12 @@ export default async function AdminRepresentativesPage({
           </Link>
         ))}
       </nav>
+      {erro === "sem-mandato" && (
+        <p role="alert" className="rounded-md border border-border bg-muted p-3 text-sm">
+          Não publicado: o representante precisa de ao menos um mandato com fonte. Inclua o mandato
+          pela importação manual e publique de novo.
+        </p>
+      )}
       {batch !== null && <BulkResult published={batch} skipped={num(sem) ?? 0} />}
       {canPublish && (
         <BulkPublish
@@ -107,6 +113,7 @@ export default async function AdminRepresentativesPage({
                     status={r.status}
                     action={setRepresentativeStatus}
                     label={r.ballotName}
+                    blockPublish={t ? undefined : "Falta mandato com fonte para publicar."}
                   />
                 )}
               </li>

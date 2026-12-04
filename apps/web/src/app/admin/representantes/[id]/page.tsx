@@ -68,6 +68,9 @@ export default async function AdminRepresentativePage({
           status={rep.status}
           action={setRepresentativeStatus}
           label={rep.ballotName}
+          blockPublish={
+            rep.terms.length === 0 ? "Falta mandato com fonte para publicar." : undefined
+          }
         />
       )}
 
