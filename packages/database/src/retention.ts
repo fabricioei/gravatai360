@@ -11,6 +11,8 @@ export interface RetentionReport {
   readNotifications: number;
   expiredSessions: number;
   expiredVerifications: number;
+  /** Assinaturas do resgate voluntário nunca confirmadas (guardam e-mail): apagadas 7 dias após vencer. */
+  unconfirmedRescueSignatures: number;
 }
 
 const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000);
@@ -19,7 +21,7 @@ export async function purgeExpiredPersonalData(
   prisma: PrismaClient,
   now = new Date(),
 ): Promise<RetentionReport> {
-  const [ai, sec, notif, sessions, verifications] = await Promise.all([
+  const [ai, sec, notif, sessions, verifications, rescue] = await Promise.all([
     prisma.aiQuery.deleteMany({
       where: { createdAt: { lt: daysAgo(now, RETENTION_DAYS.aiQueries) } },
     }),
@@ -31,6 +33,9 @@ export async function purgeExpiredPersonalData(
     }),
     prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.rescueSignature.deleteMany({
+      where: { confirmedAt: null, confirmExpiresAt: { lt: daysAgo(now, 7) } },
+    }),
   ]);
   return {
     aiQueries: ai.count,
@@ -38,5 +43,6 @@ export async function purgeExpiredPersonalData(
     readNotifications: notif.count,
     expiredSessions: sessions.count,
     expiredVerifications: verifications.count,
+    unconfirmedRescueSignatures: rescue.count,
   };
 }

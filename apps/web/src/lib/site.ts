@@ -119,6 +119,11 @@ export const SITE_MAP: SiteMapGroup[] = [
       { href: "/minha-voz", label: "Pergunte a um político", text: "Vereadores e prefeito" },
       { href: "/consultas", label: "Consultas", text: "Opine sobre projetos" },
       { href: "/meu-bairro", label: "Meu bairro", text: "Problemas da rua e do bairro" },
+      {
+        href: "/resgate-voluntario",
+        label: "Gravataí pela Vida",
+        text: "Apoie o resgate voluntário",
+      },
     ],
   },
   {

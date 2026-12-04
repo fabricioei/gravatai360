@@ -1,0 +1,621 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import QRCode from "qrcode";
+import {
+  ArrowRight,
+  CalendarClock,
+  FileText,
+  HeartHandshake,
+  Megaphone,
+  PenLine,
+  Phone,
+  Share2,
+  ShieldCheck,
+} from "lucide-react";
+import { buttonVariants, cn } from "@g360/ui";
+import {
+  RESCUE,
+  RESCUE_GROUPS,
+  RESCUE_PILLARS,
+  RESCUE_STEP_STATUS_LABEL,
+  formatDate,
+  formatDay,
+} from "@g360/shared";
+import { prisma } from "@g360/database";
+import { ShareButton } from "@/components/bill/share-button";
+import { SectionHead } from "@/components/section-head";
+import { FrameStudio } from "@/components/resgate/frame-studio";
+import { MuralForm, PetitionForm } from "@/components/resgate/forms";
+import { mailMode } from "@/lib/mail";
+import {
+  DEFAULT_CAMPAIGN,
+  DEFAULT_PROPOSAL,
+  campaignStats,
+  getSetting,
+  listFrames,
+  listMural,
+  neighborhoodSuggestions,
+  rescueUrl,
+} from "@/lib/resgate";
+
+export const metadata: Metadata = {
+  title: { absolute: RESCUE.ogTitle },
+  description: RESCUE.ogDescription,
+  alternates: { canonical: RESCUE.path },
+  openGraph: {
+    title: RESCUE.ogTitle,
+    description: RESCUE.ogDescription,
+    type: "website",
+    url: RESCUE.path,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: RESCUE.ogTitle,
+    description: RESCUE.ogDescription,
+  },
+};
+export const dynamic = "force-dynamic";
+
+const nf = new Intl.NumberFormat("pt-BR");
+
+const STATUS_STYLE: Record<keyof typeof RESCUE_STEP_STATUS_LABEL, string> = {
+  DONE: "bg-[#e7f5ee] text-[#0b6b45]",
+  IN_PROGRESS: "bg-[#fdecee] text-[#8f0b21]",
+  PENDING: "bg-muted text-muted-foreground",
+  AWAITING_DEFINITION: "bg-surface text-muted-foreground ring-1 ring-border",
+};
+
+const PROBLEMS = [
+  "Segurança jurídica",
+  "Continuidade dos atendimentos",
+  "Integração com a rede de saúde",
+  "Definição de responsabilidades",
+  "Protocolos de atendimento",
+  "Regulação médica oficial",
+  "Fiscalização sanitária",
+];
+
+export default async function RescuePage() {
+  const [stats, frames, mural, neighborhoods, campaign, proposal, steps] = await Promise.all([
+    campaignStats(),
+    listFrames(),
+    listMural(18),
+    neighborhoodSuggestions(),
+    getSetting("campaign", DEFAULT_CAMPAIGN),
+    getSetting("proposal", DEFAULT_PROPOSAL),
+    prisma.rescueTimelineStep.findMany({ orderBy: { sortOrder: "asc" } }),
+  ]);
+  const url = rescueUrl();
+  const qr = await QRCode.toString(url, {
+    type: "svg",
+    margin: 1,
+    color: { dark: "#0a2a66", light: "#ffffff" },
+  });
+  const shareText = `${RESCUE.headline} ${RESCUE.subtitle}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`;
+  const groupLabel = (v: string | null) => RESCUE_GROUPS.find((g) => g.value === v)?.label;
+
+  return (
+    <div className="rv">
+      {/* ——— Primeira dobra ——— */}
+      <section
+        aria-labelledby="rv-title"
+        className="relative overflow-hidden bg-[#0a2a66] text-white"
+      >
+        {campaign.heroImageUrl && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- foto autorizada cadastrada no painel */}
+            <img
+              src={campaign.heroImageUrl}
+              alt={campaign.heroImageAlt ?? ""}
+              className="absolute inset-0 size-full object-cover opacity-35"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#06183d] via-[#0a2a66]/80 to-[#0a2a66]/40"
+            />
+          </>
+        )}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-[#c8102e]" />
+        <div className="container-page relative py-14 sm:py-20 lg:py-24">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium">
+            <HeartHandshake className="size-4" aria-hidden="true" /> Gravataí pela Vida · Resgate
+            Voluntário
+          </p>
+          <h1 id="rv-title" className="display mt-6 max-w-5xl text-balance uppercase">
+            Salvar vidas não pode depender de{" "}
+            <span className="text-[#ff8a98]">quem está no governo.</span>
+          </h1>
+          <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-white/85 sm:text-xl">
+            {RESCUE.subtitle}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href="#eu-apoio"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "bg-[#c8102e] text-white hover:bg-[#a50d26]",
+              )}
+            >
+              <HeartHandshake aria-hidden="true" /> Eu apoio essa causa
+            </a>
+            <a
+              href="#linha-do-tempo"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "bg-white text-[#0a2a66] hover:bg-white/90",
+              )}
+            >
+              <CalendarClock aria-hidden="true" /> Acompanhar o Projeto de Lei
+            </a>
+            <a
+              href="#proposta"
+              className={cn(
+                buttonVariants({ size: "lg", variant: "outline" }),
+                "border-white/40 bg-transparent text-white hover:bg-white/10",
+              )}
+            >
+              <FileText aria-hidden="true" /> Conhecer a proposta
+            </a>
+            <a
+              href="#compartilhar"
+              className={cn(
+                buttonVariants({ size: "lg", variant: "outline" }),
+                "border-white/40 bg-transparent text-white hover:bg-white/10",
+              )}
+            >
+              <Share2 aria-hidden="true" /> Compartilhar campanha
+            </a>
+          </div>
+
+          <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-[1.5rem] bg-white/15 lg:grid-cols-4">
+            {[
+              {
+                label: "Assinaturas confirmadas",
+                value: nf.format(stats.signatures),
+                hint: "Confirmadas por e-mail",
+                count: stats.signatures,
+              },
+              {
+                label: "Apoiadores com foto",
+                value: nf.format(stats.devices),
+                hint: "Aparelhos que criaram a imagem",
+                count: stats.devices,
+              },
+              {
+                label: "Bairros participantes",
+                value: nf.format(stats.neighborhoods),
+                hint: "Com assinatura confirmada",
+                count: stats.neighborhoods,
+              },
+            ].map((s) => (
+              <div key={s.label} className="bg-[#0a2a66]/95 p-5 sm:p-6">
+                <dt className="text-sm text-white/75">{s.label}</dt>
+                <dd className="figure mt-2 text-4xl sm:text-5xl" data-count={s.count}>
+                  {s.value}
+                </dd>
+                <dd className="mt-1 text-xs text-white/60">{s.hint}</dd>
+              </div>
+            ))}
+            <div className="col-span-2 bg-[#0a2a66]/95 p-5 sm:p-6 lg:col-span-1">
+              <dt className="text-sm text-white/75">Situação da proposta</dt>
+              <dd className="mt-2 text-xl font-semibold leading-snug">
+                {proposal.statusText ??
+                  (stats.current ? stats.current.title : "Aguardando definição")}
+              </dd>
+              <dd className="mt-1 text-xs text-white/60">
+                {stats.stepsDone} de {stats.steps} etapas concluídas ·{" "}
+                <a href="#linha-do-tempo" className="underline underline-offset-2">
+                  ver linha do tempo
+                </a>
+              </dd>
+            </div>
+          </dl>
+          {campaign.heroImageUrl && campaign.heroImageCredit && (
+            <p className="mt-4 text-xs text-white/60">Foto: {campaign.heroImageCredit}</p>
+          )}
+        </div>
+      </section>
+
+      {/* ——— Eu apoio: molduras ——— */}
+      <section
+        id="eu-apoio"
+        aria-labelledby="rv-apoio"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-apoio"
+          label="Eu apoio"
+          title="Crie sua foto de apoio"
+          description="Escolha uma foto, ajuste e baixe com a moldura da campanha. Serve para perfil, feed e stories."
+        />
+        <div className="mt-10">
+          <FrameStudio frames={frames.map((f) => ({ ...f, tagline: f.tagline }))} shareUrl={url} />
+        </div>
+      </section>
+
+      {/* ——— Abaixo-assinado ——— */}
+      <section
+        id="assinar"
+        aria-labelledby="rv-assinar"
+        className="scroll-mt-20 bg-muted py-16 sm:py-24"
+      >
+        <div className="container-page grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
+          <div>
+            <p className="pill">Manifestação popular</p>
+            <h2 id="rv-assinar" className="display-2 mt-4 text-balance">
+              {RESCUE.petitionTitle}
+            </h2>
+            <blockquote className="mt-6 border-l-4 border-[#c8102e] pl-5 text-lg leading-relaxed">
+              {RESCUE.petitionText}
+            </blockquote>
+            <p className="figure mt-8 text-5xl" data-count={stats.signatures}>
+              {nf.format(stats.signatures)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              assinaturas confirmadas por e-mail
+              {stats.lastSignatureAt && ` · última em ${formatDate(stats.lastSignatureAt)}`}
+            </p>
+            <p className="mt-6 flex gap-2 text-sm text-muted-foreground">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {RESCUE.petitionNotice}
+            </p>
+          </div>
+          <div className="rounded-[1.75rem] bg-surface p-6 sm:p-8">
+            <PetitionForm
+              neighborhoods={neighborhoods}
+              open={campaign.petitionOpen}
+              mailReady={mailMode() !== "desligado"}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ——— A proposta ——— */}
+      <section
+        id="proposta"
+        aria-labelledby="rv-proposta"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-proposta"
+          label="Projeto de Lei"
+          title="SCAPH-Voluntário, em linguagem simples"
+          description="Serviço Complementar de Atendimento Pré-Hospitalar Móvel Voluntário."
+        />
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-3">
+          <div data-reveal>
+            <h3 className="text-xl font-semibold">O que é?</h3>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              Um modelo de integração dos grupos de socorristas voluntários à rede municipal de
+              urgência e emergência.
+            </p>
+          </div>
+          <div data-reveal>
+            <h3 className="text-xl font-semibold">O que pretende resolver?</h3>
+            <ul className="mt-3 space-y-2">
+              {PROBLEMS.map((p) => (
+                <li key={p} className="flex gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 size-1.5 shrink-0 rounded-full bg-[#c8102e]"
+                  />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div data-reveal>
+            <h3 className="text-xl font-semibold">Qual o custo?</h3>
+            <p className="mt-3 leading-relaxed text-muted-foreground">{proposal.costText}</p>
+          </div>
+        </div>
+        <dl className="fact-row mt-12">
+          <div>
+            <dt className="text-sm text-muted-foreground">Número do protocolo</dt>
+            <dd className="mt-1 font-semibold">
+              {proposal.protocolNumber ?? "Aguardando protocolo"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Texto integral</dt>
+            <dd className="mt-1 font-semibold">
+              {proposal.fullTextUrl ? (
+                <a
+                  href={proposal.fullTextUrl}
+                  className="underline underline-offset-2"
+                  rel="noopener"
+                >
+                  Abrir documento
+                </a>
+              ) : (
+                "Aguardando publicação"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Tramitação oficial</dt>
+            <dd className="mt-1 font-semibold">
+              {proposal.officialUrl ? (
+                <a
+                  href={proposal.officialUrl}
+                  className="underline underline-offset-2"
+                  rel="noopener"
+                >
+                  Câmara Municipal
+                </a>
+              ) : (
+                "Disponível após o protocolo"
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* ——— Linha do tempo ——— */}
+      <section
+        id="linha-do-tempo"
+        aria-labelledby="rv-tempo"
+        className="scroll-mt-20 bg-muted py-16 sm:py-24"
+      >
+        <div className="container-page">
+          <SectionHead
+            id="rv-tempo"
+            label="Linha do tempo"
+            title="O caminho até a regularização"
+            description="Cada etapa só muda de situação com data e fonte. Etapas sem informação conferida aparecem como aguardando definição."
+          />
+          <ol className="mt-10 grid grid-cols-1 gap-x-10 lg:grid-cols-2" data-stagger>
+            {steps.map((s) => (
+              <li
+                key={s.id}
+                id={`etapa-${s.slug}`}
+                className="flex scroll-mt-24 gap-4 border-b border-border py-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                    s.status === "DONE"
+                      ? "bg-[#0a2a66] text-white"
+                      : s.status === "IN_PROGRESS"
+                        ? "bg-[#c8102e] text-white"
+                        : "bg-surface text-muted-foreground ring-1 ring-border",
+                  )}
+                >
+                  {s.sortOrder}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold">{s.title}</h3>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                        STATUS_STYLE[s.status],
+                      )}
+                    >
+                      {RESCUE_STEP_STATUS_LABEL[s.status]}
+                    </span>
+                  </div>
+                  {s.description && (
+                    <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>
+                  )}
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {s.date ? formatDay(s.date) : (s.dateNote ?? "Data não informada")}
+                    {s.sourceUrl && (
+                      <>
+                        {" · "}
+                        <a
+                          href={s.sourceUrl}
+                          rel="noopener"
+                          className="underline underline-offset-2"
+                        >
+                          {s.sourceLabel ?? "Fonte"}
+                        </a>
+                      </>
+                    )}
+                    {s.documentUrl && (
+                      <>
+                        {" · "}
+                        <a
+                          href={s.documentUrl}
+                          rel="noopener"
+                          className="underline underline-offset-2"
+                        >
+                          {s.documentLabel ?? "Documento"}
+                        </a>
+                      </>
+                    )}
+                    {" · "}atualizado em {formatDate(s.updatedAt, { dateStyle: "short" })}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ——— Como podemos resolver ——— */}
+      <section
+        id="solucoes"
+        aria-labelledby="rv-solucoes"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-solucoes"
+          label="Central de soluções"
+          title="Como podemos resolver?"
+          description="Os pontos necessários para uma solução definitiva, que não dependa de quem está no governo."
+        />
+        <ol
+          className="mt-10 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4"
+          data-stagger
+        >
+          {RESCUE_PILLARS.map((p, i) => (
+            <li key={p.slug} className="border-t-2 border-[#0a2a66] pt-4">
+              <span className="label-mono text-muted-foreground">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="mt-1 font-semibold">{p.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{p.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* ——— Mural ——— */}
+      <section
+        id="mural"
+        aria-labelledby="rv-mural"
+        className="scroll-mt-20 bg-muted py-16 sm:py-24"
+      >
+        <div className="container-page">
+          <SectionHead
+            id="rv-mural"
+            label="Mural de apoio"
+            title="Mensagens de quem apoia"
+            description={
+              stats.messages > 0
+                ? `${nf.format(stats.messages)} recado(s) publicado(s). Todos passam por moderação antes de aparecer.`
+                : "Todos os recados passam por moderação antes de aparecer."
+            }
+          />
+          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div>
+              {mural.length === 0 ? (
+                <p className="rounded-[1.5rem] bg-surface p-6 text-muted-foreground">
+                  Ainda não há recados publicados. Deixe o primeiro!
+                </p>
+              ) : (
+                <ul className="columns-1 gap-4 sm:columns-2 [&>li]:mb-4" data-stagger>
+                  {mural.map((m) => (
+                    <li
+                      key={`${m.kind}-${m.id}`}
+                      className="break-inside-avoid overflow-hidden rounded-[1.25rem] bg-surface"
+                    >
+                      {m.photoUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element -- foto moderada servida pelo próprio site
+                        <img
+                          src={m.photoUrl}
+                          alt={`Foto de apoio${m.name ? ` de ${m.name}` : ""}`}
+                          loading="lazy"
+                          className="aspect-square w-full object-cover"
+                        />
+                      )}
+                      <div className="p-5">
+                        {m.message && <p className="text-pretty leading-relaxed">“{m.message}”</p>}
+                        <p className="mt-3 text-sm font-medium">
+                          {m.name ?? "Apoiador(a)"}
+                          {m.neighborhood && (
+                            <span className="font-normal text-muted-foreground">
+                              {" "}
+                              · {m.neighborhood}
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {m.kind === "assinatura"
+                            ? "Assinou o abaixo-assinado"
+                            : groupLabel(m.supportFor)}
+                          {" · "}
+                          {formatDate(m.createdAt, { dateStyle: "short" })}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <div className="rounded-[1.75rem] bg-surface p-6 sm:p-8">
+                <h3 className="flex items-center gap-2 text-lg font-semibold">
+                  <PenLine className="size-5" aria-hidden="true" /> Deixe seu recado
+                </h3>
+                <div className="mt-5">
+                  <MuralForm />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ——— Compartilhar ——— */}
+      <section
+        id="compartilhar"
+        aria-labelledby="rv-share"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <SectionHead
+              id="rv-share"
+              label="Compartilhar"
+              title="Leve a campanha para mais gente"
+              description="Quanto mais gente acompanha, mais difícil é o assunto ser esquecido."
+            />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "bg-[#c8102e] text-white hover:bg-[#a50d26]",
+                )}
+              >
+                <Megaphone aria-hidden="true" /> Enviar no WhatsApp
+              </a>
+              <ShareButton url={url} title={RESCUE.ogTitle} text={shareText} />
+            </div>
+            {campaign.partnerUrl && (
+              <p className="mt-6 text-sm text-muted-foreground">
+                Também participe da{" "}
+                <a
+                  href={campaign.partnerUrl}
+                  rel="noopener"
+                  className="underline underline-offset-2"
+                >
+                  {campaign.partnerLabel ?? "campanha parceira"}
+                </a>
+                . As participações de lá não são somadas aqui, para não contar a mesma pessoa duas
+                vezes.
+              </p>
+            )}
+          </div>
+          <figure className="mx-auto w-48 text-center">
+            <div
+              className="rounded-2xl bg-white p-3 ring-1 ring-border"
+              role="img"
+              aria-label={`QR Code para ${url}`}
+              // SVG gerado no servidor pela biblioteca qrcode a partir do endereço do próprio site.
+              dangerouslySetInnerHTML={{ __html: qr }}
+            />
+            <figcaption className="mt-2 text-xs text-muted-foreground">
+              QR Code da campanha para cartazes e eventos
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* ——— Mensagem final ——— */}
+      <section aria-label="Mensagem da campanha" className="bg-[#c8102e] text-white">
+        <div className="container-page py-14 sm:py-20">
+          <p className="display-2 max-w-4xl text-balance uppercase">{RESCUE.motto}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-white/85">
+            <span className="inline-flex items-center gap-2 font-semibold text-white">
+              <Phone className="size-4" aria-hidden="true" /> {RESCUE.emergency}
+            </span>
+            <Link
+              href="/sobre"
+              className="inline-flex items-center gap-1 underline underline-offset-2"
+            >
+              Gravataí360 é independente e apartidário{" "}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

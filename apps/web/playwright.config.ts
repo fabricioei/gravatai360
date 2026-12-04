@@ -73,6 +73,7 @@ export default defineConfig({
         // E-mails viram arquivos .json nesta pasta (lidos pelo teste de troca de senha).
         MAIL_OUTBOX_DIR: MAIL_OUTBOX,
         AUTH_RATE_MAX_PER_MIN: "600",
+        RESCUE_RATE_MAX_PER_HOUR: "500",
         OPENBOT_GRAVI_URL: "http://localhost:3199/gravi",
         OPENBOT_GRAVI_TOKEN: "e2e-token",
         // Entrada do OpenBot (notas e sugestões): token só de teste, 64 caracteres.
