@@ -28,8 +28,8 @@ export async function setRepresentativeStatus(fd: FormData) {
   });
   if (status === "PUBLISHED") {
     refuseDemo(before.origin);
-    if (before._count.terms === 0)
-      throw new Error("Para publicar, o representante precisa de ao menos um mandato com fonte.");
+    // Sem mandato com fonte não publica. Volta para a lista com o aviso, em vez de erro de servidor.
+    if (before._count.terms === 0) redirect("/admin/representantes?erro=sem-mandato");
   }
   await prisma.representative.update({
     where: { id },
