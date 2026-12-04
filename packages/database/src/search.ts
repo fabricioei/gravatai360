@@ -69,7 +69,7 @@ export function searchBlocks(hideDemo = false): Record<SearchKind, string> {
         'Licitação ' || coalesce(t."processNumber", '') || ' ' || t.object || ' ' || coalesce(t.agency, '')
           || ${agencyAliasSql("t.agency")}
           || coalesce(' ' || extract(year from coalesce(t."publishedAt", t."openingAt") AT TIME ZONE 'America/Sao_Paulo')::int, '')
-      FROM procurements t WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} ${demo}`,
+      FROM procurements t WHERE t."municipalityId" = $2 AND t.editorial IN ${VISIBLE} AND t."duplicateOfId" IS NULL ${demo}`,
     contract: `SELECT 'contract', t.id, 'Contrato ' || t.number, t.object,
         '/contratos/' || t.id, t."signedAt"::timestamptz,
         'Contrato ' || t.number || ' ' || t.object || ' ' || coalesce(t.agency, '') || ' ' || coalesce(s.name, '')

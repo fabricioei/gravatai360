@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { pncpEditalUrl } from "@g360/shared";
 import { prisma } from "../src/client";
 import {
   knownAgencyCnpjs,
+  linkPncpTwins,
   pncpInstant,
   projectPncpDocument,
   supplierKey,
@@ -127,5 +129,90 @@ describe("projeção do PNCP", () => {
       data: { numeroControlePNCP: "TESTE-SEM-VALOR" },
     });
     expect(r).toEqual({ outcome: "skipped", issue: expect.stringMatching(/sem valor/) });
+  });
+});
+
+describe("mesma compra publicada duas vezes no PNCP", () => {
+  const PORTAL = "[Portal de Compras Públicas] - ";
+  const put = (id: string, over: Record<string, unknown>) =>
+    projectPncpDocument(prisma, {
+      municipalityId,
+      sourceId,
+      externalId: `contratacao:${id}`,
+      url: URL_API,
+      data: contratacao({ numeroControlePNCP: id, ...over }),
+    });
+  const dupOf = async (id: string) =>
+    (
+      await prisma.procurement.findUniqueOrThrow({
+        where: { sourceId_externalId: { sourceId, externalId: id } },
+        select: { duplicateOfId: true },
+      })
+    ).duplicateOfId;
+  const idOf = async (id: string) =>
+    (
+      await prisma.procurement.findUniqueOrThrow({
+        where: { sourceId_externalId: { sourceId, externalId: id } },
+        select: { id: true },
+      })
+    ).id;
+
+  it("junta o par único e mantém a publicação do Portal de Compras", async () => {
+    // Par real observado: mesmo objeto, valor com diferença de centavos, mesmo dia.
+    await put("TW-PORTAL-1", {
+      objetoCompra: `${PORTAL}Aquisição de placas  de identificação veicular`,
+      valorTotalEstimado: 7516.75,
+      processo: "34/2026",
+    });
+    await put("TW-SEC-1", {
+      objetoCompra: "Aquisição de placas de identificação veicular",
+      valorTotalEstimado: 7516.67,
+      processo: "506/2026",
+      dataPublicacaoPncp: "2026-03-10T15:00:00",
+    });
+    // Mesmo objeto, valor diferente: não é a mesma publicação.
+    await put("TW-PORTAL-2", {
+      objetoCompra: `${PORTAL}Carteiras de identificação`,
+      valorTotalEstimado: 1441,
+    });
+    await put("TW-SEC-2", { objetoCompra: "Carteiras de identificação", valorTotalEstimado: 135 });
+    // Duas candidatas para o mesmo Portal: ambíguo, não junta.
+    await put("TW-PORTAL-3", {
+      objetoCompra: `${PORTAL}Material hospitalar`,
+      valorTotalEstimado: 900,
+    });
+    await put("TW-SEC-3A", { objetoCompra: "Material hospitalar", valorTotalEstimado: 900 });
+    await put("TW-SEC-3B", { objetoCompra: "Material hospitalar", valorTotalEstimado: 900.5 });
+    // Modalidade diferente: não junta.
+    await put("TW-PORTAL-4", { objetoCompra: `${PORTAL}Pneus`, valorTotalEstimado: 50 });
+    await put("TW-SEC-4", { objetoCompra: "Pneus", valorTotalEstimado: 50, modalidadeId: 6 });
+
+    expect(await linkPncpTwins(prisma, municipalityId)).toBe(1);
+    expect(await dupOf("TW-SEC-1")).toBe(await idOf("TW-PORTAL-1"));
+    expect(await dupOf("TW-PORTAL-1")).toBeNull();
+    for (const id of ["TW-SEC-2", "TW-SEC-3A", "TW-SEC-3B", "TW-SEC-4"]) {
+      expect(await dupOf(id)).toBeNull();
+    }
+    // Recalcular é idempotente; se a fonte mudar o valor, o par se desfaz.
+    expect(await linkPncpTwins(prisma, municipalityId)).toBe(1);
+    await put("TW-SEC-1", {
+      objetoCompra: "Aquisição de placas de identificação veicular",
+      valorTotalEstimado: 9000,
+      processo: "506/2026",
+    });
+    expect(await linkPncpTwins(prisma, municipalityId)).toBe(0);
+    expect(await dupOf("TW-SEC-1")).toBeNull();
+  });
+
+  it("monta o endereço da página pública da contratação no PNCP", () => {
+    expect(
+      pncpEditalUrl({
+        orgaoEntidade: { cnpj: "87890992000158" },
+        anoCompra: 2026,
+        sequencialCompra: 1167,
+      }),
+    ).toBe("https://pncp.gov.br/app/editais/87890992000158/2026/1167");
+    expect(pncpEditalUrl({ anoCompra: 2026, sequencialCompra: 1 })).toBeNull();
+    expect(pncpEditalUrl(null)).toBeNull();
   });
 });

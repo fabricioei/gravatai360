@@ -151,6 +151,13 @@ Fonte: "Manual das APIs de Consultas PNCP", versão 1.0
   por vez. Quando o cursor está mais de 90 dias atrás de hoje, cada execução consulta **primeiro os últimos
   45 dias** e só depois continua o histórico (`recentDays`, padrão 45; 0 desliga). Assim as contratações
   atuais aparecem no site desde a primeira execução, sem esperar a fila de 2025 terminar.
+- Publicação repetida: a Prefeitura publica parte das compras duas vezes (Portal de Compras Públicas, objeto
+  com o prefixo "[Portal de Compras Públicas] - ", e o sistema da secretaria, com outro processo). Depois de cada
+  `pncp.contratacoes`, `linkPncpTwins` junta o par quando é único e tem mesmo CNPJ, ano, modalidade, objeto (sem
+  o prefixo), valor estimado (até R$ 1,00 de diferença) e publicação com até 7 dias de diferença. A do Portal
+  fica nas listas e totais; a outra continua acessível e as duas páginas mostram os dois links oficiais.
+- Página pública da contratação: `https://pncp.gov.br/app/editais/<cnpj>/<anoCompra>/<sequencialCompra>`
+  (conferido em 04/12/2026).
 - Privacidade: `niFornecedor` com 11 dígitos (CPF) é mascarado no coletor, antes de qualquer gravação.
 - Pendência: o manual não traz o endereço da página pública de cada contratação. O link usado é
   `linkSistemaOrigem` (quando https) ou a própria consulta à API.

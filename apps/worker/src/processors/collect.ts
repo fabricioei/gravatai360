@@ -2,6 +2,7 @@ import type { Job } from "bullmq";
 import { prisma } from "@g360/database";
 import {
   knownAgencyCnpjs,
+  linkPncpTwins,
   projectPncpDocument,
   type ProjectionResult,
 } from "@g360/database/pncp-projection";
@@ -192,6 +193,16 @@ export async function runCollection(
         });
         s.projected[p.outcome] = (s.projected[p.outcome] ?? 0) + 1;
         if (p.issue) s.issues.push(p.issue);
+      }
+    }
+    if (collector.key === "pncp.contratacoes" && municipalityId) {
+      // Mesma compra publicada duas vezes no PNCP: recalcula os pares (regra conservadora).
+      try {
+        s.projected.twins = await linkPncpTwins(prisma, municipalityId);
+      } catch (e) {
+        s.issues.push(
+          `Pares repetidos do PNCP não recalculados: ${e instanceof Error ? e.message : e}`,
+        );
       }
     }
     const now = new Date();
