@@ -401,6 +401,128 @@ export default async function RescuePage() {
         </div>
       </section>
 
+      {/* ——— Linha do tempo ——— */}
+      <section
+        id="linha-do-tempo"
+        aria-labelledby="rv-tempo"
+        className="mt-12 scroll-mt-20 bg-muted sm:mt-16 py-16 sm:py-24"
+      >
+        <div className="container-page">
+          <SectionHead
+            id="rv-tempo"
+            label="Linha do tempo"
+            title="O caminho até a regularização"
+            description="Cada etapa só muda de situação com data e fonte. Etapas sem informação conferida aparecem como aguardando definição."
+          />
+          <ol className="mt-10 grid grid-cols-1 gap-x-10 lg:grid-cols-2" data-stagger>
+            {steps.map((s) => (
+              <li
+                key={s.id}
+                id={`etapa-${s.slug}`}
+                className="flex scroll-mt-24 gap-4 border-b border-border py-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                    s.status === "DONE"
+                      ? "bg-[#0a2a66] text-white"
+                      : s.status === "IN_PROGRESS"
+                        ? "bg-[#c8102e] text-white"
+                        : "bg-surface text-muted-foreground ring-1 ring-border",
+                  )}
+                >
+                  {(() => {
+                    const Icon = STEP_ICON[s.slug];
+                    return Icon ? <Icon className="size-[18px]" /> : s.sortOrder;
+                  })()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold">
+                      <span className="mr-1.5 text-xs font-medium text-muted-foreground">
+                        {String(s.sortOrder).padStart(2, "0")}
+                      </span>
+                      {s.title}
+                    </h3>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                        STATUS_STYLE[s.status],
+                      )}
+                    >
+                      {RESCUE_STEP_STATUS_LABEL[s.status]}
+                    </span>
+                  </div>
+                  {s.description && (
+                    <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>
+                  )}
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {s.date ? formatDay(s.date) : (s.dateNote ?? "Data não informada")}
+                    {s.sourceUrl && (
+                      <>
+                        {" · "}
+                        <a
+                          href={s.sourceUrl}
+                          rel="noopener"
+                          className="underline underline-offset-2"
+                        >
+                          {s.sourceLabel ?? "Fonte"}
+                        </a>
+                      </>
+                    )}
+                    {s.documentUrl && (
+                      <>
+                        {" · "}
+                        <a
+                          href={s.documentUrl}
+                          rel="noopener"
+                          className="underline underline-offset-2"
+                        >
+                          {s.documentLabel ?? "Documento"}
+                        </a>
+                      </>
+                    )}
+                    {" · "}atualizado em {formatDate(s.updatedAt, { dateStyle: "short" })}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {updates.length > 0 && (
+            <div className="mt-12">
+              <h3 className="section-title">Últimas novidades conferidas</h3>
+              <ul className="mt-4 divide-y divide-border border-y border-border">
+                {updates.map((u) => (
+                  <li key={u.id} className="py-4">
+                    <p className="font-medium">{u.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{u.summary}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatDate(u.detectedAt, { dateStyle: "short" })} ·{" "}
+                      <a href={u.sourceUrl} rel="noopener" className="underline underline-offset-2">
+                        {u.sourceLabel}
+                      </a>
+                      {u.documentUrl && (
+                        <>
+                          {" · "}
+                          <a
+                            href={u.documentUrl}
+                            rel="noopener"
+                            className="underline underline-offset-2"
+                          >
+                            documento
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* ——— Eu apoio: molduras ——— */}
       <section
         id="eu-apoio"
@@ -576,128 +698,6 @@ export default async function RescuePage() {
             </dd>
           </div>
         </dl>
-      </section>
-
-      {/* ——— Linha do tempo ——— */}
-      <section
-        id="linha-do-tempo"
-        aria-labelledby="rv-tempo"
-        className="scroll-mt-20 bg-muted py-16 sm:py-24"
-      >
-        <div className="container-page">
-          <SectionHead
-            id="rv-tempo"
-            label="Linha do tempo"
-            title="O caminho até a regularização"
-            description="Cada etapa só muda de situação com data e fonte. Etapas sem informação conferida aparecem como aguardando definição."
-          />
-          <ol className="mt-10 grid grid-cols-1 gap-x-10 lg:grid-cols-2" data-stagger>
-            {steps.map((s) => (
-              <li
-                key={s.id}
-                id={`etapa-${s.slug}`}
-                className="flex scroll-mt-24 gap-4 border-b border-border py-5"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                    s.status === "DONE"
-                      ? "bg-[#0a2a66] text-white"
-                      : s.status === "IN_PROGRESS"
-                        ? "bg-[#c8102e] text-white"
-                        : "bg-surface text-muted-foreground ring-1 ring-border",
-                  )}
-                >
-                  {(() => {
-                    const Icon = STEP_ICON[s.slug];
-                    return Icon ? <Icon className="size-[18px]" /> : s.sortOrder;
-                  })()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">
-                      <span className="mr-1.5 text-xs font-medium text-muted-foreground">
-                        {String(s.sortOrder).padStart(2, "0")}
-                      </span>
-                      {s.title}
-                    </h3>
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        STATUS_STYLE[s.status],
-                      )}
-                    >
-                      {RESCUE_STEP_STATUS_LABEL[s.status]}
-                    </span>
-                  </div>
-                  {s.description && (
-                    <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>
-                  )}
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {s.date ? formatDay(s.date) : (s.dateNote ?? "Data não informada")}
-                    {s.sourceUrl && (
-                      <>
-                        {" · "}
-                        <a
-                          href={s.sourceUrl}
-                          rel="noopener"
-                          className="underline underline-offset-2"
-                        >
-                          {s.sourceLabel ?? "Fonte"}
-                        </a>
-                      </>
-                    )}
-                    {s.documentUrl && (
-                      <>
-                        {" · "}
-                        <a
-                          href={s.documentUrl}
-                          rel="noopener"
-                          className="underline underline-offset-2"
-                        >
-                          {s.documentLabel ?? "Documento"}
-                        </a>
-                      </>
-                    )}
-                    {" · "}atualizado em {formatDate(s.updatedAt, { dateStyle: "short" })}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {updates.length > 0 && (
-            <div className="mt-12">
-              <h3 className="section-title">Últimas novidades conferidas</h3>
-              <ul className="mt-4 divide-y divide-border border-y border-border">
-                {updates.map((u) => (
-                  <li key={u.id} className="py-4">
-                    <p className="font-medium">{u.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{u.summary}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {formatDate(u.detectedAt, { dateStyle: "short" })} ·{" "}
-                      <a href={u.sourceUrl} rel="noopener" className="underline underline-offset-2">
-                        {u.sourceLabel}
-                      </a>
-                      {u.documentUrl && (
-                        <>
-                          {" · "}
-                          <a
-                            href={u.documentUrl}
-                            rel="noopener"
-                            className="underline underline-offset-2"
-                          >
-                            documento
-                          </a>
-                        </>
-                      )}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
       </section>
 
       {/* ——— Vereadores ——— */}
