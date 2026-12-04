@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader, headerButton } from "@/components/page-header";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import {
   OPINION_TOPICS,
@@ -85,46 +86,26 @@ export default async function ParticipationPage({
 
   return (
     <>
-      {/* Abertura: a pergunta é o convite. */}
+      <PageHeader
+        eyebrow="Participe"
+        photo="praca"
+        title="O que você acha de"
+        titleAccent="Gravataí?"
+        description="Conte o que está bom, o que precisa melhorar e o que você sugere. Sua opinião fica no mural, aberta para qualquer pessoa ler."
+        actions={
+          <>
+            <a href="#opinar" className={headerButton.solid}>
+              Dar minha opinião
+              <ArrowDown className="size-4" aria-hidden="true" />
+            </a>
+            <a href="#mural" className={headerButton.outline}>
+              Ler o mural
+              {all > 0 && <span className="label-mono ml-1 text-white/80">{all}</span>}
+            </a>
+          </>
+        }
+      />
       <div className="container-page">
-        <div className="border-b border-foreground/15 pb-12 pt-10 sm:pb-16 sm:pt-20">
-          <p className="enter-fade label-mono flex items-center gap-2.5 text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-accent-strong" aria-hidden="true" />
-            Participe
-          </p>
-          <h1 className="enter display mt-6 max-w-[14ch] text-balance">
-            O que você acha de Gravataí?
-          </h1>
-          <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
-            <p
-              className="enter max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground lg:col-span-7"
-              style={delay(90)}
-            >
-              Conte o que está bom, o que precisa melhorar e o que você sugere. Sua opinião fica no
-              mural, aberta para qualquer pessoa ler.
-            </p>
-            <div
-              className="enter flex flex-wrap gap-3 lg:col-span-5 lg:justify-end"
-              style={delay(160)}
-            >
-              <a
-                href="#opinar"
-                className="press inline-flex h-12 items-center gap-2 rounded-xl bg-foreground px-6 font-medium text-background transition-opacity hover:opacity-90"
-              >
-                Dar minha opinião
-                <ArrowDown className="size-4" aria-hidden="true" />
-              </a>
-              <a
-                href="#mural"
-                className="press inline-flex h-12 items-center rounded-full border border-border px-5 font-medium transition-colors hover:border-foreground/40"
-              >
-                Ler o mural
-                {all > 0 && <span className="label-mono ml-2 text-muted-foreground">{all}</span>}
-              </a>
-            </div>
-          </div>
-        </div>
-
         {/* Como funciona: três passos, numa linha. */}
         <ol className="grid gap-6 border-b border-border py-8 sm:grid-cols-3 sm:gap-10 sm:py-10">
           {STEPS.map((s, i) => (

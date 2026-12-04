@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CityPhotoFigure } from "@/components/city-photo";
+import { PageHeader, headerButton } from "@/components/page-header";
 import { BadgeCheck, Camera, List, Map as MapIcon, Megaphone, Plus } from "lucide-react";
 import { REPORT_PERIODS, REPORT_STATUS_FILTER } from "@g360/shared";
 import { Pager } from "@/components/procurement";
@@ -102,42 +102,26 @@ export default async function NeighborhoodPage({
 
   return (
     <>
-      <section>
-        <div className="container-page pb-6 pt-8 sm:pb-10 sm:pt-16">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-            <div>
-              <p className="pill">Participação cidadã</p>
-              <h1
-                data-reveal
-                className="mt-5 max-w-[16ch] text-balance text-[2.5rem] font-semibold leading-[1] tracking-[-0.05em] sm:text-6xl lg:text-[4.5rem]"
-              >
-                Meu Bairro, <span className="text-gradient">Minha Voz</span>
-              </h1>
-              <p className="mt-5 max-w-[46ch] text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
-                {SLOGAN}
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/meu-bairro/novo"
-                  className="press inline-flex h-14 items-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/85"
-                >
-                  <Plus className="size-5" aria-hidden="true" />
-                  Registrar um problema
-                </Link>
-                <Link
-                  href="#ocorrencias"
-                  className="press inline-flex h-14 items-center rounded-full border border-border bg-surface px-6 text-base font-medium transition-colors hover:bg-muted"
-                >
-                  Ver ocorrências
-                </Link>
-              </div>
-            </div>
-            <CityPhotoFigure
-              name="praca"
-              sizes="(min-width: 64rem) 40vw, 100vw"
-              className="hidden lg:block"
-            />
-          </div>
+      <PageHeader
+        eyebrow="Participação cidadã"
+        photo="praca"
+        title="Meu Bairro,"
+        titleAccent="Minha Voz"
+        description={SLOGAN}
+        actions={
+          <>
+            <Link href="/meu-bairro/novo" className={headerButton.solid}>
+              <Plus className="size-5" aria-hidden="true" />
+              Registrar um problema
+            </Link>
+            <Link href="#ocorrencias" className={headerButton.outline}>
+              Ver ocorrências
+            </Link>
+          </>
+        }
+      />
+      <section aria-label="Como funciona">
+        <div className="container-page pb-6 pt-2 sm:pb-10">
           <ol data-stagger className="mt-12 grid grid-cols-1 gap-x-10 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="border-t border-border py-5">

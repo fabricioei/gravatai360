@@ -264,7 +264,7 @@ export function ActivityRanking({
         label="Atividade na Câmara"
         title={
           <>
-            Quem mais <span className="text-gradient">trabalha</span> no plenário
+            Quem mais <span className="text-accent-strong">trabalha</span> no plenário
           </>
         }
         description={

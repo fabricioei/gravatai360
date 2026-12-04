@@ -16,7 +16,7 @@ import {
   ufmToCents,
   type IptuUse,
 } from "@g360/shared";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, headerButton } from "@/components/page-header";
 import { SourceLink } from "@/components/legislative";
 import {
   Ext,
@@ -53,24 +53,22 @@ export default async function IptuPage() {
         eyebrow="Impostos"
         title="IPTU: o imposto da casa e do terreno"
         description="Todo ano, quem tem imóvel na zona urbana paga o IPTU à Prefeitura. Aqui está, sem juridiquês, como ele é calculado, quando vence, como pagar menos e onde tirar a guia."
-      >
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link
-            href="/impostos/simulador"
-            className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-sm font-medium text-background"
-          >
-            Simular o meu IPTU
-          </Link>
-          <a
-            href={TAX_SERVICES.guiasIptu}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="press inline-flex h-12 items-center rounded-full border border-border px-6 text-sm font-medium"
-          >
-            Tirar a guia na Prefeitura
-          </a>
-        </div>
-      </PageHeader>
+        actions={
+          <>
+            <Link href="/impostos/simulador" className={headerButton.solid}>
+              Simular o meu IPTU
+            </Link>
+            <a
+              href={TAX_SERVICES.guiasIptu}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={headerButton.outline}
+            >
+              Tirar a guia na Prefeitura
+            </a>
+          </>
+        }
+      />
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
         <section
