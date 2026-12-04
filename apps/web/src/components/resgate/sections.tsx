@@ -8,6 +8,7 @@ import {
   RESCUE_PILLARS,
   RESCUE_STANCE_LABEL,
   VOTE_CHOICE,
+  publicCount,
   formatDate,
   formatDay,
 } from "@g360/shared";
@@ -365,5 +366,59 @@ export function ApprovedSuggestions({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Apoio por bairro em lista com barras (mesmos números do mapa). Bairros com menos de 3 assinaturas
+ * aparecem juntos, sem número, para ninguém ser identificado.
+ */
+export function SupportByNeighborhood({
+  rows,
+}: {
+  rows: { key: string; name: string; count: number }[];
+}) {
+  const shown = rows
+    .map((r) => ({ ...r, value: publicCount(r.count) }))
+    .filter((r): r is typeof r & { value: number } => r.value !== null);
+  const few = rows.length - shown.length;
+  if (rows.length === 0)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Os bairros aparecem aqui conforme as assinaturas forem confirmadas.
+      </p>
+    );
+  const max = Math.max(...shown.map((r) => r.value), 1);
+  return (
+    <div className="space-y-3">
+      <ol className="space-y-2.5">
+        {shown.slice(0, 15).map((r) => (
+          <li
+            key={r.key}
+            className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm"
+          >
+            <span className="truncate">{r.name}</span>
+            <span aria-hidden="true" className="h-2.5 rounded-r bg-[#e8eef8]">
+              <span
+                className="block h-full rounded-r bg-[#0a2a66]"
+                style={{ width: `${Math.max((r.value / max) * 100, 2)}%` }}
+              />
+            </span>
+            <span className="text-right tabular-nums">
+              {new Intl.NumberFormat("pt-BR").format(r.value)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {shown.length > 15 && (
+        <p className="text-xs text-muted-foreground">E mais {shown.length - 15} bairro(s).</p>
+      )}
+      {few > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {few} bairro(s) com menos de 3 assinaturas, mostrados sem número para proteger quem
+          assinou.
+        </p>
+      )}
+    </div>
   );
 }

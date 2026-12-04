@@ -13,17 +13,25 @@ const nf = new Intl.NumberFormat("pt-BR");
 
 export default async function RescueOverview() {
   await requirePermission("moderation.review", "/admin/resgate");
-  const [stats, pending, pendingMessages, pendingSigMessages, byHood, pendingSuggestions] =
-    await Promise.all([
-      campaignStats(),
-      prisma.rescueSignature.count({ where: { confirmedAt: null } }),
-      prisma.rescueMessage.count({ where: { moderation: "PENDING" } }),
-      prisma.rescueSignature.count({
-        where: { confirmedAt: { not: null }, messageModeration: "PENDING", message: { not: null } },
-      }),
-      signaturesByNeighborhood(),
-      prisma.rescueSuggestion.count({ where: { moderation: "PENDING" } }),
-    ]);
+  const [
+    stats,
+    pending,
+    pendingMessages,
+    pendingSigMessages,
+    byHood,
+    pendingSuggestions,
+    pendingUpdates,
+  ] = await Promise.all([
+    campaignStats(),
+    prisma.rescueSignature.count({ where: { confirmedAt: null } }),
+    prisma.rescueMessage.count({ where: { moderation: "PENDING" } }),
+    prisma.rescueSignature.count({
+      where: { confirmedAt: { not: null }, messageModeration: "PENDING", message: { not: null } },
+    }),
+    signaturesByNeighborhood(),
+    prisma.rescueSuggestion.count({ where: { moderation: "PENDING" } }),
+    prisma.rescueUpdate.count({ where: { status: "PENDING" } }),
+  ]);
   const mail = mailMode();
   return (
     <div className="space-y-10">
@@ -70,6 +78,12 @@ export default async function RescueOverview() {
             <span>Sugestões de solução para moderar</span>
             <Link href="/admin/resgate/sugestoes" className="font-medium underline">
               {pendingSuggestions}
+            </Link>
+          </li>
+          <li className="flex items-center justify-between py-3">
+            <span>Novidades de fontes oficiais para revisar</span>
+            <Link href="/admin/resgate/novidades" className="font-medium underline">
+              {pendingUpdates}
             </Link>
           </li>
           <li className="flex items-center justify-between py-3">

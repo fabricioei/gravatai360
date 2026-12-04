@@ -1,7 +1,14 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { prisma, type Prisma } from "@g360/database";
-import { RESCUE, normalizeEmailForDedupe } from "@g360/shared";
+import {
+  RESCUE,
+  bandOf,
+  neighborhoodKey,
+  normalizeEmailForDedupe,
+  publicCount,
+  supportBreaks,
+} from "@g360/shared";
 import { listActiveByOffice } from "./legislative";
 import { SITE } from "./site";
 
@@ -334,5 +341,52 @@ export async function listApprovedSuggestions() {
     where: { moderation: "APPROVED" },
     orderBy: { createdAt: "desc" },
     take: 60,
+  });
+}
+
+// ——— Etapa 3: mapa por bairro, evolução, novidades ———
+
+/**
+ * Bairros com contorno oficial cadastrado, com a contagem agregada de assinaturas confirmadas.
+ * Nunca há ponto ou endereço: só o total do bairro, e "menos de 3" fica sem número.
+ */
+export async function supportGeo() {
+  const [hoods, counts] = await Promise.all([
+    prisma.$queryRaw<{ name: string; slug: string; geo: string }[]>`
+      SELECT name, slug, ST_AsGeoJSON(boundary, 5) AS geo
+        FROM neighborhoods WHERE boundary IS NOT NULL ORDER BY name`.catch(() => []),
+    signaturesByNeighborhood(),
+  ]);
+  const byKey = new Map(counts.map((c) => [c.key, c.count]));
+  const values = hoods.map((h) => publicCount(byKey.get(neighborhoodKey(h.name)) ?? 0));
+  const breaks = supportBreaks(Math.max(0, ...values.map((v) => v ?? 0)));
+  return {
+    breaks,
+    geojson: {
+      type: "FeatureCollection" as const,
+      features: hoods.map((h, i) => ({
+        type: "Feature" as const,
+        geometry: JSON.parse(h.geo) as unknown,
+        properties: {
+          name: h.name,
+          count: values[i] ?? null,
+          band: bandOf(values[i] ?? null, breaks),
+        },
+      })),
+    },
+  };
+}
+
+export async function hasNeighborhoodBoundaries() {
+  const [r] = await prisma.$queryRaw<{ n: bigint }[]>`
+    SELECT count(*) AS n FROM neighborhoods WHERE boundary IS NOT NULL`.catch(() => [{ n: 0n }]);
+  return Number(r?.n ?? 0) > 0;
+}
+
+export async function listPublishedUpdates(take = 5) {
+  return prisma.rescueUpdate.findMany({
+    where: { status: "APPROVED" },
+    orderBy: { detectedAt: "desc" },
+    take,
   });
 }

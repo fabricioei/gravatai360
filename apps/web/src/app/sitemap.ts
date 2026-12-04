@@ -33,6 +33,7 @@ const STATIC = [
   "/meu-bairro/metodologia",
   "/resgate-voluntario",
   "/resgate-voluntario/documentos",
+  "/resgate-voluntario/relatorio",
   "/indicadores",
   "/comparar-cidades",
   "/noticias",

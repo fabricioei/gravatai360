@@ -525,3 +525,40 @@ export async function moderateSuggestion(fd: FormData) {
   await audit(viewer.user.id, `rescue.suggestion.${input.decision}`, "rescue_suggestion", input.id);
   refresh();
 }
+
+// ——— Novidades (monitor) ———
+
+export async function reviewRescueUpdate(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const input = z
+    .object({ id, decision: z.enum(["approve", "reject"]) })
+    .parse(Object.fromEntries(fd));
+  await prisma.rescueUpdate.update({
+    where: { id: input.id },
+    data: {
+      status: input.decision === "approve" ? "APPROVED" : "REJECTED",
+      reviewedById: viewer.user.id,
+      reviewedAt: new Date(),
+    },
+  });
+  await audit(viewer.user.id, `rescue.update.${input.decision}`, "rescue_update", input.id);
+  refresh();
+}
+
+export async function addRescueUpdate(fd: FormData) {
+  const viewer = await authorizeAction("content.publish");
+  const data = z
+    .object({
+      title: z.string().trim().min(8).max(200),
+      summary: z.string().trim().min(20).max(1000),
+      sourceUrl: z.string().trim().url().startsWith("https://"),
+      sourceLabel: z.string().trim().min(2).max(120),
+      documentUrl: optUrl,
+    })
+    .parse(Object.fromEntries(fd));
+  const row = await prisma.rescueUpdate.create({
+    data: { ...data, status: "APPROVED", reviewedById: viewer.user.id, reviewedAt: new Date() },
+  });
+  await audit(viewer.user.id, "rescue.update.create", "rescue_update", row.id, undefined, data);
+  refresh();
+}

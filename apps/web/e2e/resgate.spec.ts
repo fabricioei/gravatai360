@@ -240,6 +240,7 @@ test("etapa 2: vereadores, contato, impacto, sugestões e documentos", async ({
   const sugText = `Formar convênio com o SAMU para treinamento conjunto ${stamp}`;
   const docTitle = `Ata de reunião sobre o resgate ${stamp}`;
   await sql(`DELETE FROM rescue_rep_positions`);
+  await sql(`DELETE FROM rescue_suggestions WHERE text LIKE 'Formar convênio com o SAMU%'`);
   await sql(`DELETE FROM rescue_documents WHERE title LIKE 'Ata de reunião sobre o resgate %'`);
 
   await page.goto("/resgate-voluntario#vereadores");
@@ -326,4 +327,75 @@ test("etapa 2: vereadores, contato, impacto, sugestões e documentos", async ({
   await a11yAndOverflow(page);
 
   await sql(`DELETE FROM rescue_rep_positions`);
+});
+
+test("etapa 3: apoio por bairro, relatório em PDF e novidades revisadas", async ({
+  page,
+  context,
+  request,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "fluxo completo só no computador");
+  const stamp = Date.now();
+  const title = `Câmara recebe ofício sobre o resgate ${stamp}`;
+  await sql(`DELETE FROM rescue_updates WHERE title LIKE 'Câmara recebe ofício sobre o resgate %'`);
+
+  await page.goto("/resgate-voluntario#apoio-por-bairro");
+  await expect(
+    page.getByRole("heading", { name: "Gravataí inteira pedindo a mesma coisa" }),
+  ).toBeVisible();
+  // Nenhum ponto ou endereço: só totais por bairro.
+  await expect(page.locator("#apoio-por-bairro")).not.toContainText(/rua |avenida /i);
+
+  // Relatório consolidado, sem e-mail.
+  await page.goto("/resgate-voluntario/relatorio");
+  await expect(page.getByRole("heading", { level: 1, name: /Gravataí pela Vida/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Salvar em PDF ou imprimir" })).toBeVisible();
+  await expect(page.locator("article")).not.toContainText("@");
+  await a11yAndOverflow(page);
+
+  // Monitor: o agente envia; nada vai ao ar antes da revisão.
+  const token = "e2e-inbox-".padEnd(64, "x");
+  const denied = await request.post("/api/openbot/resgate", {
+    headers: { authorization: "Bearer errado".padEnd(40, "x") },
+    data: {},
+  });
+  expect(denied.status()).toBe(401);
+  const bad = await request.post("/api/openbot/resgate", {
+    headers: { authorization: `Bearer ${token}` },
+    data: {
+      formato: "g360.resgate/v1",
+      itens: [{ titulo: title, resumo: "curto", fonte_url: "http://x" }],
+    },
+  });
+  expect(bad.status()).toBe(422);
+  const item = {
+    titulo: title,
+    resumo: "Ofício pede inclusão do projeto na pauta da próxima sessão.",
+    fonte_url: `https://example.org/oficio-${stamp}`,
+    fonte_nome: "Câmara Municipal",
+  };
+  const ok = await request.post("/api/openbot/resgate", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { formato: "g360.resgate/v1", itens: [item, item] },
+  });
+  expect(ok.status()).toBe(200);
+  const res = (await ok.json()) as { resultados: { situacao: string }[] };
+  expect(res.resultados.map((r) => r.situacao)).toEqual(["recebido", "duplicado"]);
+  await page.goto("/resgate-voluntario#linha-do-tempo");
+  await expect(page.getByText(title)).toHaveCount(0);
+
+  await signUpAdminWithMfa(page, context);
+  await page.goto("/admin/resgate/novidades");
+  await page.getByRole("button", { name: `Publicar novidade: ${title.slice(0, 40)}` }).click();
+  await expect(
+    page.getByRole("button", { name: `Publicar novidade: ${title.slice(0, 40)}` }),
+  ).toHaveCount(0);
+  await page.goto("/resgate-voluntario#linha-do-tempo");
+  await expect(page.getByText(title)).toBeVisible();
+
+  for (const path of ["/admin/resgate/apoiadores", "/admin/resgate/relatorios"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await sql(`DELETE FROM rescue_updates WHERE title LIKE 'Câmara recebe ofício sobre o resgate %'`);
 });

@@ -4,7 +4,7 @@ Central de mobilização e acompanhamento da regularização dos grupos de resga
 em `/resgate-voluntario`. Apartidária: nenhum número, data, posicionamento ou foto é publicado sem fonte;
 o que não foi conferido aparece como "Aguardando definição" ou "Dados aguardando confirmação".
 
-## Etapa 1 (esta entrega)
+## Etapa 1
 
 - **Primeira dobra**: título, subtítulo, 4 botões (Eu apoio, Acompanhar o PL, Conhecer a proposta,
   Compartilhar) e indicadores calculados do banco a cada visita (assinaturas confirmadas, apoiadores com
@@ -48,11 +48,47 @@ parceira). Toda alteração vai para a auditoria.
 - `NEXT_PUBLIC_SITE_URL=https://gravatai360.com.br` (links do e-mail e QR Code).
 - Migração `20261204170000_resgate_voluntario` (cria as tabelas e o conteúdo inicial sem fatos).
 
-## Próximas etapas
+## Etapa 2
 
-2. Painel dos vereadores (posicionamento documentado separado do voto oficial), contato com
-   representantes, radar de compromissos, biblioteca de documentos e sugestões moderadas.
-3. Mapa de apoio por bairro, evolução diária, impacto social, relatório PDF e monitor de novidades.
+- **Vereadores** (`/admin/resgate/vereadores`): posicionamento público documentado (apoio ou contrário
+  exige link e data), sempre separado do voto oficial, que vem sozinho do módulo legislativo quando o
+  projeto estiver vinculado em "Projeto de Lei". Sem registro = "Sem manifestação pública localizada".
+- **Contato com representantes**: só canais institucionais já cadastrados no perfil do vereador (com
+  fonte). A pessoa edita o texto e abre no próprio e-mail ou WhatsApp; o portal não envia nada.
+- **Compromissos**, **Indicadores** (publicar exige valor, fonte, período e metodologia; sem isso o site
+  mostra "Dados aguardando confirmação"), **Documentos** (biblioteca em `/resgate-voluntario/documentos`
+  com busca e filtros) e **Sugestões** ("Como podemos resolver?", moderadas).
+
+## Etapa 3
+
+- **Apoio por bairro**: lista com barras e, quando houver contornos oficiais em `neighborhoods.boundary`,
+  mapa colorido por faixas (`/api/resgate/bairros`). Só totais agregados; menos de 3 fica sem número.
+- **Evolução diária** das assinaturas confirmadas (gráfico com tabela).
+- **Relatório consolidado** em `/resgate-voluntario/relatorio` ("Salvar em PDF ou imprimir"); só dados
+  agregados e conteúdo já publicado com fonte.
+- **Monitor de novidades**: as fontes oficiais (Câmara, Atende.Net) não permitem coleta automática pelo
+  servidor (robots/anti-robô), então o agente do OpenBot envia novidades para `POST /api/openbot/resgate`
+  com `Authorization: Bearer $OPENBOT_INBOX_TOKEN`:
+
+  ```json
+  {
+    "formato": "g360.resgate/v1",
+    "itens": [
+      {
+        "titulo": "...",
+        "resumo": "...",
+        "fonte_url": "https://...",
+        "fonte_nome": "Câmara Municipal",
+        "documento_url": "https://..."
+      }
+    ]
+  }
+  ```
+
+  Até 10 itens por lote, fonte https obrigatória, repetidos são ignorados. Tudo cai em
+  `/admin/resgate/novidades` e só aparece no site ("Últimas novidades conferidas") depois de aprovado.
+
+- Painel: abas **Apoiadores** (contagem anônima por moldura e formato), **Novidades** e **Relatórios**.
 
 ## Integração com a campanha da GPSRS
 

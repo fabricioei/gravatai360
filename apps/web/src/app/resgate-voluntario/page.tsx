@@ -20,6 +20,7 @@ import {
   RESCUE_STEP_STATUS_LABEL,
   formatDate,
   formatDay,
+  dailyCumulative,
 } from "@g360/shared";
 import { prisma } from "@g360/database";
 import { ShareButton } from "@/components/bill/share-button";
@@ -32,14 +33,21 @@ import {
   CouncilorsPanel,
   DocumentList,
   ImpactDashboard,
+  SupportByNeighborhood,
 } from "@/components/resgate/sections";
+import { SignaturesOverTime } from "@/components/resgate/charts";
+import { SupportMap } from "@/components/resgate/support-map";
 import { mailMode } from "@/lib/mail";
 import {
   DEFAULT_CAMPAIGN,
   DEFAULT_PROPOSAL,
   campaignStats,
   getSetting,
+  hasNeighborhoodBoundaries,
   listApprovedSuggestions,
+  listPublishedUpdates,
+  signaturesByDay,
+  signaturesByNeighborhood,
   listCommitments,
   listDocuments,
   listFrames,
@@ -103,6 +111,12 @@ export default async function RescuePage() {
     listIndicators(),
     listDocuments({}, 6),
     listApprovedSuggestions(),
+  ]);
+  const [byHood, byDay, hasMap, updates] = await Promise.all([
+    signaturesByNeighborhood(),
+    signaturesByDay(),
+    hasNeighborhoodBoundaries(),
+    listPublishedUpdates(5),
   ]);
   const url = rescueUrl();
   const qr = await QRCode.toString(url, {
@@ -297,6 +311,39 @@ export default async function RescuePage() {
         </div>
       </section>
 
+      {/* ——— Apoio por bairro ——— */}
+      <section
+        id="apoio-por-bairro"
+        aria-labelledby="rv-bairros"
+        className="container-page scroll-mt-20 py-16 sm:py-24"
+      >
+        <SectionHead
+          id="rv-bairros"
+          label="Apoio por bairro"
+          title="Gravataí inteira pedindo a mesma coisa"
+          description="Totais agregados de assinaturas confirmadas por bairro. Nunca mostramos endereço nem ponto no mapa, e bairros com menos de 3 assinaturas aparecem sem número."
+        />
+        <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-2">
+          <div className="min-w-0">
+            {hasMap ? <SupportMap /> : <SupportByNeighborhood rows={byHood} />}
+            {hasMap && (
+              <div className="mt-8">
+                <SupportByNeighborhood rows={byHood} />
+              </div>
+            )}
+          </div>
+          <div className="min-w-0">
+            <SignaturesOverTime rows={dailyCumulative(byDay)} />
+          </div>
+        </div>
+        {!hasMap && (
+          <p className="mt-8 text-xs text-muted-foreground">
+            O mapa colorido aparece quando os contornos oficiais dos bairros forem carregados no
+            portal.
+          </p>
+        )}
+      </section>
+
       {/* ——— A proposta ——— */}
       <section
         id="proposta"
@@ -458,6 +505,37 @@ export default async function RescuePage() {
               </li>
             ))}
           </ol>
+          {updates.length > 0 && (
+            <div className="mt-12">
+              <h3 className="section-title">Últimas novidades conferidas</h3>
+              <ul className="mt-4 divide-y divide-border border-y border-border">
+                {updates.map((u) => (
+                  <li key={u.id} className="py-4">
+                    <p className="font-medium">{u.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{u.summary}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatDate(u.detectedAt, { dateStyle: "short" })} ·{" "}
+                      <a href={u.sourceUrl} rel="noopener" className="underline underline-offset-2">
+                        {u.sourceLabel}
+                      </a>
+                      {u.documentUrl && (
+                        <>
+                          {" · "}
+                          <a
+                            href={u.documentUrl}
+                            rel="noopener"
+                            className="underline underline-offset-2"
+                          >
+                            documento
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
@@ -589,6 +667,12 @@ export default async function RescuePage() {
             className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
           >
             Buscar na biblioteca <ArrowRight aria-hidden="true" />
+          </Link>
+          <Link
+            href="/resgate-voluntario/relatorio"
+            className={cn(buttonVariants({ variant: "ghost" }), "mt-6 sm:ml-2")}
+          >
+            Relatório da campanha em PDF
           </Link>
         </div>
       </section>
