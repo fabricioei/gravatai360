@@ -50,6 +50,30 @@ test.describe("política, legislação e atualizações", () => {
     await expect(page.getByText(/Ainda não publicado/).first()).toBeVisible();
   });
 
+  test("ranking de atividade destaca o mais ativo, lista todos e explica o cálculo", async ({
+    page,
+  }) => {
+    await page.goto("/politica");
+    const ranking = page.locator("section#ranking");
+    await expect(
+      ranking.getByRole("heading", { name: /Quem mais trabalha no plenário/ }),
+    ).toBeVisible();
+    await expect(ranking.getByText(/Mais ativo/).first()).toBeVisible();
+    const rows = ranking.getByRole("list", { name: "Ranking de atividade" }).getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText("1º");
+    // Sem rótulo pejorativo para quem fica no fim: só a posição e os números.
+    await expect(ranking.getByText(/menos ativo|pior/i)).toHaveCount(0);
+    await expect(ranking.getByRole("heading", { name: "Como calculamos" })).toBeVisible();
+    await ranking.getByRole("link", { name: "Presença", exact: true }).click();
+    await expect(page).toHaveURL(/atividade=presenca/);
+    await expect(
+      page.locator("section#ranking").getByRole("link", { name: "Presença", exact: true }),
+    ).toHaveAttribute("aria-current", "true");
+    const axe = await new AxeBuilder({ page }).include("section#ranking").analyze();
+    expect(axe.violations).toEqual([]);
+  });
+
   test("central de atualizações lista atos com data e fonte, e filtra por tipo", async ({
     page,
   }) => {

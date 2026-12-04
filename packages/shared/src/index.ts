@@ -20,3 +20,4 @@ export * from "./bill-page";
 export * from "./payroll";
 export * from "./tributos";
 export * from "./tributos";
+export * from "./atividade";

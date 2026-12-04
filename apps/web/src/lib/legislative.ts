@@ -1,7 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { prisma, type Prisma } from "@g360/database";
-import { billReferences, expandKind, sameBillKind } from "@g360/shared";
+import {
+  billReferences,
+  computeActivityRanking,
+  expandKind,
+  isoDay,
+  sameBillKind,
+} from "@g360/shared";
 import { getMunicipality } from "./data";
 
 /**
@@ -734,3 +740,105 @@ export async function getLatestVote() {
   });
   return { ...last, choices: votes.map((v) => v.choice) };
 }
+
+/**
+ * Ranking de atividade dos vereadores em exercício, com a mesma régua para todos (ver @g360/shared/atividade).
+ * Usa só o que está publicado: sessões importadas, listas de presença, votos nominais em projetos
+ * publicados e proposições publicadas com autoria do vereador.
+ */
+export const getActivityRanking = cache(async () => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const reps = await listActiveByOffice(["COUNCILOR"]);
+  if (reps.length === 0) return null;
+  const ids = reps.map((r) => r.id);
+  const [sessions, attendance, votes, authored] = await Promise.all([
+    prisma.legislativeSession.findMany({
+      where: { municipalityId: m.id },
+      select: {
+        id: true,
+        date: true,
+        kind: true,
+        number: true,
+        sourceUrl: true,
+        _count: { select: { attendances: true } },
+      },
+      orderBy: { date: "desc" },
+    }),
+    prisma.sessionAttendance.findMany({
+      where: { representativeId: { in: ids } },
+      select: { sessionId: true, representativeId: true, present: true },
+    }),
+    prisma.legislativeVote.findMany({
+      where: { project: { municipalityId: m.id, ...publishedProject } },
+      select: {
+        projectId: true,
+        sessionId: true,
+        roundLabel: true,
+        votedAt: true,
+        representativeId: true,
+        choice: true,
+      },
+    }),
+    prisma.legislativeProjectAuthor.findMany({
+      where: { representativeId: { in: ids }, project: publishedProject },
+      select: {
+        representativeId: true,
+        project: {
+          select: {
+            kind: true,
+            year: true,
+            filedAt: true,
+            votes: { select: { votedAt: true }, orderBy: { votedAt: "asc" }, take: 1 },
+          },
+        },
+      },
+    }),
+  ]);
+  if (sessions.length === 0) return null;
+  const ballotKey = (v: (typeof votes)[number]) =>
+    `${v.projectId}|${v.sessionId ?? isoDay(v.votedAt)}|${v.roundLabel}`;
+  const ballots = new Map<string, Date>();
+  for (const v of votes) ballots.set(ballotKey(v), v.votedAt);
+  const ranking = computeActivityRanking({
+    people: reps.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      termStart: r.term.startDate,
+      termEnd: r.term.endDate,
+    })),
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      date: s.date,
+      hasAttendance: s._count.attendances > 0,
+    })),
+    attendance,
+    ballots: [...ballots].map(([key, date]) => ({ key, date })),
+    votes: votes.map((v) => ({
+      ballotKey: ballotKey(v),
+      representativeId: v.representativeId,
+      choice: v.choice,
+    })),
+    authored: authored.map((a) => ({
+      representativeId: a.representativeId!,
+      kind: a.project.kind,
+      year: a.project.year,
+      date: a.project.filedAt ?? a.project.votes[0]?.votedAt ?? null,
+    })),
+  });
+  const repById = new Map(reps.map((r) => [r.id, r]));
+  return {
+    ...ranking,
+    rows: ranking.rows.map((row) => ({ ...row, rep: repById.get(row.id)! })),
+    unlistedReps: ranking.unlisted.map((u) => repById.get(u.id)!),
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      date: s.date,
+      kind: s.kind,
+      number: s.number,
+      sourceUrl: s.sourceUrl,
+      hasAttendance: s._count.attendances > 0,
+    })),
+  };
+});
+export type ActivityRankingData = NonNullable<Awaited<ReturnType<typeof getActivityRanking>>>;
