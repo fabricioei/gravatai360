@@ -3,7 +3,7 @@ import { requirePermission } from "@/lib/authz";
 import { emailVerificationRequired } from "@/lib/mail";
 import { GRAVI_LIMITS, graviProvider } from "@/lib/gravi";
 import { semanticConfig } from "@/lib/search";
-import { summaryAiConfig } from "@/lib/summaries";
+import { summaryAiConfig, summaryProviderLabel } from "@/lib/summaries";
 
 export const metadata = { title: "Configurações" };
 
@@ -17,6 +17,7 @@ const has = (k: string) => Boolean(process.env[k]?.trim());
 const val = (k: string, fallback = "padrão do sistema") => process.env[k]?.trim() || fallback;
 
 function groups(): { title: string; items: Item[] }[] {
+  const summaryCfg = summaryAiConfig();
   return [
     {
       title: "Site e login",
@@ -48,7 +49,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
           label: "Resumos simples",
-          value: summaryAiConfig() ? "ligados (rascunho com revisão humana)" : "desligados",
+          value: summaryCfg
+            ? `ligados, por ${summaryProviderLabel(summaryCfg)} (rascunho com revisão humana)`
+            : "desligados",
         },
       ],
     },

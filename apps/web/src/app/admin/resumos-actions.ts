@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { OpenAIHttpError, draftPlainSummaryOpenAI, verifyImpact, verifySummary } from "@g360/ai";
+import { OpenAIHttpError, verifyImpact, verifySummary } from "@g360/ai";
 import { prisma } from "@g360/database";
 import {
   SUMMARY_KINDS,
@@ -12,7 +12,7 @@ import {
 import { recordAudit } from "@/lib/audit";
 import { authorizeAction, clientIp } from "@/lib/admin-auth";
 import { getMunicipality } from "@/lib/data";
-import { summaryAiConfig, SUMMARY_DAILY_LIMIT } from "@/lib/summaries";
+import { draftSummary, summaryAiConfig, SUMMARY_DAILY_LIMIT } from "@/lib/summaries";
 
 const HIDE_DEMO = process.env.NODE_ENV === "production";
 const kindSchema = z.enum(Object.keys(SUMMARY_KINDS) as [SummaryKind, ...SummaryKind[]]);
@@ -42,7 +42,7 @@ const generateSchema = z.object({
 export async function generateSummaries(fd: FormData) {
   const viewer = await authorizeAction("content.edit");
   const cfg = summaryAiConfig();
-  if (!cfg) throw new Error("A IA não está configurada (OPENAI_API_KEY).");
+  if (!cfg) throw new Error("A IA não está configurada (OPENAI_API_KEY ou OpenBot).");
   const { kind, entityId } = generateSchema.parse({
     kind: fd.get("kind"),
     entityId: fd.get("entityId") || undefined,
@@ -64,7 +64,7 @@ export async function generateSummaries(fd: FormData) {
     const started = Date.now();
     let status = "summary_draft";
     try {
-      const draft = await draftPlainSummaryOpenAI(cfg, {
+      const draft = await draftSummary(cfg, {
         kind: kind === "billImpact" ? SUMMARY_KINDS.bill : SUMMARY_KINDS[kind],
         title: src.title,
         sourceText: src.text,
@@ -94,7 +94,9 @@ export async function generateSummaries(fd: FormData) {
           userId: viewer.user.id,
           question: `Resumo: ${src.title}`,
           status,
-          problems: draft.problems,
+          problems: draft.fallbackReason
+            ? [draft.fallbackReason, ...draft.problems]
+            : draft.problems,
           model: draft.model,
           inputTokens: draft.usage.inputTokens,
           outputTokens: draft.usage.outputTokens,
@@ -107,7 +109,13 @@ export async function generateSummaries(fd: FormData) {
           userId: viewer.user.id,
           question: `Resumo: ${src.title}`,
           status: "summary_error",
-          problems: [e instanceof OpenAIHttpError ? e.message : "Falha ao chamar a IA."],
+          problems: [
+            e instanceof OpenAIHttpError
+              ? e.message
+              : e instanceof Error && e.message.startsWith("OpenBot")
+                ? e.message
+                : "Falha ao chamar a IA.",
+          ],
           durationMs: Date.now() - started,
         },
       });

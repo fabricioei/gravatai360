@@ -7,6 +7,9 @@ import {
   EMBEDDING_DIMENSIONS,
   OpenAIHttpError,
   draftPlainSummaryOpenAI,
+  draftPlainSummaryWebhook,
+  summaryWebhookPayload,
+  SUMMARY_WEBHOOK_FORMAT,
   openAIEmbedder,
   verifySummary,
 } from "../src";
@@ -200,5 +203,44 @@ describe("o que muda para você", () => {
       "Ponto longo demais: use uma frase curta.",
     );
     expect(impactPoints("- um\n• dois\n\n três ")).toEqual(["um", "dois", "três"]);
+  });
+});
+
+describe("resumo pelo OpenBot (webhook)", () => {
+  it("manda as mesmas instruções e a entrada, com o token no cabeçalho", async () => {
+    const seen: { headers?: HeadersInit; body: unknown }[] = [];
+    const impl = (async (_url: string, init?: RequestInit) => {
+      seen.push({ headers: init?.headers, body: JSON.parse(String(init?.body)) });
+      return Response.json({ pontos: ["Afeta quem paga IPTU."], sem_base: false });
+    }) as unknown as typeof fetch;
+    const input = {
+      kind: "Projeto de lei",
+      title: "PLC 6/2026",
+      sourceText: "Ementa: altera o IPTU.",
+      mode: "impact" as const,
+    };
+    const draft = await draftPlainSummaryWebhook(
+      { url: "https://bot.fake/hook", token: "t", fetchImpl: impl },
+      input,
+    );
+    expect(seen[0]!.headers).toMatchObject({ authorization: "Bearer t" });
+    expect(seen[0]!.body).toEqual(summaryWebhookPayload(input));
+    expect(seen[0]!.body).toMatchObject({
+      formato: SUMMARY_WEBHOOK_FORMAT,
+      modo: "impacto",
+      instrucoes: BILL_IMPACT_PROMPT,
+      entrada: { tipo: "Projeto de lei", titulo: "PLC 6/2026", texto_oficial: input.sourceText },
+    });
+    expect(draft).toMatchObject({ text: "Afeta quem paga IPTU.", problems: [], model: "openbot" });
+  });
+
+  it("HTTP de erro lança (quem chama decide a reserva)", async () => {
+    const impl = (async () => new Response("x", { status: 401 })) as unknown as typeof fetch;
+    await expect(
+      draftPlainSummaryWebhook(
+        { url: "https://bot.fake/hook", token: "t", fetchImpl: impl },
+        { kind: "Contrato", title: "x", sourceText: "y" },
+      ),
+    ).rejects.toThrow("OpenBot respondeu HTTP 401");
   });
 });

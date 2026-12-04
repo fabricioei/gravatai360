@@ -5,7 +5,8 @@ pode ser o **OpenBot** (agente próprio, por webhook) ou o Claude pela API da An
 cobre o OpenBot.
 
 Para o OpenBot **enviar** notas e sugestões de atualização ao portal (outro token, outra rota), veja
-[OPENBOT-ATUALIZACOES.md](OPENBOT-ATUALIZACOES.md).
+[OPENBOT-ATUALIZACOES.md](OPENBOT-ATUALIZACOES.md). Para o OpenBot escrever os rascunhos de
+`/admin/resumos` pelo mesmo webhook, veja [RESUMOS-OPENBOT.md](RESUMOS-OPENBOT.md).
 
 ## Como funciona
 

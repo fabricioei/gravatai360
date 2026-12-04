@@ -12,7 +12,7 @@ import { Badge, Button, Label } from "@g360/ui";
 import { formatDateTime, hasPermission } from "@g360/shared";
 import { requirePermission } from "@/lib/authz";
 import { getMunicipality } from "@/lib/data";
-import { summaryAiConfig, SUMMARY_DAILY_LIMIT } from "@/lib/summaries";
+import { summaryAiConfig, summaryProviderLabel, SUMMARY_DAILY_LIMIT } from "@/lib/summaries";
 import {
   generateSummaries,
   publishReadySummaries,
@@ -43,7 +43,8 @@ export default async function SummariesAdmin() {
   const canPublish = hasPermission(viewer.roles, "content.publish");
   const m = await getMunicipality();
   if (!m) return <p>Município não cadastrado. Rode o seed do banco.</p>;
-  const ai = summaryAiConfig() !== null;
+  const aiCfg = summaryAiConfig();
+  const ai = aiCfg !== null;
   const [drafts, published, usedToday, ...candidates] = await Promise.all([
     prisma.plainSummary.findMany({
       where: { municipalityId: m.id, status: "AWAITING_REVIEW" },
@@ -83,8 +84,8 @@ export default async function SummariesAdmin() {
         </p>
         <p className="text-sm">
           {ai
-            ? `Rascunhos nas últimas 24 horas: ${usedToday} de ${SUMMARY_DAILY_LIMIT}.`
-            : "A IA não está configurada (OPENAI_API_KEY no .env do servidor). Dá para revisar e publicar os rascunhos que já existem."}
+            ? `Rascunhos nas últimas 24 horas: ${usedToday} de ${SUMMARY_DAILY_LIMIT}. Quem escreve: ${summaryProviderLabel(aiCfg)}.`
+            : "A IA não está configurada (OPENAI_API_KEY ou OpenBot no .env do servidor). Dá para revisar e publicar os rascunhos que já existem."}
         </p>
       </section>
 
