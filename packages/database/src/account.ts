@@ -106,9 +106,12 @@ export async function exportUserData(prisma: PrismaClient, userId: string) {
       where: { userId },
       select: {
         id: true,
+        protocol: true,
         category: true,
+        title: true,
         description: true,
         locationHint: true,
+        anonymous: true,
         photoKey: true,
         status: true,
         forwardedTo: true,
@@ -245,7 +248,7 @@ export async function deleteUserAccount(
     });
     const privateReports = await tx.citizenReport.findMany({
       where: { userId, status: { notIn: [...PUBLIC_REPORT_STATUSES] } },
-      select: { id: true, photoKey: true },
+      select: { id: true, photoKey: true, media: { select: { key: true } } },
     });
     const privateQuestions = await tx.citizenQuestion.findMany({
       where: {
@@ -323,7 +326,10 @@ export async function deleteUserAccount(
       tx.citizenQuestion.count({ where: { userId } }),
     ]);
     return {
-      photoKeys: privateReports.map((r) => r.photoKey).filter((k): k is string => Boolean(k)),
+      // Capa antiga e fotos da galeria (as linhas de report_media saem junto, em cascata).
+      photoKeys: [
+        ...new Set(privateReports.flatMap((r) => [r.photoKey, ...r.media.map((m) => m.key)])),
+      ].filter((k): k is string => Boolean(k)),
       removed: {
         ideas: ideaIds.length,
         reports: reportIds.length,

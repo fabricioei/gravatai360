@@ -35,10 +35,28 @@ export default async function ModerationAdmin() {
   const reportIds = items.filter((i) => i.targetType === "report").map((i) => i.targetId);
   const commentIds = items.filter((i) => i.targetType === "comment").map((i) => i.targetId);
   const [reports, comments, openReports] = await Promise.all([
-    prisma.citizenReport.findMany({ where: { id: { in: reportIds } } }),
+    prisma.citizenReport.findMany({
+      where: { id: { in: reportIds } },
+      include: {
+        media: { orderBy: { sortOrder: "asc" }, select: { key: true } },
+        categoryRef: { select: { name: true } },
+      },
+    }),
     prisma.comment.findMany({ where: { id: { in: commentIds } } }),
     prisma.citizenReport.findMany({
-      where: { status: { in: ["REGISTERED", "FORWARDED", "ACKNOWLEDGED"] } },
+      where: {
+        status: {
+          in: [
+            "REGISTERED",
+            "FORWARDED",
+            "ACKNOWLEDGED",
+            "IN_PROGRESS",
+            "SOLUTION_REPORTED",
+            "REOPENED",
+            "RESOLVED",
+          ],
+        },
+      },
       orderBy: { createdAt: "asc" },
       take: 50,
       include: { _count: { select: { supports: true } } },
@@ -91,7 +109,9 @@ export default async function ModerationAdmin() {
             const heading =
               idea?.title ??
               q?.subject ??
-              (rep ? `${REPORT_CATEGORY[rep.category]}: ${rep.locationHint ?? ""}` : undefined) ??
+              (rep
+                ? (rep.title ?? `${REPORT_CATEGORY[rep.category]}: ${rep.locationHint ?? ""}`)
+                : undefined) ??
               (com
                 ? `${com.targetType === "topic" ? "Opinião" : "Comentário"}: ${com.body.slice(0, 50)}`
                 : "(conteúdo removido)");
@@ -148,14 +168,24 @@ export default async function ModerationAdmin() {
                 )}
                 {rep && (
                   <div className="space-y-2 text-sm">
+                    <p className="text-muted-foreground">
+                      {rep.protocol} · {rep.categoryRef?.name ?? REPORT_CATEGORY[rep.category]} ·{" "}
+                      {rep.locationHint}
+                      {rep.anonymous ? " · pediu anonimato público" : ""}
+                    </p>
                     <p className="whitespace-pre-wrap">{rep.description}</p>
-                    {rep.photoKey && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={`/api/fotos/${rep.photoKey}`}
-                        alt="Foto enviada (conferir rostos, placas e dados pessoais)"
-                        className="max-h-64 rounded-xl border border-border"
-                      />
+                    {rep.media.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {rep.media.map((m, i) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={m.key}
+                            src={`/api/fotos/${m.key}`}
+                            alt={`Foto ${i + 1} enviada (conferir rostos, placas e dados pessoais)`}
+                            className="max-h-64 rounded-xl border border-border"
+                          />
+                        ))}
+                      </div>
                     )}
                   </div>
                 )}
@@ -163,8 +193,8 @@ export default async function ModerationAdmin() {
                   <div className="space-y-1 text-sm">
                     <p className="whitespace-pre-wrap">{com.body}</p>
                     {com.targetType === "report" && (
-                      <Link href={`/meu-bairro/problemas/${com.targetId}`} className="underline">
-                        Ver o registro
+                      <Link href={`/meu-bairro/ocorrencias/${com.targetId}`} className="underline">
+                        Ver a ocorrência
                       </Link>
                     )}
                     {com.targetType === "idea" && (
@@ -288,33 +318,34 @@ export default async function ModerationAdmin() {
 
       <section className="space-y-4" aria-labelledby="problemas">
         <h2 id="problemas" className="section-title">
-          Problemas publicados
+          Ocorrências publicadas
         </h2>
         <p className="text-sm text-muted-foreground">
-          Registre o encaminhamento com o canal e o protocolo oficial, quando houver. Para
-          duplicados, informe o identificador do registro original (aparece no endereço da página
-          dele).
+          Cada mudança vira uma etapa da linha do tempo pública. Encaminhamento exige o canal;
+          &quot;solução confirmada&quot; exige dizer como foi confirmada (foto, visita ou morador).
+          Uma resposta, sozinha, nunca resolve a ocorrência. Para duplicadas, informe o protocolo da
+          original.
         </p>
         {openReports.length === 0 && (
-          <p className="text-muted-foreground">Nenhum problema aberto.</p>
+          <p className="text-muted-foreground">Nenhuma ocorrência aberta.</p>
         )}
         <ul className="space-y-3">
           {openReports.map((r) => {
-            const label = `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
+            const label = r.title ?? `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
             return (
               <li key={r.id} className="space-y-2 rounded-3xl border border-border bg-surface p-5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <Badge>{REPORT_STATUS[r.status]}</Badge>
                   <span>{r._count.supports} apoios</span>
-                  <code>{r.id}</code>
+                  <code>{r.protocol ?? r.id}</code>
                 </div>
                 <Link
-                  href={`/meu-bairro/problemas/${r.id}`}
+                  href={`/meu-bairro/ocorrencias/${r.protocol ?? r.id}`}
                   className="font-medium underline-offset-2 hover:underline"
                 >
                   {label}
                 </Link>
-                <form action={setReportStatus} className="flex flex-wrap items-end gap-2">
+                <form action={setReportStatus} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <input type="hidden" name="reportId" value={r.id} />
                   <div className="grid gap-1">
                     <Label htmlFor={`rs-${r.id}`}>Nova situação</Label>
@@ -323,28 +354,66 @@ export default async function ModerationAdmin() {
                       name="status"
                       className="h-9 rounded-lg border border-border bg-surface px-2 text-sm"
                     >
-                      <option value="FORWARDED">{REPORT_STATUS.FORWARDED}</option>
-                      <option value="ACKNOWLEDGED">{REPORT_STATUS.ACKNOWLEDGED}</option>
-                      <option value="RESOLVED">{REPORT_STATUS.RESOLVED}</option>
-                      <option value="DUPLICATE">{REPORT_STATUS.DUPLICATE}</option>
+                      {(
+                        [
+                          "FORWARDED",
+                          "ACKNOWLEDGED",
+                          "IN_PROGRESS",
+                          "SOLUTION_REPORTED",
+                          "RESOLVED",
+                          "REOPENED",
+                          "DUPLICATE",
+                        ] as const
+                      ).map((k) => (
+                        <option key={k} value={k}>
+                          {REPORT_STATUS[k]}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div className="grid gap-1">
-                    <Label htmlFor={`rf-${r.id}`}>Encaminhado para / canal</Label>
+                    <Label htmlFor={`rf-${r.id}`}>Encaminhada para / canal</Label>
                     <Input
                       id={`rf-${r.id}`}
                       name="forwardedTo"
                       maxLength={200}
-                      placeholder="Ouvidoria, protocolo 123"
+                      placeholder="Ouvidoria, e-mail oficial"
                     />
                   </div>
                   <div className="grid gap-1">
-                    <Label htmlFor={`rd-${r.id}`}>Original (se duplicado)</Label>
-                    <Input id={`rd-${r.id}`} name="duplicateOfId" maxLength={64} />
+                    <Label htmlFor={`rp-${r.id}`}>Protocolo oficial</Label>
+                    <Input id={`rp-${r.id}`} name="externalProtocol" maxLength={80} />
                   </div>
-                  <Button type="submit" size="sm" variant="outline">
-                    Salvar<span className="sr-only"> situação de {label}</span>
-                  </Button>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`re-${r.id}`}>Previsão de resolução</Label>
+                    <Input id={`re-${r.id}`} name="expectedAt" type="date" />
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`rd-${r.id}`}>Original (se duplicada)</Label>
+                    <Input
+                      id={`rd-${r.id}`}
+                      name="duplicateOfId"
+                      maxLength={64}
+                      placeholder="G360-2026-000001"
+                    />
+                  </div>
+                  <div className="grid gap-1 sm:col-span-2 lg:col-span-3">
+                    <Label htmlFor={`rn-${r.id}`}>
+                      Nota pública (obrigatória para confirmar solução ou reabrir)
+                    </Label>
+                    <textarea
+                      id={`rn-${r.id}`}
+                      name="note"
+                      rows={2}
+                      maxLength={1000}
+                      className={area}
+                    />
+                  </div>
+                  <div>
+                    <Button type="submit" size="sm" variant="outline">
+                      Salvar<span className="sr-only"> situação de {label}</span>
+                    </Button>
+                  </div>
                 </form>
               </li>
             );

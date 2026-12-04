@@ -312,6 +312,7 @@ mostra só a Prefeitura e não soma. Quantidade por cargo e médias pagas depend
 - No VPS, as fotos vão para o MinIO. É preciso definir `S3_ACCESS_KEY` e `S3_SECRET_KEY` e incluir o
   volume `miniodata` no backup.
 - Mapa e lista por bairro esperam os limites oficiais dos bairros.
+- Evolução "Meu Bairro, Minha Voz" (dez/2026): ver [docs/MEU-BAIRRO.md](docs/MEU-BAIRRO.md).
 - E-mail, Web Push e WhatsApp esperam credenciais e autorização.
 - Perguntas só abrem quando houver representantes publicados (importação TSE/Câmara da Fase 2).
 

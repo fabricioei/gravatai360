@@ -49,7 +49,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
   const top = reports.rows[0];
   const report: HeroReport | null = top
     ? {
-        id: top.id,
+        id: top.protocol ?? top.id,
+        title: top.title,
         category: top.category,
         locationHint: top.locationHint,
         supports: top._count.supports,

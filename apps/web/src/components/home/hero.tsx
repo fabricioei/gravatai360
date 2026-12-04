@@ -31,7 +31,9 @@ export interface HeroVote {
 }
 
 export interface HeroReport {
+  /** Protocolo público (ou id) usado no endereço da ocorrência. */
   id: string;
+  title: string | null;
   category: keyof typeof REPORT_CATEGORY;
   locationHint: string | null;
   supports: number;
@@ -176,10 +178,10 @@ function ReportCard({ report }: { report: HeroReport }) {
       </p>
       <h3 className="mt-2 text-lg font-semibold leading-snug tracking-[-0.025em]">
         <Link
-          href={`/meu-bairro/problemas/${report.id}`}
+          href={`/meu-bairro/ocorrencias/${report.id}`}
           className="hover:underline hover:underline-offset-4"
         >
-          {REPORT_CATEGORY[report.category]}
+          {report.title ?? REPORT_CATEGORY[report.category]}
         </Link>
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">

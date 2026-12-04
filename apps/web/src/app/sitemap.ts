@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { listPublishedForSitemap } from "@/lib/legislative";
 import { listProcurementsForSitemap } from "@/lib/procurement";
+import { listNeighborhoods, listReportsForSitemap } from "@/lib/reports";
 
 const STATIC = [
   "",
@@ -24,6 +25,7 @@ const STATIC = [
   "/ideias",
   "/consultas",
   "/meu-bairro",
+  "/meu-bairro/metodologia",
   "/indicadores",
   "/comparar-cidades",
   "/noticias",
@@ -54,8 +56,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     procurements: [],
     contracts: [],
   }));
+  const reports = await listReportsForSitemap().catch(() => []);
+  const bairros = await listNeighborhoods().catch(() => []);
   return [
     ...fixed,
+    ...bairros.map((n) => ({
+      url: `${SITE.url}/meu-bairro/${n.slug}`,
+      changeFrequency: "daily" as const,
+      priority: 0.5,
+    })),
+    ...reports.map((r) => ({
+      url: `${SITE.url}/meu-bairro/ocorrencias/${r.protocol}`,
+      lastModified: r.updatedAt,
+      changeFrequency: "daily" as const,
+      priority: 0.5,
+    })),
     ...procurements.map((p) => ({
       url: `${SITE.url}/licitacoes/${p.id}`,
       lastModified: p.updatedAt,

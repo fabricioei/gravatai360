@@ -9,17 +9,27 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   if (/^representantes\/[a-f0-9]{32}\.webp$/.test(key)) return officialPhoto(key);
   if (!/^reports\/[a-f0-9]{32}\.webp$/.test(key))
     return new Response("Não encontrado", { status: 404 });
-  const r = await prisma.citizenReport.findFirst({
-    where: { photoKey: key },
-    select: { status: true, userId: true },
+  // Foto da galeria (report_media) ou foto de capa antiga (citizen_reports.photoKey).
+  const media = await prisma.reportMedia.findUnique({
+    where: { key },
+    select: { hidden: true, report: { select: { status: true, userId: true } } },
   });
+  const r =
+    media?.report ??
+    (await prisma.citizenReport.findFirst({
+      where: { photoKey: key },
+      select: { status: true, userId: true },
+    }));
   if (!r) return new Response("Não encontrado", { status: 404 });
-  const isPublic = (PUBLIC_REPORT_STATUSES as readonly string[]).includes(r.status);
+  // Foto ocultada pela moderação deixa de ser pública mesmo com a ocorrência publicada.
+  const isPublic =
+    !media?.hidden && (PUBLIC_REPORT_STATUSES as readonly string[]).includes(r.status);
   if (!isPublic) {
     const viewer = await getViewer();
     if (
       !viewer ||
-      (viewer.user.id !== r.userId && !hasPermission(viewer.roles, "moderation.review"))
+      (viewer.user.id !== r.userId && !hasPermission(viewer.roles, "moderation.review")) ||
+      (media?.hidden && !hasPermission(viewer.roles, "moderation.review"))
     )
       return new Response("Não encontrado", { status: 404 });
   }

@@ -2,10 +2,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@g360/database";
-import { IDEA_STATUS, REPORT_CATEGORY, REPORT_STATUS, consultationSchema } from "@g360/shared";
+import {
+  IDEA_STATUS,
+  OPEN_REPORT_STATUSES,
+  PUBLIC_REPORT_STATUSES,
+  REPORT_CATEGORY,
+  REPORT_STATUS,
+  consultationSchema,
+} from "@g360/shared";
 import { recordAudit } from "@/lib/audit";
 import { authorizeAction, clientIp } from "@/lib/admin-auth";
 import { notifyUsers } from "@/lib/notify";
+import { reportUrl } from "@/lib/reports";
 import { storage } from "@/lib/storage";
 
 const id = z.string().min(1).max(64);
@@ -46,7 +54,7 @@ export async function decideModeration(fd: FormData) {
   let title = "";
   let what = "";
   let approvedBody = "";
-  let removePhoto: string | null = null;
+  let removePhotos: string[] = [];
   await prisma.$transaction(async (tx) => {
     await tx.moderationItem.update({
       where: { id: item.id },
@@ -80,18 +88,32 @@ export async function decideModeration(fd: FormData) {
       what = "Sua pergunta";
       approvedBody = `"${title}" foi aprovada e será encaminhada ao representante.`;
     } else if (item.targetType === "report") {
-      const before = await tx.citizenReport.findUniqueOrThrow({ where: { id: item.targetId } });
-      // Recusado: a foto é apagada (não há motivo para guardar imagem que não será publicada).
+      const before = await tx.citizenReport.findUniqueOrThrow({
+        where: { id: item.targetId },
+        include: { media: { select: { key: true } } },
+      });
+      // Recusada: as fotos são apagadas (não há motivo para guardar imagem que não será publicada).
       const r = await tx.citizenReport.update({
         where: { id: item.targetId },
-        data: approved ? { status: "REGISTERED" } : { status: "REJECTED", photoKey: null },
+        data: approved
+          ? {
+              status: "REGISTERED",
+              validatedAt: new Date(),
+              events: { create: { type: "VALIDATED", actorUserId: viewer.user.id } },
+            }
+          : { status: "REJECTED", photoKey: null },
       });
-      if (!approved) removePhoto = before.photoKey;
+      if (!approved) {
+        removePhotos = [
+          ...new Set([...before.media.map((m) => m.key), before.photoKey].filter(Boolean)),
+        ] as string[];
+        await tx.reportMedia.deleteMany({ where: { reportId: r.id } });
+      }
       author = r.userId;
-      url = `/meu-bairro/problemas/${r.id}`;
-      title = `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
+      url = reportUrl(r);
+      title = r.title ?? `${REPORT_CATEGORY[r.category]}: ${r.locationHint ?? ""}`;
       what = "Seu registro";
-      approvedBody = `"${title}" já está publicado e pode receber apoios dos vizinhos.`;
+      approvedBody = `"${title}" (protocolo ${r.protocol ?? "—"}) foi validada e já está publicada. Os vizinhos podem apoiar.`;
     } else if (item.targetType === "comment") {
       const c = await tx.comment.update({
         where: { id: item.targetId },
@@ -102,7 +124,7 @@ export async function decideModeration(fd: FormData) {
       author = approved && !opinion ? null : c.userId;
       url =
         c.targetType === "report"
-          ? `/meu-bairro/problemas/${c.targetId}`
+          ? `/meu-bairro/ocorrencias/${c.targetId}`
           : c.targetType === "idea"
             ? `/ideias/${c.targetId}`
             : c.targetType === "bill"
@@ -125,9 +147,9 @@ export async function decideModeration(fd: FormData) {
     after: { itemId: item.id, note: reason ?? null },
     ip: await clientIp(),
   });
-  if (removePhoto)
+  for (const key of removePhotos)
     await storage()
-      .remove(removePhoto)
+      .remove(key)
       .catch(() => undefined);
   if (author) {
     const fem = what !== "Seu registro" && what !== "Seu comentário";
@@ -313,40 +335,115 @@ export async function createConsultation(
   return { ok: true, message: "Consulta criada." };
 }
 
+const REPORT_TRANSITIONS = [
+  "FORWARDED",
+  "ACKNOWLEDGED",
+  "IN_PROGRESS",
+  "SOLUTION_REPORTED",
+  "RESOLVED",
+  "REOPENED",
+  "DUPLICATE",
+] as const;
+type ReportTransition = (typeof REPORT_TRANSITIONS)[number];
+
+/** Evento da linha do tempo gerado por cada mudança de situação. */
+const TRANSITION_EVENT: Record<ReportTransition, string> = {
+  FORWARDED: "FORWARDED",
+  ACKNOWLEDGED: "AGENCY_ACKNOWLEDGED",
+  IN_PROGRESS: "IN_PROGRESS",
+  SOLUTION_REPORTED: "SOLUTION_REPORTED",
+  RESOLVED: "SOLUTION_CONFIRMED",
+  REOPENED: "REOPENED",
+  DUPLICATE: "DUPLICATE",
+};
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v ? v : undefined));
+
 const reportStatusSchema = z.object({
   reportId: id,
-  status: z.enum(["FORWARDED", "ACKNOWLEDGED", "RESOLVED", "DUPLICATE"]),
-  forwardedTo: z.string().trim().max(200).optional(),
-  duplicateOfId: z.string().trim().max(64).optional(),
+  status: z.enum(REPORT_TRANSITIONS),
+  forwardedTo: optionalText(200),
+  note: optionalText(1000),
+  externalProtocol: optionalText(80),
+  expectedAt: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) =>
+      v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00-03:00`) : undefined,
+    ),
+  duplicateOfId: optionalText(64),
 });
 
-/** Andamento de um problema publicado: encaminhado (com canal), recebido, resolvido ou duplicado. */
+/**
+ * Andamento de uma ocorrência publicada. Cada mudança vira um evento da linha do tempo e fica na
+ * auditoria. Regra firme: "solução confirmada" exige dizer como foi confirmada (foto, visita ou
+ * confirmação do morador); uma resposta, sozinha, nunca resolve a ocorrência.
+ */
 export async function setReportStatus(fd: FormData) {
   const viewer = await authorizeAction("moderation.review");
   const d = reportStatusSchema.parse(Object.fromEntries(fd));
   const r = await prisma.citizenReport.findUnique({ where: { id: d.reportId } });
-  if (!r || !["REGISTERED", "FORWARDED", "ACKNOWLEDGED"].includes(r.status))
-    throw new Error("Registro não está aberto.");
+  const reopenable = ["RESOLVED", "SOLUTION_REPORTED"];
+  if (
+    !r ||
+    !(
+      (OPEN_REPORT_STATUSES as readonly string[]).includes(r.status) ||
+      (d.status === "REOPENED" && reopenable.includes(r.status))
+    ) ||
+    r.status === "UNDER_MODERATION"
+  )
+    throw new Error("Ocorrência não está aberta.");
+  if (d.status === "REOPENED" && !reopenable.includes(r.status))
+    throw new Error("Só é possível reabrir uma ocorrência com solução informada ou confirmada.");
   if (d.status === "FORWARDED" && (!d.forwardedTo || d.forwardedTo.length < 3))
-    throw new Error("Informe para onde e por qual canal foi encaminhado.");
+    throw new Error("Informe para onde e por qual canal foi encaminhada.");
+  if (d.status === "RESOLVED" && (!d.note || d.note.length < 10))
+    throw new Error(
+      "Para confirmar a solução, descreva como foi confirmada (foto, visita ou confirmação do morador).",
+    );
+  if (d.status === "REOPENED" && (!d.note || d.note.length < 5))
+    throw new Error("Informe o motivo da reabertura.");
+  let duplicateOf: { id: string } | null = null;
   if (d.status === "DUPLICATE") {
-    const orig = d.duplicateOfId
+    duplicateOf = d.duplicateOfId
       ? await prisma.citizenReport.findFirst({
           where: {
-            id: d.duplicateOfId,
-            status: { in: ["REGISTERED", "FORWARDED", "ACKNOWLEDGED", "RESOLVED"] },
+            OR: [{ id: d.duplicateOfId }, { protocol: d.duplicateOfId }],
+            status: { in: [...PUBLIC_REPORT_STATUSES] },
           },
+          select: { id: true },
         })
       : null;
-    if (!orig || orig.id === r.id)
-      throw new Error("Informe o identificador do registro original publicado.");
+    if (!duplicateOf || duplicateOf.id === r.id)
+      throw new Error("Informe o protocolo da ocorrência original publicada.");
   }
+  const now = new Date();
   await prisma.citizenReport.update({
     where: { id: r.id },
     data: {
       status: d.status,
-      ...(d.status === "FORWARDED" ? { forwardedTo: d.forwardedTo, forwardedAt: new Date() } : {}),
-      ...(d.status === "DUPLICATE" ? { duplicateOfId: d.duplicateOfId } : {}),
+      ...(d.status === "FORWARDED" ? { forwardedTo: d.forwardedTo, forwardedAt: now } : {}),
+      ...(d.status === "DUPLICATE" ? { duplicateOfId: duplicateOf!.id } : {}),
+      ...(d.status === "ACKNOWLEDGED" && !r.firstResponseAt ? { firstResponseAt: now } : {}),
+      ...(d.status === "RESOLVED" ? { resolvedAt: now } : {}),
+      ...(d.status === "REOPENED" ? { resolvedAt: null, reopenCount: { increment: 1 } } : {}),
+      events: {
+        create: {
+          type: TRANSITION_EVENT[d.status],
+          actorUserId: viewer.user.id,
+          body: d.note ?? null,
+          target: d.status === "FORWARDED" ? d.forwardedTo : null,
+          externalProtocol: d.externalProtocol ?? null,
+          expectedAt: d.expectedAt ?? null,
+        },
+      },
     },
   });
   await recordAudit({
@@ -358,7 +455,10 @@ export async function setReportStatus(fd: FormData) {
     after: {
       status: d.status,
       forwardedTo: d.forwardedTo ?? null,
-      duplicateOfId: d.duplicateOfId ?? null,
+      note: d.note ?? null,
+      externalProtocol: d.externalProtocol ?? null,
+      expectedAt: d.expectedAt?.toISOString() ?? null,
+      duplicateOfId: duplicateOf?.id ?? null,
     },
     ip: await clientIp(),
   });
@@ -366,13 +466,14 @@ export async function setReportStatus(fd: FormData) {
     where: { reportId: r.id },
     select: { userId: true },
   });
+  const url = reportUrl(r);
   await notifyUsers([r.userId, ...supporters.map((s) => s.userId)], {
-    title: "Problema registrado mudou de situação",
-    body: `${REPORT_CATEGORY[r.category]} (${r.locationHint ?? ""}): ${REPORT_STATUS[d.status]}.`,
-    url: `/meu-bairro/problemas/${r.id}`,
-    dedupeKey: `report:${r.id}:status:${d.status}`,
+    title: "Ocorrência mudou de situação",
+    body: `${r.title ?? REPORT_CATEGORY[r.category]} (${r.protocol ?? ""}): ${REPORT_STATUS[d.status]}.`,
+    url,
+    dedupeKey: `report:${r.id}:status:${d.status}:${r.reopenCount}`,
   });
   revalidatePath("/admin/moderacao");
-  revalidatePath(`/meu-bairro/problemas/${r.id}`);
+  revalidatePath(url);
   revalidatePath("/meu-bairro");
 }
