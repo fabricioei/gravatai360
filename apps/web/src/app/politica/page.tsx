@@ -9,7 +9,8 @@ import {
   TermLine,
   projectTitle,
 } from "@/components/legislative";
-import { getPoliticsOverview, listActiveByOffice } from "@/lib/legislative";
+import { ActivityRanking, parseActivityOrder } from "@/components/activity-ranking";
+import { getActivityRanking, getPoliticsOverview, listActiveByOffice } from "@/lib/legislative";
 
 export const metadata: Metadata = {
   title: "Prefeito, vereadores e Câmara",
@@ -52,10 +53,16 @@ const Empty = ({ children }: { children: React.ReactNode }) => (
   </p>
 );
 
-export default async function PoliticsPage() {
-  const [executive, overview] = await Promise.all([
+export default async function PoliticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ atividade?: string }>;
+}) {
+  const { atividade } = await searchParams;
+  const [executive, overview, activity] = await Promise.all([
     listActiveByOffice(["MAYOR", "VICE_MAYOR"]).catch(() => []),
     getPoliticsOverview().catch(() => null),
+    getActivityRanking().catch(() => null),
   ]);
   const o = overview ?? {
     councilors: 0,
@@ -100,6 +107,14 @@ export default async function PoliticsPage() {
           Quantidades do que já foi revisado e publicado no portal, não o total existente na
           Prefeitura ou na Câmara.
         </p>
+
+        {activity && (
+          <ActivityRanking
+            data={activity}
+            order={parseActivityOrder(atividade)}
+            basePath="/politica"
+          />
+        )}
 
         <Section id="executivo" title="Prefeitura" href="/prefeito" hrefLabel="Perfil do prefeito">
           {executive.length === 0 ? (
