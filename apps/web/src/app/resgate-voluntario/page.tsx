@@ -2,10 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import QRCode from "qrcode";
 import {
+  Ambulance,
   ArrowRight,
+  ClipboardCheck,
+  ExternalLink,
+  FilePen,
+  FileSearch,
+  Gavel,
+  Scale,
+  Settings,
+  Siren,
+  Stamp,
+  Target,
+  Users,
+  Vote,
+  Wallet,
   CalendarClock,
   FileText,
   HeartHandshake,
+  ImagePlus,
   Megaphone,
   PenLine,
   Phone,
@@ -78,13 +93,37 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
+/** Imagem ilustrativa (gerada, pessoas fictícias) usada enquanto o painel não tem foto autorizada. */
+const RESCUE_HERO_FALLBACK = {
+  src: "/resgate/hero-ilustrativa.webp",
+  alt: "Imagem ilustrativa: dois socorristas uniformizados ao lado de uma ambulância",
+  caption: "Imagem ilustrativa",
+  portrait: "/resgate/perfil-ilustrativo.webp",
+};
+
+/** Ícone de cada etapa da linha do tempo (pelo slug); etapa nova sem ícone mostra o número. */
+const STEP_ICON: Record<string, typeof Siren> = {
+  interdicao: Siren,
+  mobilizacao: Megaphone,
+  "audiencia-publica": Users,
+  elaboracao: FilePen,
+  protocolo: Stamp,
+  "analise-juridica": Scale,
+  comissoes: FileSearch,
+  votacao: Vote,
+  "sancao-ou-veto": Gavel,
+  regulamentacao: Settings,
+  adequacao: ClipboardCheck,
+  retomada: Ambulance,
+};
+
 const nf = new Intl.NumberFormat("pt-BR");
 
 const STATUS_STYLE: Record<keyof typeof RESCUE_STEP_STATUS_LABEL, string> = {
   DONE: "bg-[#e7f5ee] text-[#0b6b45]",
   IN_PROGRESS: "bg-[#fdecee] text-[#8f0b21]",
   PENDING: "bg-muted text-muted-foreground",
-  AWAITING_DEFINITION: "bg-surface text-muted-foreground ring-1 ring-border",
+  AWAITING_DEFINITION: "bg-background text-[#0a2a66] ring-1 ring-border dark:text-white",
 };
 
 const PROBLEMS = [
@@ -129,6 +168,16 @@ export default async function RescuePage() {
   });
   const shareText = `${RESCUE.headline} ${RESCUE.subtitle}`;
   const wa = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`;
+  const hero = campaign.heroImageUrl
+    ? {
+        src: campaign.heroImageUrl,
+        alt: campaign.heroImageAlt ?? "",
+        caption: campaign.heroImageCredit
+          ? `Foto: ${campaign.heroImageCredit}`
+          : "Foto da campanha",
+        portrait: campaign.heroImageUrl,
+      }
+    : RESCUE_HERO_FALLBACK;
   const groupLabel = (v: string | null) => RESCUE_GROUPS.find((g) => g.value === v)?.label;
   const groupLogos = (v: string | null) =>
     v === "ambos" ? RESCUE_INSTITUTIONS : RESCUE_INSTITUTIONS.filter((g) => g.value === v);
@@ -145,102 +194,116 @@ export default async function RescuePage() {
         </p>
       )}
       {/* ——— Primeira dobra ——— */}
-      <section
-        aria-labelledby="rv-title"
-        className="relative overflow-hidden bg-[#0a2a66] text-white"
-      >
-        {campaign.heroImageUrl && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- foto autorizada cadastrada no painel */}
-            <img
-              src={campaign.heroImageUrl}
-              alt={campaign.heroImageAlt ?? ""}
-              className="absolute inset-0 size-full object-cover opacity-35"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#06183d] via-[#0a2a66]/80 to-[#0a2a66]/40"
-            />
-          </>
-        )}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-[#c8102e]" />
-        <div className="container-page relative flex flex-col py-8 sm:py-20 lg:py-24">
-          <p className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium">
-            <HeartHandshake className="size-4" aria-hidden="true" /> Gravataí pela Vida · Resgate
-            Voluntário
-          </p>
-          <h1 id="rv-title" className="display mt-5 max-w-5xl text-balance uppercase">
-            Salvar vidas não pode depender de{" "}
-            <span className="text-[#ff8a98]">quem está no governo.</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-white/85 sm:mt-6 sm:text-xl">
-            {RESCUE.subtitle}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-8">
-            <span className="text-sm font-medium text-white/70">Gravataí360 apoia</span>
-            <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              {RESCUE_INSTITUTIONS.map((g) => (
-                <li key={g.value} className="flex items-center gap-3">
-                  <span className="grid size-12 shrink-0 place-items-center sm:size-14">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
-                    <img
-                      src={g.logo}
-                      alt=""
-                      width={56}
-                      height={56}
-                      className="size-full object-contain"
-                    />
-                  </span>
-                  <span className="leading-tight">
-                    <span className="block font-semibold">{g.name}</span>
-                    {g.full !== g.name && (
-                      <span className="block text-xs text-white/70">{g.full}</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+      <section aria-labelledby="rv-title" className="relative overflow-hidden bg-background">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#c8102e]" />
+        <div className="container-page grid grid-cols-1 items-center gap-10 pb-10 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:pb-16 lg:pt-16">
+          <div className="min-w-0">
+            <p className="flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.14em] text-[#c8102e]">
+              <span aria-hidden="true" className="h-0.5 w-8 bg-[#c8102e]" /> Gravataí pela Vida ·
+              Resgate Voluntário
+            </p>
+            <h1
+              id="rv-title"
+              className="mt-5 text-balance text-[clamp(2.4rem,1.4rem+3.6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#0a2a66] dark:text-white"
+            >
+              Salvar vidas não pode depender de{" "}
+              <span className="text-[#c8102e]">
+                quem está no governo.
+              </span>
+            </h1>
+            <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              {RESCUE.subtitle}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a
+                href="#eu-apoio"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "bg-[#c8102e] text-white hover:bg-[#a50d26]",
+                )}
+              >
+                <HeartHandshake aria-hidden="true" /> Eu apoio essa causa
+              </a>
+              <a href="#proposta" className={buttonVariants({ size: "lg", variant: "outline" })}>
+                <FileText aria-hidden="true" /> Conhecer a proposta
+              </a>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+              <a
+                href="#linha-do-tempo"
+                className="inline-flex items-center gap-1.5 text-[#0a2a66] underline-offset-4 hover:underline dark:text-white"
+              >
+                <CalendarClock className="size-4" aria-hidden="true" /> Acompanhar o Projeto de Lei
+              </a>
+              <a
+                href="#compartilhar"
+                className="inline-flex items-center gap-1.5 text-[#0a2a66] underline-offset-4 hover:underline dark:text-white"
+              >
+                <Share2 className="size-4" aria-hidden="true" /> Compartilhar campanha
+              </a>
+            </div>
+            <div className="mt-10 border-t border-border pt-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Gravataí360 apoia
+              </p>
+              <ul className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-4">
+                {RESCUE_INSTITUTIONS.map((g) => (
+                  <li key={g.value} className="flex items-center gap-3">
+                    <span className="grid size-12 shrink-0 place-items-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
+                      <img
+                        src={g.logo}
+                        alt=""
+                        width={48}
+                        height={48}
+                        className="size-full object-contain"
+                      />
+                    </span>
+                    <span className="leading-tight">
+                      <span className="block font-semibold">{g.name}</span>
+                      {g.full !== g.name && (
+                        <span className="block text-xs text-muted-foreground">{g.full}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="order-4 mt-8 flex flex-wrap gap-3 lg:order-3">
-            <a
-              href="#eu-apoio"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "bg-[#c8102e] text-white hover:bg-[#a50d26]",
-              )}
-            >
-              <HeartHandshake aria-hidden="true" /> Eu apoio essa causa
-            </a>
-            <a
-              href="#linha-do-tempo"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "bg-white text-[#0a2a66] hover:bg-white/90",
-              )}
-            >
-              <CalendarClock aria-hidden="true" /> Acompanhar o Projeto de Lei
-            </a>
-            <a
-              href="#proposta"
-              className={cn(
-                buttonVariants({ size: "lg", variant: "outline" }),
-                "border-white/40 bg-transparent text-white hover:bg-white/10",
-              )}
-            >
-              <FileText aria-hidden="true" /> Conhecer a proposta
-            </a>
-            <a
-              href="#compartilhar"
-              className={cn(
-                buttonVariants({ size: "lg", variant: "outline" }),
-                "border-white/40 bg-transparent text-white hover:bg-white/10",
-              )}
-            >
-              <Share2 aria-hidden="true" /> Compartilhar campanha
-            </a>
-          </div>
+          <figure className="relative min-w-0">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] bg-muted">
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto da campanha servida pelo próprio site */}
+              <img
+                src={hero.src}
+                alt={hero.alt}
+                width={1600}
+                height={1200}
+                fetchPriority="high"
+                className="size-full object-cover"
+              />
+              <figcaption className="absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-xs font-medium italic text-white">
+                {hero.caption}
+              </figcaption>
+            </div>
+          </figure>
+        </div>
 
-          <dl className="order-3 mt-8 grid grid-cols-2 lg:order-4 lg:mt-12 gap-px overflow-hidden rounded-[1.5rem] bg-white/15 lg:grid-cols-4">
+        {/* Números da campanha (só contagens reais do banco). */}
+        <div className="container-page pb-12 sm:pb-16">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[1.5rem] border border-border bg-border lg:grid-cols-4">
+            <div className="col-span-2 bg-background p-5 sm:p-6 lg:col-span-1">
+              <dt className="text-sm text-muted-foreground">Situação da proposta</dt>
+              <dd className="mt-2 text-xl font-semibold leading-snug">
+                {proposal.statusText ??
+                  (stats.current ? stats.current.title : "Aguardando definição")}
+              </dd>
+              <dd className="mt-1 text-xs text-muted-foreground">
+                {stats.stepsDone} de {stats.steps} etapas concluídas ·{" "}
+                <a href="#linha-do-tempo" className="underline underline-offset-2">
+                  ver linha do tempo
+                </a>
+              </dd>
+            </div>
             {[
               {
                 label: "Assinaturas confirmadas",
@@ -265,34 +328,73 @@ export default async function RescuePage() {
               <div
                 key={s.label}
                 className={cn(
-                  "bg-[#0a2a66]/95 p-4 sm:p-6",
+                  "bg-background p-5 sm:p-6",
                   "wide" in s && "col-span-2 lg:col-span-1",
                 )}
               >
-                <dt className="text-sm text-white/75">{s.label}</dt>
-                <dd className="figure mt-2 text-3xl sm:text-5xl" data-count={s.count}>
+                <dt className="text-sm text-muted-foreground">{s.label}</dt>
+                <dd
+                  className="figure mt-2 text-3xl text-[#0a2a66] sm:text-4xl dark:text-white"
+                  data-count={s.count}
+                >
                   {s.value}
                 </dd>
-                <dd className="mt-1 text-xs text-white/60">{s.hint}</dd>
+                <dd className="mt-1 text-xs text-muted-foreground">{s.hint}</dd>
               </div>
             ))}
-            <div className="order-first col-span-2 bg-[#0a2a66]/95 p-4 sm:p-6 lg:order-none lg:col-span-1">
-              <dt className="text-sm text-white/75">Situação da proposta</dt>
-              <dd className="mt-2 text-xl font-semibold leading-snug">
-                {proposal.statusText ??
-                  (stats.current ? stats.current.title : "Aguardando definição")}
-              </dd>
-              <dd className="mt-1 text-xs text-white/60">
-                {stats.stepsDone} de {stats.steps} etapas concluídas ·{" "}
-                <a href="#linha-do-tempo" className="underline underline-offset-2">
-                  ver linha do tempo
-                </a>
-              </dd>
-            </div>
           </dl>
-          {campaign.heroImageUrl && campaign.heroImageCredit && (
-            <p className="order-5 mt-4 text-xs text-white/60">Foto: {campaign.heroImageCredit}</p>
-          )}
+        </div>
+      </section>
+
+      {/* ——— Moldura e sobre a campanha ——— */}
+      <section aria-label="Mostre seu apoio" className="container-page pb-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="flex flex-col items-center gap-6 rounded-[1.75rem] border border-border p-6 sm:flex-row sm:p-8">
+            <div className="relative size-40 shrink-0 sm:size-44" aria-hidden="true">
+              <svg viewBox="0 0 200 200" className="absolute inset-0 size-full">
+                <defs>
+                  <path id="rv-ring" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
+                </defs>
+                <circle cx="100" cy="100" r="96" fill="#c8102e" />
+                <text
+                  fill="#fff"
+                  fontSize="17"
+                  fontWeight="800"
+                  letterSpacing="2"
+                  fontFamily="inherit"
+                >
+                  <textPath href="#rv-ring" startOffset="2%">
+                    EU APOIO · RESGATE VOLUNTÁRIO ·
+                  </textPath>
+                </text>
+              </svg>
+              {/* eslint-disable-next-line @next/next/no-img-element -- recorte da mesma foto da primeira dobra */}
+              <img
+                src={hero.portrait}
+                alt=""
+                className="absolute inset-[13%] size-[74%] rounded-full object-cover"
+              />
+            </div>
+            <div className="text-center sm:text-left">
+              <h2 className="text-2xl font-semibold tracking-tight">Mostre seu apoio</h2>
+              <p className="mt-2 text-muted-foreground">
+                Crie uma foto de perfil com a moldura da campanha. A foto fica no seu aparelho: nada
+                é enviado.
+              </p>
+              <a href="#eu-apoio" className={cn(buttonVariants({ variant: "outline" }), "mt-5")}>
+                <ImagePlus aria-hidden="true" /> Criar minha moldura
+              </a>
+            </div>
+          </div>
+          <div className="flex flex-col justify-center rounded-[1.75rem] bg-[#0a2a66] p-6 text-white sm:p-8">
+            <h2 className="text-2xl font-semibold tracking-tight">Sobre a campanha</h2>
+            <p className="mt-3 leading-relaxed text-white/85">
+              A campanha Gravataí pela Vida pede uma política pública municipal que integre os
+              grupos de resgate voluntário à rede de urgência e emergência, com regras claras,
+              regulação médica, fiscalização e segurança para a população.
+            </p>
+            <p className="mt-5 border-l-2 border-[#ff8a98] pl-4 font-medium">{RESCUE.motto}</p>
+          </div>
         </div>
       </section>
 
@@ -395,16 +497,22 @@ export default async function RescuePage() {
           title="SCAPH-Voluntário, em linguagem simples"
           description="Serviço Complementar de Atendimento Pré-Hospitalar Móvel Voluntário."
         />
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-3">
-          <div data-reveal>
-            <h3 className="text-xl font-semibold">O que é?</h3>
+        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div data-reveal className="rounded-[1.5rem] border border-border p-6 sm:p-7">
+            <span className="grid size-11 place-items-center rounded-xl bg-[#c8102e]/10 text-[#c8102e]">
+              <Ambulance className="size-5" aria-hidden="true" />
+            </span>
+            <h3 className="mt-5 text-xl font-semibold">O que é?</h3>
             <p className="mt-3 leading-relaxed text-muted-foreground">
               Um modelo de integração dos grupos de socorristas voluntários à rede municipal de
               urgência e emergência.
             </p>
           </div>
-          <div data-reveal>
-            <h3 className="text-xl font-semibold">O que pretende resolver?</h3>
+          <div data-reveal className="rounded-[1.5rem] border border-border p-6 sm:p-7">
+            <span className="grid size-11 place-items-center rounded-xl bg-[#c8102e]/10 text-[#c8102e]">
+              <Target className="size-5" aria-hidden="true" />
+            </span>
+            <h3 className="mt-5 text-xl font-semibold">O que pretende resolver?</h3>
             <ul className="mt-3 space-y-2">
               {PROBLEMS.map((p) => (
                 <li key={p} className="flex gap-2">
@@ -417,8 +525,11 @@ export default async function RescuePage() {
               ))}
             </ul>
           </div>
-          <div data-reveal>
-            <h3 className="text-xl font-semibold">Qual o custo?</h3>
+          <div data-reveal className="rounded-[1.5rem] border border-border p-6 sm:p-7">
+            <span className="grid size-11 place-items-center rounded-xl bg-[#c8102e]/10 text-[#c8102e]">
+              <Wallet className="size-5" aria-hidden="true" />
+            </span>
+            <h3 className="mt-5 text-xl font-semibold">Qual o custo?</h3>
             <p className="mt-3 leading-relaxed text-muted-foreground">{proposal.costText}</p>
           </div>
         </div>
@@ -487,7 +598,7 @@ export default async function RescuePage() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                    "grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold",
                     s.status === "DONE"
                       ? "bg-[#0a2a66] text-white"
                       : s.status === "IN_PROGRESS"
@@ -495,11 +606,19 @@ export default async function RescuePage() {
                         : "bg-surface text-muted-foreground ring-1 ring-border",
                   )}
                 >
-                  {s.sortOrder}
+                  {(() => {
+                    const Icon = STEP_ICON[s.slug];
+                    return Icon ? <Icon className="size-[18px]" /> : s.sortOrder;
+                  })()}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">{s.title}</h3>
+                    <h3 className="font-semibold">
+                      <span className="mr-1.5 text-xs font-medium text-muted-foreground">
+                        {String(s.sortOrder).padStart(2, "0")}
+                      </span>
+                      {s.title}
+                    </h3>
                     <span
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -692,24 +811,41 @@ export default async function RescuePage() {
         className="scroll-mt-20 py-16 sm:py-24"
       >
         <div className="container-page">
-          <SectionHead
-            id="rv-documentos"
-            label="Relatórios e documentos"
-            title="Biblioteca pública"
-            description="Projetos de lei, atas, decisões, pareceres, notas oficiais e relatórios, sempre com a fonte original."
-          />
+          <div className="flex flex-col gap-6 rounded-[1.75rem] bg-[#0a2a66] p-6 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex gap-5">
+              <FileText className="mt-1 size-9 shrink-0 text-white/80" aria-hidden="true" />
+              <div className="border-l-2 border-[#c8102e] pl-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
+                  Relatórios e documentos
+                </p>
+                <h2
+                  id="rv-documentos"
+                  className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+                >
+                  Documentos e posicionamentos oficiais
+                </h2>
+                <p className="mt-2 max-w-2xl text-white/80">
+                  Projetos de lei, atas, decisões, pareceres, notas oficiais e relatórios, sempre
+                  com a fonte original.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/resgate-voluntario/documentos"
+              className={cn(
+                buttonVariants({ size: "lg", variant: "outline" }),
+                "shrink-0 border-white/50 bg-transparent text-white hover:bg-white/10",
+              )}
+            >
+              <ExternalLink aria-hidden="true" /> Acessar documentos
+            </Link>
+          </div>
           <div className="mt-10">
             <DocumentList docs={docs} />
           </div>
           <Link
-            href="/resgate-voluntario/documentos"
-            className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
-          >
-            Buscar na biblioteca <ArrowRight aria-hidden="true" />
-          </Link>
-          <Link
             href="/resgate-voluntario/relatorio"
-            className={cn(buttonVariants({ variant: "ghost" }), "mt-6 sm:ml-2")}
+            className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
           >
             Relatório da campanha em PDF
           </Link>
