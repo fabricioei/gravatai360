@@ -92,6 +92,18 @@ function sentenceCase(kind: string): string {
   return kind.replace(/ (De|Do|Da|Dos|Das|A|E|Ao|À) (?=\S)/g, (m) => m.toLowerCase());
 }
 
+const PROJECT_ABBREVIATIONS: [RegExp, string][] = [
+  [/^Projeto De Lei Complementar\b/i, "PLC"],
+  [/^Projeto De Lei\b/i, "PL"],
+  [/^Projeto De Resolução\b/i, "PR"],
+  [/^Projeto De Decreto Legislativo\b/i, "PDL"],
+];
+
+function abbreviateProject(ref: string): string {
+  for (const [re, short] of PROJECT_ABBREVIATIONS) if (re.test(ref)) return ref.replace(re, short);
+  return ref;
+}
+
 /**
  * Separa tipo, número e ano do título. Emenda ou mensagem "do Projeto X" recebe o projeto no tipo,
  * porque a numeração dela recomeça a cada projeto.
@@ -101,7 +113,10 @@ export function parseCamaraTitle(
 ): { kind: string; number: number; year: number } | null {
   const m = clean(title).match(/^(.+?) (\d+)\/(\d{4})(?: d[oa] (.+))?$/);
   if (!m) return null;
-  const kind = sentenceCase(m[4] ? `${m[1]} (${m[4]})` : m[1]!);
+  let kind = sentenceCase(m[4] ? `${m[1]} (${m[4]})` : m[1]!);
+  // Tipo longo demais (ex.: "Pedido de Urgência do Executivo" de um "Projeto de Lei do Executivo"):
+  // abrevia só o projeto entre parênteses, para caber no limite sem mudar os tipos que já cabem.
+  if (kind.length > 60 && m[4]) kind = sentenceCase(`${m[1]} (${abbreviateProject(m[4])})`);
   const number = Number(m[2]);
   if (kind.length > 60 || number < 1) return null;
   return { kind, number, year: Number(m[3]) };
