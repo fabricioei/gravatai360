@@ -63,6 +63,16 @@ describe("sessões da Câmara → importação", () => {
       number: 1,
       year: 2026,
     });
+    // Sessão de 03/12/2026: o tipo completo passaria de 60 caracteres; o projeto vai abreviado.
+    expect(
+      parseCamaraTitle(
+        "Pedido de Urgência do Executivo 1/2026 do Projeto De Lei Do Executivo 97/2026",
+      ),
+    ).toEqual({
+      kind: "Pedido de Urgência do Executivo (PL do Executivo 97/2026)",
+      number: 1,
+      year: 2026,
+    });
     expect(parseCamaraTitle("Sem número")).toBeNull();
   });
 
