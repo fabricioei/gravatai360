@@ -13,15 +13,17 @@ const nf = new Intl.NumberFormat("pt-BR");
 
 export default async function RescueOverview() {
   await requirePermission("moderation.review", "/admin/resgate");
-  const [stats, pending, pendingMessages, pendingSigMessages, byHood] = await Promise.all([
-    campaignStats(),
-    prisma.rescueSignature.count({ where: { confirmedAt: null } }),
-    prisma.rescueMessage.count({ where: { moderation: "PENDING" } }),
-    prisma.rescueSignature.count({
-      where: { confirmedAt: { not: null }, messageModeration: "PENDING", message: { not: null } },
-    }),
-    signaturesByNeighborhood(),
-  ]);
+  const [stats, pending, pendingMessages, pendingSigMessages, byHood, pendingSuggestions] =
+    await Promise.all([
+      campaignStats(),
+      prisma.rescueSignature.count({ where: { confirmedAt: null } }),
+      prisma.rescueMessage.count({ where: { moderation: "PENDING" } }),
+      prisma.rescueSignature.count({
+        where: { confirmedAt: { not: null }, messageModeration: "PENDING", message: { not: null } },
+      }),
+      signaturesByNeighborhood(),
+      prisma.rescueSuggestion.count({ where: { moderation: "PENDING" } }),
+    ]);
   const mail = mailMode();
   return (
     <div className="space-y-10">
@@ -62,6 +64,12 @@ export default async function RescueOverview() {
             <span>Mensagens do abaixo-assinado para moderar</span>
             <Link href="/admin/resgate/depoimentos" className="font-medium underline">
               {pendingSigMessages}
+            </Link>
+          </li>
+          <li className="flex items-center justify-between py-3">
+            <span>Sugestões de solução para moderar</span>
+            <Link href="/admin/resgate/sugestoes" className="font-medium underline">
+              {pendingSuggestions}
             </Link>
           </li>
           <li className="flex items-center justify-between py-3">

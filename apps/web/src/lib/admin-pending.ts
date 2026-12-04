@@ -15,6 +15,7 @@ export async function adminPending() {
     runsFailed,
     rescueMessages,
     rescueSigMessages,
+    rescueSuggestions,
   ] = await Promise.all([
     prisma.plainSummary.count({ where: { status: "AWAITING_REVIEW" } }),
     prisma.agentSubmission.count({ where: { status: "pending" } }),
@@ -29,6 +30,7 @@ export async function adminPending() {
     prisma.rescueSignature.count({
       where: { confirmedAt: { not: null }, messageModeration: "PENDING", message: { not: null } },
     }),
+    prisma.rescueSuggestion.count({ where: { moderation: "PENDING" } }),
   ]);
   return {
     summaries,
@@ -39,7 +41,7 @@ export async function adminPending() {
     corrections,
     moderation,
     runsFailed,
-    rescue: rescueMessages + rescueSigMessages,
+    rescue: rescueMessages + rescueSigMessages + rescueSuggestions,
   };
 }
 export type AdminPending = Awaited<ReturnType<typeof adminPending>>;

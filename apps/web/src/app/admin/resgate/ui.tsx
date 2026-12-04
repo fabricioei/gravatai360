@@ -8,6 +8,11 @@ const TABS = [
   { href: "/admin/resgate/molduras", label: "Molduras" },
   { href: "/admin/resgate/projeto-de-lei", label: "Projeto de Lei" },
   { href: "/admin/resgate/linha-do-tempo", label: "Linha do tempo" },
+  { href: "/admin/resgate/vereadores", label: "Vereadores" },
+  { href: "/admin/resgate/compromissos", label: "Compromissos" },
+  { href: "/admin/resgate/documentos", label: "Documentos" },
+  { href: "/admin/resgate/indicadores", label: "Indicadores" },
+  { href: "/admin/resgate/sugestoes", label: "Sugestões" },
   { href: "/admin/resgate/configuracoes", label: "Configurações" },
 ] as const;
 export type RescueTab = (typeof TABS)[number]["href"];

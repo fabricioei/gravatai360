@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { prisma, type Prisma } from "@g360/database";
 import { RESCUE, normalizeEmailForDedupe } from "@g360/shared";
+import { listActiveByOffice } from "./legislative";
 import { SITE } from "./site";
 
 /** Endereço absoluto de uma página da campanha. */
@@ -242,4 +243,96 @@ export async function neighborhoodSuggestions() {
     .findMany({ orderBy: { name: "asc" }, select: { name: true } })
     .catch(() => []);
   return rows.map((r) => r.name);
+}
+
+// ——— Etapa 2: vereadores, compromissos, documentos, indicadores, sugestões ———
+
+/**
+ * Vereadores em exercício com o posicionamento público documentado (separado do voto oficial).
+ * Sem registro de posicionamento = "Sem manifestação pública localizada" (nunca oposição).
+ */
+export async function rescueCouncilors(projectId: string | null) {
+  const reps = await listActiveByOffice(["COUNCILOR"]).catch(() => []);
+  if (reps.length === 0) return [];
+  const ids = reps.map((r) => r.id);
+  const [positions, contacts, votes] = await Promise.all([
+    prisma.rescueRepPosition.findMany({ where: { representativeId: { in: ids } } }),
+    prisma.representativeContact.findMany({
+      where: {
+        representativeId: { in: ids },
+        isInstitutional: true,
+        channel: { in: ["EMAIL", "WHATSAPP", "PHONE", "WEBSITE"] },
+      },
+      orderBy: { channel: "asc" },
+    }),
+    projectId
+      ? prisma.legislativeVote.findMany({
+          where: { projectId, representativeId: { in: ids }, project: { status: "PUBLISHED" } },
+          orderBy: { votedAt: "desc" },
+        })
+      : Promise.resolve([]),
+  ]);
+  const pos = new Map(positions.map((p) => [p.representativeId, p]));
+  return reps.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.ballotName,
+    photoUrl: r.photoUrl,
+    party: r.term.party?.acronym ?? null,
+    position: pos.get(r.id) ?? null,
+    contacts: contacts.filter((c) => c.representativeId === r.id),
+    votes: votes.filter((v) => v.representativeId === r.id),
+  }));
+}
+export type RescueCouncilor = Awaited<ReturnType<typeof rescueCouncilors>>[number];
+
+export async function listCommitments() {
+  return prisma.rescueCommitment.findMany({
+    where: { published: true },
+    orderBy: [{ announcedAt: "desc" }, { createdAt: "desc" }],
+  });
+}
+
+export interface DocFilters {
+  q?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+}
+
+export async function listDocuments(f: DocFilters = {}, take = 200) {
+  const date: { gte?: Date; lte?: Date } = {};
+  if (f.from && /^\d{4}-\d{2}-\d{2}$/.test(f.from)) date.gte = new Date(`${f.from}T00:00:00Z`);
+  if (f.to && /^\d{4}-\d{2}-\d{2}$/.test(f.to)) date.lte = new Date(`${f.to}T00:00:00Z`);
+  const q = f.q?.trim().slice(0, 80);
+  return prisma.rescueDocument.findMany({
+    where: {
+      published: true,
+      ...(f.category ? { category: f.category as never } : {}),
+      ...(date.gte || date.lte ? { date } : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: "insensitive" as const } },
+              { summary: { contains: q, mode: "insensitive" as const } },
+              { sourceLabel: { contains: q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    },
+    orderBy: [{ date: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    take,
+  });
+}
+
+export async function listIndicators() {
+  return prisma.rescueIndicator.findMany({ orderBy: { sortOrder: "asc" } });
+}
+
+export async function listApprovedSuggestions() {
+  return prisma.rescueSuggestion.findMany({
+    where: { moderation: "APPROVED" },
+    orderBy: { createdAt: "desc" },
+    take: 60,
+  });
 }
