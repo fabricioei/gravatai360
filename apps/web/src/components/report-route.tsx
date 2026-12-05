@@ -23,10 +23,13 @@ export function ReportRoute({
   agency,
   heading = "Para onde vai",
   headingLevel = 3,
+  plain = false,
 }: {
   agency: AgencyInfo | null;
   heading?: string;
   headingLevel?: 2 | 3;
+  /** Sem moldura (só fios), para páginas no padrão "Luz sem excessos". */
+  plain?: boolean;
 }) {
   const H = headingLevel === 2 ? "h2" : "h3";
   const who = agency
@@ -49,8 +52,14 @@ export function ReportRoute({
     },
   ];
   return (
-    <div className="space-y-4 rounded-[1.375rem] border border-border bg-surface p-5">
-      <H className="font-semibold">{heading}</H>
+    <div
+      className={
+        plain ? "space-y-4" : "space-y-4 rounded-[1.375rem] border border-border bg-surface p-5"
+      }
+    >
+      <H className={plain ? "text-xl font-semibold tracking-[-0.02em]" : "font-semibold"}>
+        {heading}
+      </H>
       {agency && (
         <p className="text-sm">
           <span className="text-muted-foreground">Quem resolve: </span>

@@ -241,6 +241,10 @@ test("ocorrência com foto: protocolo, sem EXIF, moderação, encaminhamento, ap
   await expect(page.getByRole("heading", { name: "Quem resolve" })).toBeVisible();
   await expect(page.getByText("Quem resolve: Secretaria Municipal de Teste (SMTE)")).toBeVisible();
   await expect(page.getByText("Próxima etapa esperada: Vereador respondeu.")).toBeVisible();
+  // Mapa com o local aproximado (ponto arredondado, cerca de 100 m)
+  await expect(page.getByRole("heading", { name: "Onde fica" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Mapa com o local aproximado/ })).toBeVisible();
+  await expect(page.getByText(/Ponto aproximado, cerca de 100 m/)).toBeVisible();
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
     new RegExp(tag),

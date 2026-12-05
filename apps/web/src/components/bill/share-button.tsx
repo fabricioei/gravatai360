@@ -12,12 +12,15 @@ export function ShareButton({
   title,
   text,
   imageBase,
+  fullWidth = false,
 }: {
   url: string;
   title: string;
   text: string;
   /** Rota das imagens de compartilhamento (?formato=quadrado|retrato|story). */
   imageBase?: string;
+  /** Ocupa a largura toda (botões lado a lado em grade). */
+  fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -91,6 +94,7 @@ export function ShareButton({
         type="button"
         variant="outline"
         size="md"
+        className={fullWidth ? "w-full" : undefined}
         onClick={share}
         aria-expanded={open}
         aria-haspopup="true"
