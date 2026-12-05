@@ -23,7 +23,8 @@ export function SiteHeader() {
           <NavLinks />
         </nav>
         <div className="ml-auto flex items-center gap-0.5">
-          <div className="hidden items-center sm:flex">
+          {/* Entre 1024 e 1280 px o menu principal ocupa a linha: os controles de leitura saem (como no celular). */}
+          <div className="hidden items-center sm:flex lg:hidden xl:flex">
             <A11yControls />
             <span className="mx-1.5 h-5 w-px bg-border" aria-hidden="true" />
           </div>

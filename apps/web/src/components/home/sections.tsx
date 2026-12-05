@@ -2,13 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { formatBRL, formatDay, type RevenueLine } from "@g360/shared";
-import { IndexList } from "@/components/index-list";
 import { formatShortBRL } from "./hero";
 import { formatPercent } from "@/components/rreo";
-import { SHORTCUTS } from "@/lib/site";
+import { SPLIT } from "./split";
 import { UPDATE_CATEGORY, type UpdateItem } from "@/lib/updates";
 
-/** Seção da inicial: selo, título grande e descrição à esquerda, ação em pílula à direita e o conteúdo abaixo. */
+/**
+ * Seção da inicial em duas colunas (editorial): selo, título, descrição e ação à esquerda, presos ao
+ * rolar; o conteúdo ocupa a coluna larga da direita. Abaixo de 80rem, empilha como antes.
+ */
 export function HomeSection({
   id,
   label,
@@ -28,46 +30,36 @@ export function HomeSection({
 }) {
   return (
     <section className="container-page mt-24 sm:mt-36" aria-labelledby={id}>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <div data-reveal className="max-w-2xl">
-          <p className="label-mono text-muted-foreground">{label}</p>
-          <h2 id={id} className="display-2 mt-3">
-            {title}
-          </h2>
-          {description && (
-            <p className="mt-4 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-              {description}
-            </p>
-          )}
+      <div className={SPLIT}>
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 xl:sticky xl:top-28 xl:block">
+            <div data-reveal className="max-w-2xl">
+              <p className="label-mono text-muted-foreground">{label}</p>
+              <h2 id={id} className="display-2 mt-3">
+                {title}
+              </h2>
+              {description && (
+                <p className="mt-4 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </div>
+            {action && (
+              <Link
+                href={action.href}
+                className="press group inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-[0.9375rem] font-medium transition-colors hover:border-foreground/25 xl:mt-8"
+              >
+                {action.label}
+                <ArrowRight
+                  className="size-4 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
+          </div>
         </div>
-        {action && (
-          <Link
-            href={action.href}
-            className="press group inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-[0.9375rem] font-medium transition-colors hover:border-foreground/25"
-          >
-            {action.label}
-            <ArrowRight
-              className="size-4 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
-              aria-hidden="true"
-            />
-          </Link>
-        )}
+        <div className="mt-8 min-w-0 sm:mt-12 xl:mt-0">{children}</div>
       </div>
-      <div className="mt-8 sm:mt-12">{children}</div>
-    </section>
-  );
-}
-
-/** Índice do portal: linhas numeradas em vez de uma grade de cartões. */
-export function HomeIndex() {
-  return (
-    <section className="container-page mt-16 sm:mt-20" aria-labelledby="atalhos">
-      <h2 id="atalhos" className="section-title mb-6">
-        Mais atalhos
-      </h2>
-      <IndexList
-        items={SHORTCUTS.map((s) => ({ href: s.href, title: s.label, text: s.description }))}
-      />
     </section>
   );
 }

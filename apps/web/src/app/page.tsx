@@ -1,6 +1,6 @@
 import { feedFilterSchema, revenueLines } from "@g360/shared";
 import { HomeDoors, HomeHero, type HeroReport, type HeroRevenue } from "@/components/home/hero";
-import { HomeIndex, HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
+import { HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
 import { IndicatorCard } from "@/components/indicator-card";
 import { FeedList } from "@/components/feed";
 import { FeedFilters } from "@/components/feed-filters";
@@ -78,15 +78,24 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         }
       : null;
 
+  const payrollMonthly = payroll?.monthlyTotal ?? payroll?.prefeitura?.cost.monthlyAverage ?? null;
+  const heroPayroll =
+    payrollMonthly !== null && payroll?.prefeitura
+      ? {
+          monthly: payrollMonthly,
+          label: `${payroll.samePeriod ? "Prefeitura + Câmara" : "Prefeitura"} · ${periodLabel(payroll.prefeitura.cost)}`,
+        }
+      : null;
+
   // Sem itens no feed editorial, a linha do tempo usa a central de atualizações (registros oficiais).
   const updates =
     feed.length === 0 && !filtering ? await listUpdates(undefined, 6).catch(() => []) : [];
 
   return (
-    <>
-      <HomeHero revenue={hero} vote={vote} report={report} />
+    // data-page-wide: a inicial (e o cabeçalho/rodapé dela) usa a largura da tela, sem faixas vazias.
+    <div data-page-wide>
+      <HomeHero revenue={hero} vote={vote} report={report} payroll={heroPayroll} />
       <HomeDoors />
-      <HomeIndex />
 
       <HomeSection
         id="indicadores"
@@ -188,6 +197,6 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
       >
         <VoicesPreview rows={voices.rows} total={voices.total} />
       </HomeSection>
-    </>
+    </div>
   );
 }
