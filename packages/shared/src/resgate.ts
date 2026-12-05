@@ -58,6 +58,8 @@ export const RESCUE_INSTITUTIONS = [
       { label: "Instagram", url: "https://www.instagram.com/resgateadf/" },
       { label: "Facebook", url: "https://www.facebook.com/resgateadf/" },
     ],
+    /** Post público do próprio grupo, exibido pela incorporação oficial do Instagram (não copiamos a foto). */
+    post: "Df-HmCkNbbj",
   },
   {
     value: "cvsr-rs",
@@ -77,6 +79,7 @@ export const RESCUE_INSTITUTIONS = [
       { label: "Instagram", url: "https://www.instagram.com/corpovoluntarioresgate/" },
       { label: "Facebook", url: "https://www.facebook.com/cvsrrs/" },
     ],
+    post: "DgNSNEzBJtY",
   },
 ] as const;
 

@@ -433,6 +433,19 @@ export default async function RescuePage() {
                   <p className="text-sm text-muted-foreground">{g.full}</p>
                 </div>
               </div>
+              <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-muted">
+                <iframe
+                  src={`https://www.instagram.com/p/${g.post}/embed/`}
+                  title={`Post do ${g.name} no Instagram`}
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                  className="block h-[34rem] w-full sm:h-[38rem]"
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Post público do próprio grupo, exibido pelo Instagram.
+              </p>
               <ul className="mt-6 space-y-3">
                 {g.facts.map((f) => (
                   <li key={f} className="flex gap-3 leading-relaxed">
