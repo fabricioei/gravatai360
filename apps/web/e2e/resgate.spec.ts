@@ -7,6 +7,8 @@ import { lastMailTo, signUpAdminWithMfa, sql } from "./helpers";
 async function a11yAndOverflow(page: Page) {
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    // Conteúdo do Instagram (incorporação oficial) é de terceiros: fora do nosso alcance.
+    .exclude('iframe[src^="https://www.instagram.com/"]')
     .analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   const wide = await page.evaluate(() => {
@@ -41,8 +43,10 @@ test("campanha: primeira dobra, acessibilidade e sem rolagem lateral", async ({ 
     await expect(page.getByRole("link", { name })).toBeVisible();
   await expect(page.getByText("Assinaturas confirmadas").first()).toBeVisible();
   await expect(page.getByText("Situação da proposta")).toBeVisible();
-  // Nada inventado: etapas sem fonte ficam aguardando definição.
-  await expect(page.getByText("Interdição dos serviços")).toBeVisible();
+  // Etapa com fonte aparece concluída; etapas sem fonte ficam aguardando definição.
+  await expect(page.locator("#etapa-interdicao")).toContainText("Interdição dos serviços");
+  await expect(page.locator("#etapa-interdicao")).toContainText("Concluído");
+  await expect(page.locator("#etapa-retomada")).toContainText("Aguardando definição");
   await expect(page.locator("meta[property='og:title']")).toHaveAttribute(
     "content",
     "Gravataí pela Vida — Eu Apoio o Resgate Voluntário",

@@ -43,14 +43,43 @@ export const RESCUE_INSTITUTIONS = [
   {
     value: "anjos-do-asfalto",
     name: "Anjos do Asfalto",
-    full: "Anjos do Asfalto",
+    full: "Associação de Resgate Metropolitano Anjos do Asfalto",
     logo: "/resgate/grupos/anjos-do-asfalto.webp",
+    facts: [
+      "Faz resgates voluntários em Gravataí, Cachoeirinha e outras cidades da Região Metropolitana.",
+      "Suspendeu as atividades depois da notificação de interdição da Secretaria da Saúde de Gravataí, em 17/11/2026.",
+      "Diz que quer regularizar o que for necessário e voltar a atender com segurança.",
+    ],
+    source: {
+      label: "ABC+, 25/11/2026",
+      url: "https://www.abcmais.com/regiao/grupo-voluntario-anjos-do-asfalto-suspende-resgates-apos-interdicao-em-gravatai-prefeitura-aponta-falta-de-regulacao-medica/",
+    },
+    links: [
+      { label: "Instagram", url: "https://www.instagram.com/resgateadf/" },
+      { label: "Facebook", url: "https://www.facebook.com/resgateadf/" },
+    ],
+    /** Post público do próprio grupo, exibido pela incorporação oficial do Instagram (não copiamos a foto). */
+    post: "Df-HmCkNbbj",
   },
   {
     value: "cvsr-rs",
     name: "CVSR-RS",
     full: "Corpo Voluntário de Socorro e Resgate",
     logo: "/resgate/grupos/cvsr-rs.webp",
+    facts: [
+      "Atua desde 2001, com cerca de 70 voluntários formados em atendimento pré-hospitalar e suporte básico de vida.",
+      "Atendia de 60 a 80 ocorrências por mês em Gravataí, Cachoeirinha e na RS-118, de quinta às 8h a domingo às 20h.",
+      "Suspendeu as atividades em 23/11/2026, após interdição da Vigilância Sanitária de Gravataí.",
+    ],
+    source: {
+      label: "Encontra Cachoeirinha, 27/11/2026 (dados informados pela presidente do grupo)",
+      url: "https://www.encontracachoeirinha.com.br/resgate-voluntario-em-gravatai-segundo-grupo-e-interditado/",
+    },
+    links: [
+      { label: "Instagram", url: "https://www.instagram.com/corpovoluntarioresgate/" },
+      { label: "Facebook", url: "https://www.facebook.com/cvsrrs/" },
+    ],
+    post: "DgNSNEzBJtY",
   },
 ] as const;
 

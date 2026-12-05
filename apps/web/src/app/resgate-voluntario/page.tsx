@@ -264,7 +264,7 @@ export default async function RescuePage() {
                     </span>
                     <span className="leading-tight">
                       <span className="block font-semibold">{g.name}</span>
-                      {g.full !== g.name && (
+                      {g.value === "cvsr-rs" && (
                         <span className="block text-xs text-muted-foreground">{g.full}</span>
                       )}
                     </span>
@@ -398,6 +398,88 @@ export default async function RescuePage() {
             </p>
             <p className="mt-5 border-l-2 border-[#ff8a98] pl-4 font-medium">{RESCUE.headline}</p>
           </div>
+        </div>
+      </section>
+
+      {/* ——— Quem são os grupos ——— */}
+      <section
+        id="grupos"
+        aria-labelledby="rv-grupos"
+        className="container-page scroll-mt-20 pt-16 sm:pt-24"
+      >
+        <SectionHead
+          id="rv-grupos"
+          label="Os grupos"
+          title="Quem faz o resgate voluntário em Gravataí"
+          description="Dois grupos de socorristas voluntários atendiam a cidade até as interdições de novembro de 2026."
+        />
+        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {RESCUE_INSTITUTIONS.map((g) => (
+            <article
+              key={g.value}
+              className="flex flex-col rounded-[1.75rem] border border-border p-6 sm:p-8"
+            >
+              <div className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
+                <img
+                  src={g.logo}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="size-16 shrink-0 object-contain"
+                />
+                <div className="min-w-0">
+                  <h3 className="text-xl font-semibold tracking-tight">{g.name}</h3>
+                  <p className="text-sm text-muted-foreground">{g.full}</p>
+                </div>
+              </div>
+              <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-muted">
+                <iframe
+                  src={`https://www.instagram.com/p/${g.post}/embed/`}
+                  title={`Post do ${g.name} no Instagram`}
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                  className="block h-[34rem] w-full sm:h-[38rem]"
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Post público do próprio grupo, exibido pelo Instagram.
+              </p>
+              <ul className="mt-6 space-y-3">
+                {g.facts.map((f) => (
+                  <li key={f} className="flex gap-3 leading-relaxed">
+                    <span
+                      aria-hidden="true"
+                      className="mt-2.5 size-1.5 shrink-0 rounded-full bg-[#c8102e]"
+                    />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-6">
+                <div className="flex flex-wrap gap-2">
+                  {g.links.map((l) => (
+                    <a
+                      key={l.url}
+                      href={l.url}
+                      rel="noopener"
+                      target="_blank"
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
+                    >
+                      <ExternalLink aria-hidden="true" /> {l.label}
+                    </a>
+                  ))}
+                </div>
+                <p className="mt-4 text-xs text-muted-foreground">
+                  Fonte:{" "}
+                  <a href={g.source.url} rel="noopener" className="underline underline-offset-2">
+                    {g.source.label}
+                  </a>
+                </p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
