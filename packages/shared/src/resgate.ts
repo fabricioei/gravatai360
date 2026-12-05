@@ -8,9 +8,9 @@ import { emailSchema } from "./schemas";
 export const RESCUE = {
   path: "/resgate-voluntario",
   name: "Gravataí pela Vida",
-  headline: "Salvar vidas não pode depender de quem está no governo.",
+  headline: "Quando alguém precisa de socorro, ninguém pergunta quem governa.",
   subtitle:
-    "Juntos, podemos transformar o resgate voluntário em uma política pública permanente de Gravataí.",
+    "Juntos, podemos garantir que o resgate voluntário de Gravataí continue, com segurança e reconhecimento, em qualquer gestão.",
   motto: "Governos passam. A necessidade de salvar vidas permanece.",
   ogTitle: "Gravataí pela Vida — Eu Apoio o Resgate Voluntário",
   ogDescription:
