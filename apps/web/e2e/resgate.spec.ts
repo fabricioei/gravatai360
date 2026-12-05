@@ -177,7 +177,7 @@ test("mural com foto autorizada passa pela moderação; painel edita a linha do 
   });
   await expect(page.getByRole("status").filter({ hasText: "Foto carregada" })).toBeVisible();
   await page.getByLabel("Mensagem de apoio").fill(text);
-  await page.getByLabel("Anjos do Asfalto").check();
+  await page.getByRole("radio", { name: "Anjos do Asfalto" }).check();
   await page.waitForTimeout(3100);
   await page
     .getByRole("checkbox", { name: "Autorizo publicar este recado no mural da campanha." })
@@ -265,10 +265,12 @@ test("etapa 2: vereadores, contato, impacto, sugestões e documentos", async ({
     "href",
     /^mailto:alfa@example\.org\?subject=/,
   );
-  // Impacto sem dado conferido.
-  await expect(
-    page.locator("#impacto").getByText("Dados aguardando confirmação").first(),
-  ).toBeVisible();
+  // Impacto: só números publicados, cada um com fonte; o que falta é dito.
+  const impacto = page.locator("#impacto");
+  await expect(impacto.getByText("60 a 80", { exact: true })).toBeVisible();
+  await expect(impacto.getByRole("link", { name: /Encontra Cachoeirinha/ }).first()).toBeVisible();
+  await expect(impacto.getByText(/Ainda sem dado com fonte: .*tempo médio/)).toBeVisible();
+  await expect(impacto.getByText("Dados aguardando confirmação")).toHaveCount(0);
 
   // Sugestão pública → moderação.
   await page.goto("/resgate-voluntario#solucoes");

@@ -31,6 +31,7 @@ import { buttonVariants, cn } from "@g360/ui";
 import {
   RESCUE,
   RESCUE_GROUPS,
+  RESCUE_IMPACT,
   RESCUE_INSTITUTIONS,
   RESCUE_PILLARS,
   RESCUE_STEP_STATUS_LABEL,
@@ -154,6 +155,15 @@ export default async function RescuePage() {
     listDocuments({}, 6),
     listApprovedSuggestions(),
   ]);
+  const publishedIndicators = indicators.filter((i) => i.published && i.value !== null && i.source);
+  // Voluntários, atendimentos e ambulâncias já aparecem por grupo, com fonte.
+  const missingIndicators = indicators
+    .filter(
+      (i) =>
+        !publishedIndicators.includes(i) &&
+        !["voluntarios", "atendimentos", "ambulancias"].includes(i.key),
+    )
+    .map((i) => i.label);
   const [byHood, byDay, hasMap, updates] = await Promise.all([
     signaturesByNeighborhood(),
     signaturesByDay(),
@@ -828,11 +838,79 @@ export default async function RescuePage() {
           id="rv-impacto"
           label="Impacto social"
           title="O que o resgate voluntário representa"
-          description="Cada número mostra fonte, período, data de atualização e metodologia. Sem dado conferido, não inventamos."
+          description="Números publicados pela imprensa, com a fonte e a data de cada um. Números de datas diferentes não são somados nem projetados."
         />
-        <div className="mt-10">
-          <ImpactDashboard items={indicators} />
+        <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-2">
+          {RESCUE_IMPACT.groups.map((ig) => {
+            const g = RESCUE_INSTITUTIONS.find((x) => x.value === ig.group)!;
+            return (
+              <article key={ig.group} aria-labelledby={`impacto-${ig.group}`}>
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- logo estático pequeno */}
+                  <img
+                    src={g.logo}
+                    alt=""
+                    width={44}
+                    height={44}
+                    className="size-11 object-contain"
+                  />
+                  <h3 id={`impacto-${ig.group}`} className="text-lg font-semibold">
+                    {g.name}
+                  </h3>
+                </div>
+                <dl className="mt-4 divide-y divide-border border-y border-border">
+                  {ig.items.map((it) => (
+                    <div
+                      key={it.label}
+                      className="grid grid-cols-1 gap-x-6 py-4 sm:grid-cols-[11rem_minmax(0,1fr)]"
+                    >
+                      <dt className="figure text-3xl leading-tight text-[#0a2a66]">{it.figure}</dt>
+                      <dd>
+                        <p className="font-medium">{it.label}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Fonte:{" "}
+                          <a href={it.source.url} rel="noopener" className="underline">
+                            {it.source.label}
+                          </a>
+                        </p>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            );
+          })}
         </div>
+        <div className="mt-12 rounded-[1.75rem] bg-[#0a2a66] p-6 text-white sm:p-10">
+          <h3 className="label-mono text-white/75">Os dois grupos, juntos</h3>
+          <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-4">
+            {RESCUE_IMPACT.together.figures.map((f) => (
+              <div key={f.label}>
+                <dt className="sr-only">{f.label}</dt>
+                <dd className="figure text-4xl sm:text-5xl">{f.figure}</dd>
+                <dd className="mt-1 text-white/85">{f.label}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-5 max-w-2xl text-sm text-white/85">
+            {RESCUE_IMPACT.together.text} Fonte:{" "}
+            <a href={RESCUE_IMPACT.together.source.url} rel="noopener" className="underline">
+              {RESCUE_IMPACT.together.source.label}
+            </a>
+            .
+          </p>
+        </div>
+        {publishedIndicators.length > 0 && (
+          <div className="mt-12">
+            <ImpactDashboard items={publishedIndicators} />
+          </div>
+        )}
+        {missingIndicators.length > 0 && (
+          <p className="mt-8 text-sm text-muted-foreground">
+            Ainda sem dado com fonte: {missingIndicators.join(", ").toLowerCase()}. Esses números
+            entram aqui quando forem publicados por uma fonte que possamos citar.
+          </p>
+        )}
       </section>
 
       {/* ——— Como podemos resolver ——— */}
