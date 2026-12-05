@@ -14,6 +14,9 @@ import { VOTE_COLOR } from "@/components/bill/scoreboard";
 import { projectTitle } from "@/components/legislative";
 import { CityPicture, PhotoCredit } from "@/components/city-photo";
 import { CITY_PHOTOS } from "@/lib/city-photos";
+import { IndexList } from "@/components/index-list";
+import { SHORTCUTS } from "@/lib/site";
+import { SPLIT } from "./split";
 
 export interface HeroRevenue {
   exercicio: number;
@@ -171,6 +174,36 @@ function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
   );
 }
 
+export interface HeroPayroll {
+  monthly: number;
+  /** "Prefeitura + Câmara · 12 meses até agosto de 2026". */
+  label: string;
+}
+
+function PayrollCard({ payroll }: { payroll: HeroPayroll }) {
+  return (
+    <article data-reveal className="py-8">
+      <h3 className="text-xs font-medium text-muted-foreground">Custo da folha por mês</h3>
+      <p className="mt-1.5 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums">
+        <data value={payroll.monthly} title={formatBRL(payroll.monthly)}>
+          {formatShortBRL(payroll.monthly)}
+        </data>
+      </p>
+      <p className="mt-4 text-xs text-muted-foreground">{payroll.label} · RGF</p>
+      <Link
+        href="/folha"
+        className="group mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent-strong"
+      >
+        Quanto ganha cada cargo
+        <ArrowUpRight
+          className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
+      </Link>
+    </article>
+  );
+}
+
 function ReportCard({ report }: { report: HeroReport }) {
   return (
     <article data-reveal className="py-8">
@@ -202,12 +235,22 @@ export function HomeHero({
   revenue,
   vote,
   report,
+  payroll = null,
 }: {
   revenue: HeroRevenue | null;
   vote: HeroVote | null;
   report: HeroReport | null;
+  payroll?: HeroPayroll | null;
 }) {
   const hasRevenue = revenue !== null && revenue.arrecadado !== null;
+  // No máximo três colunas, todas com dado real; a folha entra quando não há ocorrência do bairro.
+  const columns = [
+    vote && <VoteCard key="vote" vote={vote} />,
+    hasRevenue && <RevenueCard key="revenue" revenue={revenue} />,
+    payroll && !report && <PayrollCard key="payroll" payroll={payroll} />,
+    report && <ReportCard key="report" report={report} />,
+  ].filter(Boolean);
+  const gridCols = ["", "", "lg:grid-cols-2", "lg:grid-cols-3"][columns.length] ?? "lg:grid-cols-3";
   const photo = CITY_PHOTOS.itacolomi;
   return (
     <>
@@ -276,28 +319,29 @@ export function HomeHero({
         <h2 id="agora" className="label-mono text-muted-foreground">
           Agora na cidade
         </h2>
-        {(vote || hasRevenue || report) && (
-          <div className="mt-4 grid grid-cols-1 border-y border-border lg:grid-cols-3 lg:divide-x lg:divide-border [&>*+*]:border-t [&>*+*]:border-border lg:[&>*+*]:border-t-0">
-            {vote && (
-              <div className="min-w-0 lg:pr-8">
-                <VoteCard vote={vote} />
+        {columns.length > 0 && (
+          <div
+            className={`mt-4 grid grid-cols-1 border-y border-border ${gridCols} lg:divide-x lg:divide-border [&>*+*]:border-t [&>*+*]:border-border lg:[&>*+*]:border-t-0`}
+          >
+            {columns.map((c, i) => (
+              <div key={i} className="min-w-0 lg:px-8 lg:first:pl-0 lg:last:pr-0 2xl:px-12">
+                {c}
               </div>
-            )}
-            {hasRevenue && (
-              <div className="min-w-0 lg:px-8 lg:first:pl-0 lg:last:pr-0">
-                <RevenueCard revenue={revenue} />
-              </div>
-            )}
-            {report && (
-              <div className="min-w-0 lg:pl-8">
-                <ReportCard report={report} />
-              </div>
-            )}
+            ))}
           </div>
         )}
-        <div className="mt-10 max-w-2xl">
-          <p className="mb-3 text-lg font-semibold tracking-[-0.02em]">Pergunte sobre Gravataí</p>
-          <SmartSearch />
+        <div className="mt-10 xl:mt-14 xl:grid xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] xl:items-start xl:gap-x-20 2xl:gap-x-28">
+          <div className="mb-3 xl:mb-0">
+            <p className="text-lg font-semibold tracking-[-0.02em] xl:text-2xl">
+              Pergunte sobre Gravataí
+            </p>
+            <p className="mt-2 hidden max-w-sm text-pretty leading-relaxed text-muted-foreground xl:block">
+              Escreva do seu jeito. A busca procura nos dados oficiais publicados no portal.
+            </p>
+          </div>
+          <div className="max-w-2xl xl:max-w-none">
+            <SmartSearch />
+          </div>
         </div>
       </section>
     </>
@@ -328,49 +372,75 @@ export function HomeDoors() {
   ];
   return (
     <section className="container-page mt-24 sm:mt-36" aria-labelledby="portas">
-      <div className="max-w-2xl">
-        <h2 id="portas" data-reveal className="display-2 max-w-[16ch]">
-          Tudo o que importa, em três toques.
-        </h2>
-        <p data-reveal className="mt-4 text-lg text-muted-foreground">
-          Sem juridiquês. Sem planilha. Só o que muda na sua vida.
-        </p>
-      </div>
-      <ul data-stagger className="mt-10 grid grid-cols-1 gap-x-4 gap-y-8 sm:mt-14 md:grid-cols-3">
-        {doors.map((d) => (
-          <li key={d.href}>
-            <Link
-              href={d.href}
-              className="group relative isolate flex aspect-square flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[#0b192c] p-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:aspect-[16/11] sm:rounded-[1.75rem] sm:p-7 md:aspect-[4/5]"
-            >
-              <CityPicture
-                photo={d.photo}
-                sizes="(min-width: 48rem) 48vw, 130vw"
-                className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_42%,rgb(5_12_22/0)_72%)]"
-              />
-              <span className="flex items-start justify-between gap-4">
-                <span className="text-[1.625rem] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[1.75rem]">
-                  {d.title}
-                </span>
-                <ArrowUpRight
-                  className="mt-1 size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="mt-2 block text-[0.9375rem] leading-relaxed text-white/85">
-                {d.text}
-              </span>
-            </Link>
-            <p className="mt-2.5 px-1 text-xs text-muted-foreground">
-              {d.photo.caption} <PhotoCredit photo={d.photo} />
+      <div className={SPLIT}>
+        <div>
+          <div className="max-w-2xl xl:sticky xl:top-28">
+            <p className="label-mono text-muted-foreground">Comece por aqui</p>
+            <h2 id="portas" data-reveal className="display-2 mt-3 max-w-[16ch]">
+              Tudo o que importa, em três toques.
+            </h2>
+            <p data-reveal className="mt-4 text-lg text-muted-foreground">
+              Sem juridiquês. Sem planilha. Só o que muda na sua vida.
             </p>
-          </li>
-        ))}
-      </ul>
+          </div>
+        </div>
+        <div className="min-w-0">
+          {/* Celular: as portas deslizam de lado (a página fica mais curta); a partir de md, em três colunas. */}
+          <ul
+            data-stagger
+            className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:mt-12 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:mt-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {doors.map((d) => (
+              <li key={d.href} className="w-[82%] shrink-0 snap-start sm:w-[60%] md:w-auto">
+                <Link
+                  href={d.href}
+                  className="group relative isolate flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[#0b192c] p-6 text-white md:aspect-[4/5] xl:p-6 2xl:p-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:rounded-[1.75rem] sm:p-7"
+                >
+                  <CityPicture
+                    photo={d.photo}
+                    sizes="(min-width: 80rem) 22vw, (min-width: 48rem) 32vw, 82vw"
+                    className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_42%,rgb(5_12_22/0)_72%)]"
+                  />
+                  <span className="flex items-start justify-between gap-4">
+                    <span className="text-[1.5rem] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[1.75rem] xl:text-[1.375rem] 2xl:text-[1.75rem]">
+                      {d.title}
+                    </span>
+                    <ArrowUpRight
+                      className="mt-1 size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="mt-2 block text-[0.9375rem] leading-relaxed text-white/85">
+                    {d.text}
+                  </span>
+                </Link>
+                <p className="mt-2.5 px-1 text-xs text-muted-foreground">
+                  {d.photo.caption} <PhotoCredit photo={d.photo} />
+                </p>
+              </li>
+            ))}
+          </ul>
+          <HomeIndex />
+        </div>
+      </div>
     </section>
+  );
+}
+
+/** Índice do portal: linhas numeradas em vez de uma grade de cartões (vai dentro das portas). */
+function HomeIndex() {
+  return (
+    <div className="mt-14 sm:mt-16">
+      <h3 id="atalhos" className="section-title mb-6">
+        Mais atalhos
+      </h3>
+      <IndexList
+        items={SHORTCUTS.map((s) => ({ href: s.href, title: s.label, text: s.description }))}
+      />
+    </div>
   );
 }
