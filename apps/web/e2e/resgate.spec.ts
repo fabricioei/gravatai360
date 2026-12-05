@@ -7,6 +7,8 @@ import { lastMailTo, signUpAdminWithMfa, sql } from "./helpers";
 async function a11yAndOverflow(page: Page) {
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    // Conteúdo do Instagram (incorporação oficial) é de terceiros: fora do nosso alcance.
+    .exclude('iframe[src^="https://www.instagram.com/"]')
     .analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   const wide = await page.evaluate(() => {
