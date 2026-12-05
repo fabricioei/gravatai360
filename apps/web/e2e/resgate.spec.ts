@@ -31,7 +31,7 @@ test("campanha: primeira dobra, acessibilidade e sem rolagem lateral", async ({ 
       name: /Governos passam\. A necessidade de salvar vidas permanece/i,
     }),
   ).toBeVisible();
-  await expect(page.getByText(/Salvar vidas não pode depender/).first()).toBeVisible();
+  await expect(page.getByText(/ninguém pergunta quem governa/).first()).toBeVisible();
   for (const name of [
     "Eu apoio essa causa",
     "Acompanhar o Projeto de Lei",

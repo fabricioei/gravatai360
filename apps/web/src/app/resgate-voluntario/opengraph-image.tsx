@@ -58,7 +58,7 @@ export default async function Image() {
             textTransform: "uppercase",
           }}
         >
-          Salvar vidas não pode depender de quem está no governo.
+          Governos passam. A necessidade de salvar vidas permanece.
         </div>
         <div
           style={{
