@@ -83,6 +83,84 @@ export const RESCUE_INSTITUTIONS = [
   },
 ] as const;
 
+/**
+ * Impacto social dos grupos, só com números publicados por terceiros (fonte, data e quem informou).
+ * Números de datas diferentes não são somados nem projetados.
+ */
+export const RESCUE_IMPACT = {
+  groups: [
+    {
+      group: "anjos-do-asfalto",
+      items: [
+        {
+          figure: "cerca de 170",
+          label: "voluntários",
+          source: {
+            label: "Beta Redação, 17/06/2026",
+            url: "https://www.betaredacao.com.br/anjos-do-asfalto/",
+          },
+        },
+        {
+          figure: "1.000",
+          label: "atendimentos em 2023, antes do fim do ano",
+          source: {
+            label: "+MTR, 28/12/2023",
+            url: "https://maismateria.com.br/anjos-do-asfalto-registram-mil-atendimentos-antes-do-encerramento-de-2023/",
+          },
+        },
+        {
+          figure: "desde 2004",
+          label: "salvando vidas no trânsito da região",
+          source: {
+            label: "Beta Redação, 17/06/2026",
+            url: "https://www.betaredacao.com.br/anjos-do-asfalto/",
+          },
+        },
+      ],
+    },
+    {
+      group: "cvsr-rs",
+      items: [
+        {
+          figure: "cerca de 70",
+          label: "voluntários formados em atendimento pré-hospitalar",
+          source: {
+            label: "Encontra Cachoeirinha, 27/11/2026 (informado pela presidente)",
+            url: "https://www.encontracachoeirinha.com.br/resgate-voluntario-em-gravatai-segundo-grupo-e-interditado/",
+          },
+        },
+        {
+          figure: "60 a 80",
+          label: "ocorrências por mês em Gravataí, Cachoeirinha e na RS-118",
+          source: {
+            label: "Encontra Cachoeirinha, 27/11/2026 (informado pela presidente)",
+            url: "https://www.encontracachoeirinha.com.br/resgate-voluntario-em-gravatai-segundo-grupo-e-interditado/",
+          },
+        },
+        {
+          figure: "desde 2001",
+          label: "atendendo em Gravataí (fundado em 10/03/2001)",
+          source: {
+            label: "Giro de Gravataí, 24/11/2026",
+            url: "https://girodegravatai.com.br/corpo-voluntario-de-socorro-e-resgate-tambem-suspende-atendimentos-em-gravatai-apos-interdicao-da-vigilancia-sanitaria-entenda-a-acao/",
+          },
+        },
+      ],
+    },
+  ],
+  together: {
+    figures: [
+      { figure: "cerca de 270", label: "voluntários parados" },
+      { figure: "5", label: "ambulâncias paradas" },
+    ],
+    text: "Soma dos dois grupos impedidos de atuar desde as interdições de novembro de 2026, segundo a reportagem.",
+    source: {
+      label: "Agora no Vale, 26/11/2026",
+      url: "https://agoranovale.com.br/noticias/riograndedosul/anjos-do-asfalto-e-outros-socorristas-voluntarios-sao-impedidos-de-atuar-no-rs/",
+    },
+  },
+} as const;
+
 export const RESCUE_STEP_STATUS_LABEL = {
   DONE: "Concluído",
   IN_PROGRESS: "Em andamento",
