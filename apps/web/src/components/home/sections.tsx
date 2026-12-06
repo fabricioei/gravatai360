@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
-import { formatBRL, formatDay, type RevenueLine } from "@g360/shared";
+import { formatBRL, formatDay, revenueSources, type RevenueLine } from "@g360/shared";
 import { formatShortBRL } from "./hero";
 import { formatPercent } from "@/components/rreo";
 import { SPLIT } from "./split";
 import { UPDATE_CATEGORY, type UpdateItem } from "@/lib/updates";
+import type { HomeFigure } from "@/lib/budget";
 
 /**
  * Seção da inicial em duas colunas (editorial): selo, título, descrição e ação à esquerda, presos ao
@@ -67,16 +68,10 @@ export function HomeSection({
 const sentence = (s: string) =>
   s === s.toLocaleUpperCase("pt-BR") ? s.charAt(0) + s.slice(1).toLocaleLowerCase("pt-BR") : s;
 
-const AGGREGATE = /^RECEITAS (CORRENTES|DE CAPITAL)\b/i;
-
 /** De onde vem o dinheiro: grupos de receita do relatório, com arrecadado sobre previsto. */
 export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
-  // Grupos do relatório, sem as duas linhas que somam os demais (evita contar em dobro).
-  const level1 = lines.filter((l) => l.level === 1 && (l.arrecadado ?? 0) > 0);
-  const detailed = level1.filter((l) => !AGGREGATE.test(l.conta));
-  const groups = (detailed.length > 0 ? detailed : level1)
-    .sort((a, b) => (b.arrecadado ?? 0) - (a.arrecadado ?? 0))
-    .slice(0, 5);
+  // Grupos do relatório, sem as linhas de total e subtotal (evita repetir o mesmo valor).
+  const groups = revenueSources(lines);
   const max = Math.max(...groups.map((g) => Math.max(g.previsto ?? 0, g.arrecadado ?? 0)), 1);
   if (groups.length === 0) return null;
   return (
@@ -151,5 +146,60 @@ export function UpdatesTimeline({ items }: { items: UpdateItem[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * "Contas da cidade": quatro números oficiais lado a lado, separados por fios finos (sem caixas). Cada um leva à
+ * página do assunto e mostra o relatório de origem. Sem número na fonte, o item simplesmente não aparece.
+ */
+export function HomeFigures({ figures }: { figures: HomeFigure[] }) {
+  if (figures.length === 0) return null;
+  return (
+    <ul
+      data-stagger
+      aria-label="Contas da cidade"
+      className="mt-10 grid grid-cols-1 border-y border-border sm:grid-cols-2"
+    >
+      {figures.map((f, i) => (
+        <li
+          key={f.key}
+          className={[
+            "flex flex-col gap-2 py-6",
+            i > 0 ? "border-t border-border" : "",
+            // Duas colunas: a primeira linha não tem fio em cima; a coluna da direita ganha fio à esquerda.
+            "sm:border-t-0 sm:[&:nth-child(n+3)]:border-t",
+            i % 2 === 1 ? "sm:border-l sm:pl-8" : "sm:pr-8",
+          ].join(" ")}
+        >
+          <p className="label-mono text-muted-foreground">{f.label}</p>
+          <p className="figure text-3xl sm:text-4xl">
+            <data value={f.value} title={formatBRL(f.value)}>
+              {formatShortBRL(f.value)}
+            </data>
+          </p>
+          <p className="text-pretty text-sm leading-relaxed text-muted-foreground">{f.detail}</p>
+          <p className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-sm">
+            <Link
+              href={f.href}
+              aria-label={`Ver detalhes: ${f.label}`}
+              className="press inline-flex min-h-11 items-center gap-1.5 font-medium text-accent-strong hover:underline"
+            >
+              Ver detalhes
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <a
+              href={f.source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
+            >
+              Fonte: {f.source.label}
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }

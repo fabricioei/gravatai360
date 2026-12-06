@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { expenseByFunction, isBudgetFunction, revenueLines, type RreoRowInput } from "../src/rreo";
+import {
+  expenseByFunction,
+  isBudgetFunction,
+  revenueLines,
+  revenueSources,
+  type RevenueLine,
+  type RreoRowInput,
+} from "../src/rreo";
 
 // Formato e valores reais do SICONFI para Gravataí (RREO 2025, 6º bimestre, Anexo 01), recortados.
 const cols = [
@@ -53,6 +60,45 @@ describe("revenueLines", () => {
       total: null,
       lines: [],
     });
+  });
+});
+
+describe("revenueSources", () => {
+  const l = (conta: string, arrecadado: number): RevenueLine => ({
+    codConta: null,
+    conta,
+    level: 1,
+    previsto: arrecadado * 1.2,
+    arrecadado,
+    percentual: null,
+  });
+  // Nomes reais do Anexo 01 de Gravataí (2026, 5º bimestre): três totais tinham o mesmo valor das receitas.
+  const real = [
+    l("RECEITAS CORRENTES", 1200),
+    l("IMPOSTOS, TAXAS E CONTRIBUIÇÕES DE MELHORIA", 286),
+    l("TRANSFERÊNCIAS CORRENTES", 726),
+    l("RECEITAS DE CAPITAL", 50),
+    l("RECEITAS (INTRA-ORÇAMENTÁRIAS) (II)", 30),
+    l("SUBTOTAL DAS RECEITAS (III) = (I + II)", 1250),
+    l("TOTAL DAS RECEITAS (V) = (III + IV)", 1250),
+    l("DÉFICIT (VI)", 0.5),
+    l("TOTAL COM DÉFICIT (VII) = (V + VI)", 1250),
+    l("SALDOS DE EXERCÍCIOS ANTERIORES", 10),
+  ];
+  it("tira totais, subtotais, déficit e saldos e ordena pelo arrecadado", () => {
+    expect(revenueSources(real).map((x) => x.conta)).toEqual([
+      "TRANSFERÊNCIAS CORRENTES",
+      "IMPOSTOS, TAXAS E CONTRIBUIÇÕES DE MELHORIA",
+    ]);
+  });
+  it("só com correntes e de capital, usa esses dois", () => {
+    expect(
+      revenueSources([
+        l("RECEITAS CORRENTES", 9),
+        l("TOTAL DAS RECEITAS", 10),
+        l("RECEITAS DE CAPITAL", 1),
+      ]).map((x) => x.conta),
+    ).toEqual(["RECEITAS CORRENTES", "RECEITAS DE CAPITAL"]);
   });
 });
 

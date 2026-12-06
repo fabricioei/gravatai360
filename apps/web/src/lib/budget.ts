@@ -2,8 +2,11 @@ import "server-only";
 import { prisma } from "@g360/database";
 import {
   DCA_ANEXO_RECEITAS,
+  RGF_DEBT,
   cityMetrics,
   dcaPopulation,
+  debtSummary,
+  expenseByFunction,
   dcaTax,
   type CityMetrics,
   type DcaRowInput,
@@ -341,4 +344,102 @@ export async function getIndicatorSeries(): Promise<IndicatorYear[]> {
         sources,
       };
     });
+}
+
+/**
+ * Números da inicial ("Contas da cidade"), lidos direto dos relatórios oficiais já coletados: despesa do último
+ * RREO Anexo 02, dívida do último RGF Anexo 02 e IPTU/ISS da última DCA. Nenhum valor é estimado; o que faltar
+ * na fonte não aparece. Substitui a antiga tabela `indicators`, que nenhum coletor preenche.
+ */
+export interface HomeFigure {
+  key: string;
+  label: string;
+  value: number;
+  unit: "BRL";
+  /** Linha curta abaixo do número (período ou contexto, sempre da fonte). */
+  detail: string;
+  href: string;
+  source: { label: string; url: string };
+}
+
+const ordinal = (n: number) => `${n}º`;
+
+export async function getHomeFigures(): Promise<HomeFigure[]> {
+  const [expense, debt, dca] = await Promise.all([
+    pickRreo(RREO_ANEXO_FUNCOES).catch(() => ({ doc: null })),
+    pickRgf(RGF_ANEXO_DIVIDA).catch(() => ({ doc: null })),
+    listDca().catch(() => [] as DcaDoc[]),
+  ]);
+  const out: HomeFigure[] = [];
+
+  const e = expense.doc ? expenseByFunction(expense.doc.rows) : null;
+  const spent = e?.total?.values[e.mainColumn] ?? null;
+  if (expense.doc && e && spent !== null && spent > 0) {
+    const top = e.functions[0];
+    const col = e.columns[e.mainColumn] ?? "";
+    const verb = /LIQUIDADAS/i.test(col)
+      ? "gasto"
+      : /EMPENHADAS/i.test(col)
+        ? "empenhado"
+        : "orçado";
+    out.push({
+      key: "despesa",
+      label:
+        verb === "gasto"
+          ? "Já gasto no ano"
+          : verb === "empenhado"
+            ? "Já empenhado no ano"
+            : "Orçado no ano",
+      value: spent,
+      unit: "BRL",
+      detail:
+        (verb === "orçado"
+          ? `Dotação atualizada de ${expense.doc.exercicio}`
+          : `${verb === "gasto" ? "Liquidado" : "Empenhado"} até o ${ordinal(expense.doc.periodo)} bimestre de ${expense.doc.exercicio}`) +
+        (top && (top.values[e.mainColumn] ?? 0) > 0 ? ` · maior área: ${top.conta}` : ""),
+      href: "/transparencia/despesas",
+      source: { label: "RREO Anexo 02", url: expense.doc.url },
+    });
+  }
+
+  const d = debt.doc ? debtSummary(debt.doc.rows) : null;
+  const dcl = d?.get(RGF_DEBT.dcl)?.values[d.latest] ?? null;
+  if (debt.doc && d && dcl !== null) {
+    const pct = d.get(RGF_DEBT.pctDcl)?.values[d.latest] ?? null;
+    const unit = debt.doc.periodicidade === "S" ? "semestre" : "quadrimestre";
+    out.push({
+      key: "divida",
+      label: "Dívida líquida",
+      value: dcl,
+      unit: "BRL",
+      detail:
+        `Até o ${ordinal(debt.doc.periodo)} ${unit} de ${debt.doc.exercicio}` +
+        (pct !== null
+          ? ` · ${pct.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% da receita corrente líquida`
+          : ""),
+      href: "/transparencia/dividas",
+      source: { label: "RGF Anexo 02", url: debt.doc.url },
+    });
+  }
+
+  const last = dca[0];
+  if (last) {
+    for (const [tax, href] of [
+      ["iptu", "/impostos/iptu"],
+      ["iss", "/impostos/iss"],
+    ] as const) {
+      const v = dcaTax(last.rows, tax)?.bruta ?? null;
+      if (v === null || v <= 0) continue;
+      out.push({
+        key: tax,
+        label: `${tax.toUpperCase()} arrecadado`,
+        value: v,
+        unit: "BRL",
+        detail: `Ano de ${last.exercicio}, receita bruta`,
+        href,
+        source: { label: "DCA Anexo I-C", url: last.url },
+      });
+    }
+  }
+  return out;
 }

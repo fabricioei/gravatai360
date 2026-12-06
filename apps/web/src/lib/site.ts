@@ -199,16 +199,3 @@ export const FOOTER_LINKS: { href: string; label: string }[] = [
   { href: "/privacidade", label: "Privacidade" },
   { href: "/termos", label: "Termos de uso" },
 ];
-
-/** Indicadores financeiros da página inicial. Valores vêm exclusivamente da tabela `indicators`. */
-export const HOME_INDICATORS: { key: string; label: string }[] = [
-  { key: "revenue.forecast", label: "Receita prevista" },
-  { key: "revenue.collected", label: "Receita arrecadada" },
-  { key: "expense.committed", label: "Despesas empenhadas" },
-  { key: "expense.liquidated", label: "Despesas liquidadas" },
-  { key: "expense.paid", label: "Despesas pagas" },
-  { key: "debt.consolidated", label: "Dívida municipal" },
-  { key: "tax.iptu.collected", label: "Arrecadação de IPTU" },
-  { key: "tax.iss.collected", label: "Arrecadação de ISS" },
-  { key: "investment.paid", label: "Investimentos públicos" },
-];

@@ -1,12 +1,10 @@
 import { feedFilterSchema, revenueLines } from "@g360/shared";
 import { HomeDoors, HomeHero, type HeroReport, type HeroRevenue } from "@/components/home/hero";
-import { HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
-import { IndicatorCard } from "@/components/indicator-card";
+import { HomeFigures, HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
 import { FeedList } from "@/components/feed";
 import { FeedFilters } from "@/components/feed-filters";
-import { RREO_ANEXO_RECEITAS, getRreo, pickRreo } from "@/lib/budget";
-import { getFeed, getHomeIndicators } from "@/lib/data";
-import { HOME_INDICATORS } from "@/lib/site";
+import { RREO_ANEXO_RECEITAS, getHomeFigures, getRreo, pickRreo } from "@/lib/budget";
+import { getFeed } from "@/lib/data";
 import { listUpdates } from "@/lib/updates";
 import { listOpinions } from "@/lib/comments";
 import { getLatestVote } from "@/lib/legislative";
@@ -37,8 +35,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   const filtering = Object.values(filter).some(Boolean);
 
-  const [indicators, feed, rreo, voices, vote, reports, payroll] = await Promise.all([
-    getHomeIndicators(HOME_INDICATORS.map((i) => i.key)).catch(() => []),
+  const [figures, feed, rreo, voices, vote, reports, payroll] = await Promise.all([
+    getHomeFigures().catch(() => []),
     getFeed({ ...filter, take: 20 }).catch(() => []),
     pickRreo(RREO_ANEXO_RECEITAS).catch(() => ({ periods: [], doc: null })),
     listOpinions({ take: 3 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
@@ -56,9 +54,6 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         supports: top._count.supports,
       }
     : null;
-  const byKey = new Map(indicators.map((i) => [i.key, i]));
-  const ready = HOME_INDICATORS.filter((i) => byKey.has(i.key));
-  const pending = HOME_INDICATORS.length - ready.length;
 
   // Receita: o relatório bimestral mais recente e o mesmo bimestre do ano anterior.
   const doc = rreo.doc;
@@ -101,8 +96,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         id="indicadores"
         index="01"
         label="Dinheiro público"
-        title="De onde vem o dinheiro"
-        description="As principais fontes de dinheiro da Prefeitura neste ano. A linha clara é o que estava previsto; a barra cheia, o que já entrou."
+        title="De onde vem e para onde vai o dinheiro"
+        description="As principais fontes de dinheiro da Prefeitura neste ano (a linha clara é o previsto; a barra cheia, o que já entrou). Logo abaixo, quanto já foi gasto, a dívida e os impostos da cidade, cada número com o relatório oficial."
         action={{ href: "/transparencia", label: "Ver o dinheiro público" }}
       >
         {revenue && revenue.lines.length > 0 ? (
@@ -113,28 +108,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
             mostrar números sem conferência.
           </p>
         )}
-        {ready.length > 0 && (
-          <ul className="mt-6 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-16">
-            {ready.map((ind) => {
-              const row = byKey.get(ind.key)!;
-              return (
-                <li key={ind.key} className="border-b border-border">
-                  <IndicatorCard
-                    label={ind.label}
-                    data={{ ...row, value: row.value.toString(), label: ind.label }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {pending > 0 && (
-          <p className="label-mono mt-6 text-muted-foreground">
-            {pending === 1
-              ? "1 número ainda não foi conferido na fonte oficial e por isso não aparece."
-              : `${pending} números ainda não foram conferidos na fonte oficial e por isso não aparecem.`}
-          </p>
-        )}
+        <HomeFigures figures={figures} />
       </HomeSection>
 
       <HomeSection

@@ -14,19 +14,6 @@ export async function getMunicipality() {
   return prisma.municipality.findUnique({ where: { slug: SITE.municipalitySlug } });
 }
 
-export async function getHomeIndicators(keys: string[]) {
-  const m = await getMunicipality();
-  if (!m) return [];
-  const rows = await prisma.indicator.findMany({
-    where: { municipalityId: m.id, key: { in: keys }, status: "PUBLISHED", ...publicOrigin },
-    orderBy: { periodEnd: "desc" },
-  });
-  // Mais recente por chave
-  const latest = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) if (!latest.has(r.key)) latest.set(r.key, r);
-  return [...latest.values()];
-}
-
 export async function getFeed(filter: {
   type?: string;
   topic?: string;
