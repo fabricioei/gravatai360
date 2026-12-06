@@ -167,6 +167,27 @@ export function revenueLines(input: RreoRowInput[]): {
   return { total, lines };
 }
 
+/*
+ * Linhas do Anexo 01 que somam outras: receitas correntes/de capital, subtotal, total, déficit/superávit e saldos
+ * de exercícios anteriores (nomes reais do SICONFI, p. ex. "TOTAL COM DÉFICIT (VII) = (V + VI)"). Mostrá-las
+ * como fontes de dinheiro repetiria o mesmo valor várias vezes.
+ */
+const REVENUE_AGGREGATE =
+  /^RECEITAS (CORRENTES|DE CAPITAL)\b|\bSUBTOTAL\b|\bTOTAL\b|D[ÉE]FICIT|SUPER[ÁA]VIT|SALDOS? DE EXERC[ÍI]CIOS|INTRA-OR[ÇC]AMENT[ÁA]RIAS|=/i;
+
+/**
+ * Principais fontes de receita (grupos do relatório, sem linhas que somam outras), da maior para a menor
+ * arrecadação. Se o relatório só trouxer os agregados (correntes/de capital), usa esses.
+ */
+export function revenueSources(lines: RevenueLine[], max = 5): RevenueLine[] {
+  const level1 = lines.filter((l) => l.level === 1 && (l.arrecadado ?? 0) > 0);
+  const detailed = level1.filter((l) => !REVENUE_AGGREGATE.test(l.conta));
+  const fallback = level1.filter((l) => /^RECEITAS (CORRENTES|DE CAPITAL)\b/i.test(l.conta));
+  return (detailed.length > 0 ? detailed : fallback)
+    .sort((a, b) => (b.arrecadado ?? 0) - (a.arrecadado ?? 0))
+    .slice(0, max);
+}
+
 export interface ExpenseFunction {
   conta: string;
   values: (number | null)[];

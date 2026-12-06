@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { HOME_INDICATORS, MAIN_NAV, MOBILE_NAV, SHORTCUTS, SITE_MAP } from "@/lib/site";
+import { MAIN_NAV, MOBILE_NAV, SHORTCUTS, SITE_MAP } from "@/lib/site";
 
 const pageExists = (href: string) =>
   existsSync(path.join(__dirname, "../src/app", href.split(/[?#]/)[0]!, "page.tsx"));
@@ -28,8 +28,5 @@ describe("configuração de navegação", () => {
       ...SITE_MAP.flatMap((g) => g.links.map((l) => l.href)),
     ];
     expect(hrefs.filter((h) => !pageExists(h))).toEqual([]);
-  });
-  it("9 indicadores financeiros com chaves únicas", () => {
-    expect(new Set(HOME_INDICATORS.map((i) => i.key)).size).toBe(9);
   });
 });

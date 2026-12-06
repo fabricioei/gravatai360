@@ -34,12 +34,26 @@ test.describe("página inicial", () => {
       "href",
       "/transparencia/receitas",
     );
-    // Indicadores sem integração validada não ganham valor: só o aviso honesto, numa linha.
-    await expect(
-      page.getByText(
-        "9 números ainda não foram conferidos na fonte oficial e por isso não aparecem.",
-      ),
-    ).toBeVisible();
+    // Contas da cidade: números lidos dos relatórios oficiais (fixture), cada um com página e fonte.
+    const contas = page.getByRole("list", { name: "Contas da cidade" });
+    await expect(contas.getByRole("listitem")).toHaveCount(4);
+    for (const [label, href, fonte] of [
+      ["Orçado no ano", "/transparencia/despesas", "RREO Anexo 02"],
+      ["Dívida líquida", "/transparencia/dividas", "RGF Anexo 02"],
+      ["IPTU arrecadado", "/impostos/iptu", "DCA Anexo I-C"],
+      ["ISS arrecadado", "/impostos/iss", "DCA Anexo I-C"],
+    ] as const) {
+      const item = contas.getByRole("listitem").filter({ hasText: label });
+      await expect(item.getByRole("link", { name: `Ver detalhes: ${label}` })).toHaveAttribute(
+        "href",
+        href,
+      );
+      await expect(item.getByRole("link", { name: new RegExp(`^Fonte: ${fonte}`) })).toBeVisible();
+    }
+    await expect(contas).toContainText(
+      "Até o 2º quadrimestre de 2026 · 55% da receita corrente líquida",
+    );
+    await expect(page.getByText(/ainda não foram conferidos na fonte oficial/)).toHaveCount(0);
     // Sem itens no feed editorial, a linha do tempo mostra os registros oficiais da central.
     await expect(page.getByRole("link", { name: "Ver todas as atualizações" })).toHaveAttribute(
       "href",
