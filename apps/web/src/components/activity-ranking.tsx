@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CAMARA_PRESIDENCY, formatDay } from "@g360/shared";
 import { RepresentativeAvatar, SourceLink } from "@/components/legislative";
-import { SectionHead } from "@/components/section-head";
+import { PageSection } from "@/components/page-layout";
 import type { ActivityRankingData } from "@/lib/legislative";
 
 type Row = ActivityRankingData["rows"][number];
@@ -258,167 +258,169 @@ export function ActivityRanking({
   );
 
   return (
-    <section aria-labelledby="atividade" id="ranking" className="scroll-mt-24 space-y-8">
-      <SectionHead
-        id="atividade"
-        label="Atividade na Câmara"
-        title={
-          <>
-            Quem mais <span className="text-accent-strong">trabalha</span> no plenário
-          </>
-        }
-        description={
-          <>
-            Presença, votações e proposições registradas pela Câmara de {from} a {to}, com a mesma
-            régua para todos. Mede atividade registrada, não a qualidade nem a posição política de
-            ninguém.
-          </>
-        }
-      />
+    <PageSection
+      anchor="ranking"
+      id="atividade"
+      label="Atividade na Câmara"
+      title={
+        <>
+          Quem mais <span className="text-accent-strong">trabalha</span> no plenário
+        </>
+      }
+      description={
+        <>
+          Presença, votações e proposições registradas pela Câmara de {from} a {to}, com a mesma
+          régua para todos. Mede atividade registrada, não a qualidade nem a posição política de
+          ninguém.
+        </>
+      }
+    >
+      <div className="space-y-8">
+        <Highlight row={top[0]!} tiedWith={top.slice(1)} />
 
-      <Highlight row={top[0]!} tiedWith={top.slice(1)} />
-
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-xl font-semibold tracking-tight">
-            Os {rows.length} vereadores no plenário
-          </h3>
-          <nav aria-label="Ordenar o ranking por" className="flex flex-wrap gap-2">
-            {ACTIVITY_ORDERS.filter(
-              (o) =>
-                !o.value ||
-                (o.value === "presenca" && criteria.presence) ||
-                (o.value === "votacoes" && criteria.voting) ||
-                (o.value === "proposicoes" && criteria.proposals),
-            ).map((o) => {
-              const active = o.value === order;
-              return (
-                <Link
-                  key={o.value}
-                  href={
-                    o.value ? `${basePath}?atividade=${o.value}#ranking` : `${basePath}#ranking`
-                  }
-                  aria-current={active ? "true" : undefined}
-                  scroll={false}
-                  className={`h-9 rounded-full px-4 text-sm leading-9 transition-colors ${
-                    active
-                      ? "bg-foreground font-medium text-background"
-                      : "border border-border bg-surface hover:bg-muted"
-                  }`}
-                >
-                  {o.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="hidden grid-cols-[2.5rem_auto_minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_4rem] gap-x-5 px-5 text-xs text-muted-foreground sm:grid">
-          <span>Posição</span>
-          <span className="size-9" />
-          <span>Vereador(a)</span>
-          <span>Presença</span>
-          <span>Votações</span>
-          <span>Proposições</span>
-          <span className="text-right">Índice</span>
-        </div>
-        <ol aria-label="Ranking de atividade" className="row-plain">
-          {list.map(({ row, pos }) => (
-            <RankRow key={row.id} row={row} pos={pos} />
-          ))}
-        </ol>
-        {data.unlistedReps.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Fora da ordem:{" "}
-            {data.unlistedReps.map((r, i) => (
-              <span key={r.id}>
-                {i > 0 ? (i === data.unlistedReps.length - 1 ? " e " : ", ") : ""}
-                <Link href={`/representantes/${r.slug}`} className="underline">
-                  {r.ballotName}
-                </Link>
-              </span>
-            ))}
-            . {data.unlistedReps.length === 1 ? "Não aparece" : "Não aparecem"} em nenhuma lista de
-            presença nem votação da Câmara no período, como acontece com titular licenciado cuja
-            vaga está com suplente.
-          </p>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-8 border-t border-border pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <h3 className="text-xl font-semibold tracking-tight">Como calculamos</h3>
-          <ol className="space-y-3 text-muted-foreground">
-            <li>
-              <strong className="font-medium text-foreground">Presença:</strong> sessões em que a
-              Câmara registrou o vereador como presente, sobre as sessões com lista de presença
-              publicada ({totals.sessionsWithAttendance} de {totals.sessions}). Falta justificada
-              não conta como ausência: aquela sessão sai da conta de presença e de votações do
-              vereador. Vale a justificativa publicada pela Câmara; quando ela ainda não está na
-              página da sessão e chegou ao portal por outro meio, o perfil mostra
-              &quot;justificativa informada&quot;.
-            </li>
-            <li>
-              <strong className="font-medium text-foreground">Votações:</strong> votações nominais
-              em que registrou voto (favorável, contra ou abstenção), sobre as {totals.ballots}{" "}
-              votações do período. Faltar à sessão sem justificativa conta como votação perdida;
-              impedimento legal não conta.
-            </li>
-            <li>
-              <strong className="font-medium text-foreground">Proposições:</strong> requerimentos,
-              moções, pedidos de informação, projetos e emendas com o nome do vereador como autor ou
-              coautor, divididos pelas sessões em que estava em exercício. Quem tem mais vale 100;
-              os demais, em proporção. Atas, correspondências e matérias do Executivo ficam de fora.
-            </li>
-            <li>
-              <strong className="font-medium text-foreground">Índice:</strong> média simples dos
-              três critérios, de 0 a 100. Suplentes e quem assumiu no meio do mandato contam só a
-              partir da posse.
-            </li>
-            {exemptions.map((e) => (
-              <li key={e.slug}>
-                <strong className="font-medium text-foreground">Presidência:</strong> {e.name},{" "}
-                {e.role.charAt(0).toLocaleLowerCase("pt-BR") + e.role.slice(1)}, conduz as sessões e
-                a Câmara registra &quot;não votou&quot; para quem preside. Nesse caso, estar na
-                condução da votação conta como participação, para não punir nem favorecer.{" "}
-                <SourceLink href={e.sourceUrl} label={e.sourceLabel} />
-              </li>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-xl font-semibold tracking-tight">
+              Os {rows.length} vereadores no plenário
+            </h3>
+            <nav aria-label="Ordenar o ranking por" className="flex flex-wrap gap-2">
+              {ACTIVITY_ORDERS.filter(
+                (o) =>
+                  !o.value ||
+                  (o.value === "presenca" && criteria.presence) ||
+                  (o.value === "votacoes" && criteria.voting) ||
+                  (o.value === "proposicoes" && criteria.proposals),
+              ).map((o) => {
+                const active = o.value === order;
+                return (
+                  <Link
+                    key={o.value}
+                    href={
+                      o.value ? `${basePath}?atividade=${o.value}#ranking` : `${basePath}#ranking`
+                    }
+                    aria-current={active ? "true" : undefined}
+                    scroll={false}
+                    className={`h-9 rounded-full px-4 text-sm leading-9 transition-colors ${
+                      active
+                        ? "bg-foreground font-medium text-background"
+                        : "border border-border bg-surface hover:bg-muted"
+                    }`}
+                  >
+                    {o.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="hidden grid-cols-[2.5rem_auto_minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_4rem] gap-x-5 px-5 text-xs text-muted-foreground sm:grid">
+            <span>Posição</span>
+            <span className="size-9" />
+            <span>Vereador(a)</span>
+            <span>Presença</span>
+            <span>Votações</span>
+            <span>Proposições</span>
+            <span className="text-right">Índice</span>
+          </div>
+          <ol aria-label="Ranking de atividade" className="row-plain">
+            {list.map(({ row, pos }) => (
+              <RankRow key={row.id} row={row} pos={pos} />
             ))}
           </ol>
+          {data.unlistedReps.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Fora da ordem:{" "}
+              {data.unlistedReps.map((r, i) => (
+                <span key={r.id}>
+                  {i > 0 ? (i === data.unlistedReps.length - 1 ? " e " : ", ") : ""}
+                  <Link href={`/representantes/${r.slug}`} className="underline">
+                    {r.ballotName}
+                  </Link>
+                </span>
+              ))}
+              . {data.unlistedReps.length === 1 ? "Não aparece" : "Não aparecem"} em nenhuma lista
+              de presença nem votação da Câmara no período, como acontece com titular licenciado
+              cuja vaga está com suplente.
+            </p>
+          )}
         </div>
-        <div className="space-y-4">
-          <h3 className="text-xl font-semibold tracking-tight">De onde vêm os números</h3>
-          <p className="text-muted-foreground">
-            Das páginas públicas de cada sessão da Câmara Municipal de Gravataí, trazidas ao portal
-            uma a uma. O período cresce à medida que novas sessões entram, então o ranking muda.
-            Cada número leva ao perfil do vereador, com sessão por sessão e voto por voto.
-          </p>
-          <details className="group border-y border-border">
-            <summary className="cursor-pointer list-none py-4 font-medium marker:hidden">
-              {totals.sessions} sessões consideradas
-              <span className="ml-2 text-muted-foreground group-open:hidden">· ver lista</span>
-            </summary>
-            <ul className="border-t border-border">
-              {data.sessions.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-3 last:border-b-0"
-                >
-                  <span>
-                    {formatDay(s.date)}
-                    <span className="text-muted-foreground">
-                      {" · "}
-                      {s.kind}
-                      {s.hasAttendance ? " · com lista de presença" : ""}
-                    </span>
-                  </span>
-                  <SourceLink href={s.sourceUrl} label="Página da sessão" />
+
+        <div className="grid grid-cols-1 gap-8 border-t border-border pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold tracking-tight">Como calculamos</h3>
+            <ol className="space-y-3 text-muted-foreground">
+              <li>
+                <strong className="font-medium text-foreground">Presença:</strong> sessões em que a
+                Câmara registrou o vereador como presente, sobre as sessões com lista de presença
+                publicada ({totals.sessionsWithAttendance} de {totals.sessions}). Falta justificada
+                não conta como ausência: aquela sessão sai da conta de presença e de votações do
+                vereador. Vale a justificativa publicada pela Câmara; quando ela ainda não está na
+                página da sessão e chegou ao portal por outro meio, o perfil mostra
+                &quot;justificativa informada&quot;.
+              </li>
+              <li>
+                <strong className="font-medium text-foreground">Votações:</strong> votações nominais
+                em que registrou voto (favorável, contra ou abstenção), sobre as {totals.ballots}{" "}
+                votações do período. Faltar à sessão sem justificativa conta como votação perdida;
+                impedimento legal não conta.
+              </li>
+              <li>
+                <strong className="font-medium text-foreground">Proposições:</strong> requerimentos,
+                moções, pedidos de informação, projetos e emendas com o nome do vereador como autor
+                ou coautor, divididos pelas sessões em que estava em exercício. Quem tem mais vale
+                100; os demais, em proporção. Atas, correspondências e matérias do Executivo ficam
+                de fora.
+              </li>
+              <li>
+                <strong className="font-medium text-foreground">Índice:</strong> média simples dos
+                três critérios, de 0 a 100. Suplentes e quem assumiu no meio do mandato contam só a
+                partir da posse.
+              </li>
+              {exemptions.map((e) => (
+                <li key={e.slug}>
+                  <strong className="font-medium text-foreground">Presidência:</strong> {e.name},{" "}
+                  {e.role.charAt(0).toLocaleLowerCase("pt-BR") + e.role.slice(1)}, conduz as sessões
+                  e a Câmara registra &quot;não votou&quot; para quem preside. Nesse caso, estar na
+                  condução da votação conta como participação, para não punir nem favorecer.{" "}
+                  <SourceLink href={e.sourceUrl} label={e.sourceLabel} />
                 </li>
               ))}
-            </ul>
-          </details>
+            </ol>
+          </div>
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold tracking-tight">De onde vêm os números</h3>
+            <p className="text-muted-foreground">
+              Das páginas públicas de cada sessão da Câmara Municipal de Gravataí, trazidas ao
+              portal uma a uma. O período cresce à medida que novas sessões entram, então o ranking
+              muda. Cada número leva ao perfil do vereador, com sessão por sessão e voto por voto.
+            </p>
+            <details className="group border-y border-border">
+              <summary className="cursor-pointer list-none py-4 font-medium marker:hidden">
+                {totals.sessions} sessões consideradas
+                <span className="ml-2 text-muted-foreground group-open:hidden">· ver lista</span>
+              </summary>
+              <ul className="border-t border-border">
+                {data.sessions.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-3 last:border-b-0"
+                  >
+                    <span>
+                      {formatDay(s.date)}
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {s.kind}
+                        {s.hasAttendance ? " · com lista de presença" : ""}
+                      </span>
+                    </span>
+                    <SourceLink href={s.sourceUrl} label="Página da sessão" />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
         </div>
       </div>
-    </section>
+    </PageSection>
   );
 }

@@ -4,6 +4,7 @@ import { formatDay } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { SourceLink } from "@/components/legislative";
 import { UPDATE_CATEGORY, listUpdates, type UpdateCategory } from "@/lib/updates";
+import { PageRow, PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Central de atualizações",
@@ -39,19 +40,21 @@ export default async function UpdatesPage({
         title="Central de atualizações"
         description="O que mudou recentemente na Prefeitura, na Câmara e na cidade, a partir de registros oficiais e de notas revisadas pela equipe. Cada item leva à fonte."
       />
-      <div className="container-page max-w-3xl space-y-6 py-8">
-        <nav aria-label="Filtrar atualizações" className="flex flex-wrap gap-2 text-sm">
-          {tabs.map(([value, label]) => (
-            <Link
-              key={value || "tudo"}
-              href={value ? `/noticias?tipo=${value}` : "/noticias"}
-              aria-current={(category ?? "") === value ? "page" : undefined}
-              className="rounded-full border border-border px-3 py-1.5 hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+      <div className="container-page space-y-10 py-10 sm:py-14">
+        <PageRow label="Filtrar por assunto">
+          <nav aria-label="Filtrar atualizações" className="flex flex-wrap gap-2 text-sm">
+            {tabs.map(([value, label]) => (
+              <Link
+                key={value || "tudo"}
+                href={value ? `/noticias?tipo=${value}` : "/noticias"}
+                aria-current={(category ?? "") === value ? "page" : undefined}
+                className="rounded-full border border-border px-3 py-1.5 hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </PageRow>
 
         {items.length === 0 ? (
           <div className="space-y-2 rounded-[1.75rem] bg-muted p-6 sm:p-8">
@@ -68,9 +71,12 @@ export default async function UpdatesPage({
             </p>
           </div>
         ) : (
-          [...groups.entries()].map(([month, list]) => (
-            <section key={month} aria-label={month} className="space-y-3">
-              <h2 className="label-mono text-muted-foreground first-letter:uppercase">{month}</h2>
+          [...groups.entries()].map(([month, list], gi) => (
+            <PageSection
+              key={month}
+              id={`mes-${gi}`}
+              title={<span className="block first-letter:uppercase">{month}</span>}
+            >
               <ol className="divide-y divide-border border-y border-foreground/15">
                 {list.map((it) => (
                   <li key={it.key} id={it.anchor} className="scroll-mt-24 space-y-1 py-5">
@@ -102,14 +108,11 @@ export default async function UpdatesPage({
                   </li>
                 ))}
               </ol>
-            </section>
+            </PageSection>
           ))
         )}
 
-        <section aria-labelledby="sobre" className="space-y-2 border-t border-border pt-6">
-          <h2 id="sobre" className="text-lg font-semibold">
-            Sobre esta central
-          </h2>
+        <PageSection id="sobre" title="Sobre esta central">
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li>
               Leis, projetos, licitações, contratos e relatórios vêm diretamente dos registros
@@ -127,7 +130,7 @@ export default async function UpdatesPage({
             </li>
             <li>Mostramos as 50 atualizações mais recentes de cada filtro.</li>
           </ul>
-        </section>
+        </PageSection>
       </div>
     </>
   );

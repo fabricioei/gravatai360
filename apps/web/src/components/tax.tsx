@@ -13,6 +13,7 @@ import {
 import { formatShortBRL } from "@/components/home/hero";
 import { OfficialDataNote } from "@/components/procurement";
 import { listDca } from "@/lib/budget";
+import { PageSection } from "@/components/page-layout";
 
 /** Reais a partir de centavos. */
 export const reais = (c: Cents) => formatBRL(Number(c) / 100);
@@ -35,11 +36,8 @@ export function QuickAnswers({
   footer?: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} data-reveal>
-      <h2 id={id} className="section-title">
-        {title}
-      </h2>
-      <dl className="mt-6 divide-y divide-border border-y border-border">
+    <PageSection id={id} title={title}>
+      <dl className="divide-y divide-border border-y border-border">
         {rows.map((r) => (
           <div
             key={r.q}
@@ -51,7 +49,7 @@ export function QuickAnswers({
         ))}
       </dl>
       {footer && <div className="pt-3 text-xs text-muted-foreground">{footer}</div>}
-    </section>
+    </PageSection>
   );
 }
 
@@ -73,10 +71,7 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
 /** Rodapé com as normas usadas na página e a data da conferência. */
 export function TaxSources({ sources, extra }: { sources: TaxSource[]; extra?: ReactNode }) {
   return (
-    <section aria-labelledby="fontes" className="max-w-3xl space-y-3 border-t border-border pt-8">
-      <h2 id="fontes" className="text-lg font-semibold tracking-[-0.02em]">
-        De onde vêm estes números
-      </h2>
+    <PageSection id="fontes" label="Fontes" title="De onde vêm estes números">
       <ul className="space-y-2 text-sm">
         {sources.map((s) => (
           <li key={s.url}>
@@ -90,7 +85,7 @@ export function TaxSources({ sources, extra }: { sources: TaxSource[]; extra?: R
         nossa; em caso de dúvida, vale o texto da lei e o carnê ou a guia emitida pela Prefeitura.
         {extra}
       </p>
-    </section>
+    </PageSection>
   );
 }
 
@@ -108,19 +103,19 @@ export async function TaxRevenue({ tax, id }: { tax: DcaTax; id: string }) {
   const hasDeductions = rows.some((r) => r.line!.deducoes.length > 0);
 
   return (
-    <section aria-labelledby={id} className="space-y-6">
-      <div className="max-w-2xl" data-reveal>
-        <p className="label-mono text-muted-foreground">Arrecadação</p>
-        <h2 id={id} className="display-2 mt-3">
-          Quanto a cidade arrecada
-        </h2>
-        <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
+    <PageSection
+      id={id}
+      label="Arrecadação"
+      title="Quanto a cidade arrecada"
+      description={
+        <>
           O que entrou no caixa da Prefeitura com o {label} a cada ano, segundo a prestação de
           contas enviada ao Tesouro Nacional.
-        </p>
-      </div>
+        </>
+      }
+    >
       {!latest ? (
-        <p className="max-w-2xl border-t border-border pt-6 text-pretty leading-relaxed text-muted-foreground">
+        <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">
           A prestação de contas anual (DCA) ainda não foi coletada do Tesouro Nacional. Preferimos
           deixar este espaço vazio a mostrar um número sem conferência.
         </p>
@@ -218,7 +213,7 @@ export async function TaxRevenue({ tax, id }: { tax: DcaTax; id: string }) {
           />
         </>
       )}
-    </section>
+    </PageSection>
   );
 }
 
@@ -237,19 +232,8 @@ export function TaxSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="space-y-6">
-      <div className="max-w-2xl" data-reveal>
-        <p className="label-mono text-muted-foreground">{label}</p>
-        <h2 id={id} className="display-2 mt-3">
-          {title}
-        </h2>
-        {description && (
-          <div className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-            {description}
-          </div>
-        )}
-      </div>
+    <PageSection id={id} label={label} title={title} description={description}>
       {children}
-    </section>
+    </PageSection>
   );
 }

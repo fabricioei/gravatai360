@@ -133,22 +133,19 @@
 @utility container-page {
   width: 100%;
   margin-inline: auto;
-  max-width: var(--page-max, 80rem);
+  max-width: var(--page-max, 112rem);
   padding-inline: 1rem;
   @media (width >= 40rem) {
     padding-inline: 1.5rem;
   }
   @media (width >= 80rem) {
-    padding-inline: var(--page-gutter, 1.5rem);
+    padding-inline: var(--page-gutter, clamp(2rem, 4vw, 5rem));
   }
 }
 
-/* Páginas largas (a inicial): o conteúdo, o cabeçalho e o rodapé crescem com a tela em vez de
-   pararem em 80rem e deixarem faixas brancas nas laterais. A margem acompanha a largura. */
-:root:has([data-page-wide]) {
-  --page-max: 112rem;
-  --page-gutter: clamp(2rem, 4vw, 5rem);
-}
+/* Todas as páginas usam a largura da inicial: o conteúdo, o cabeçalho e o rodapé crescem com a tela
+   (até 112rem) em vez de pararem em 80rem e deixarem faixas brancas nas laterais. A margem acompanha
+   a largura. Textos longos limitam a própria medida (max-w-3xl) para continuarem fáceis de ler. */
 
 /* Rótulo curto acima de títulos de seção (sóbrio: sem caixa alta gritante). */
 @utility eyebrow {

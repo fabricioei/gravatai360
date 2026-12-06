@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LAW_VALIDITY, formatDay, lawValidity } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
+import { PageSection } from "@/components/page-layout";
 import {
   RepresentativeAvatar,
   SourceLink,
@@ -33,17 +34,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="text-lg font-semibold">
-          {title}
-        </h2>
-        <Link href={href} className="text-sm font-medium text-accent-strong underline">
-          {hrefLabel}
-        </Link>
-      </div>
+    <PageSection id={id} title={title} action={{ href, label: hrefLabel }}>
       {children}
-    </section>
+    </PageSection>
   );
 }
 
@@ -82,7 +75,7 @@ export default async function PoliticsPage({
         title="Prefeito, vereadores e Câmara"
         description="Quem governa e quem legisla em Gravataí, o que está em discussão, como foi votado e o que virou lei. Cada informação leva à fonte oficial."
       />
-      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         <dl className="grid grid-cols-2 border-y border-border sm:grid-cols-4">
           {[
             ["Vereadores em exercício", o.councilors, "/vereadores"],

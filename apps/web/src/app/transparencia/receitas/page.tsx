@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AwaitingCollection } from "@/components/procurement";
 import { RreoPeriodForm, RreoSource, formatMoney, formatPercent } from "@/components/rreo";
 import { RREO_ANEXO_RECEITAS, getRreo, pickRreo } from "@/lib/budget";
+import { PageRow, PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Receitas",
@@ -37,18 +38,24 @@ export default async function ReceitasPage({
         title="Receitas"
         description="Quanto a Prefeitura previu arrecadar no ano e quanto já arrecadou, por categoria. Os números são os do relatório bimestral (RREO) entregue ao Tesouro Nacional, sem somas nem reclassificações nossas."
       />
-      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {!doc || !data || data.lines.length === 0 ? (
           <AwaitingCollection what="relatórios de receita" source="SICONFI, do Tesouro Nacional" />
         ) : (
           <>
-            <RreoPeriodForm periods={periods} current={doc} />
+            <PageRow label="Período do relatório">
+              <RreoPeriodForm periods={periods} current={doc} />
+            </PageRow>
 
             {data.total && (
-              <section aria-labelledby="resumo" className="space-y-3">
-                <h2 id="resumo" className="section-title">
-                  Até o {doc.periodo}º bimestre de {doc.exercicio}
-                </h2>
+              <PageSection
+                id="resumo"
+                title={
+                  <>
+                    Até o {doc.periodo}º bimestre de {doc.exercicio}
+                  </>
+                }
+              >
                 <dl className="fact-row">
                   <div>
                     <dt className="text-sm text-muted-foreground">
@@ -87,13 +94,10 @@ export default async function ReceitasPage({
                   alterações feitas no orçamento durante o ano; o percentual é o informado no
                   próprio relatório.
                 </p>
-              </section>
+              </PageSection>
             )}
 
-            <section aria-labelledby="categorias" className="space-y-3">
-              <h2 id="categorias" className="section-title">
-                Por categoria
-              </h2>
+            <PageSection id="categorias" title="Por categoria">
               <div
                 className="data-plain"
                 role="region"
@@ -163,9 +167,11 @@ export default async function ReceitasPage({
                 não devem ser somadas a ele. Valores do ano anterior não são corrigidos pela
                 inflação.
               </p>
-            </section>
+            </PageSection>
 
-            <RreoSource doc={doc} anexoCode="01" />
+            <PageRow label="Fonte">
+              <RreoSource doc={doc} anexoCode="01" />
+            </PageRow>
           </>
         )}
       </div>

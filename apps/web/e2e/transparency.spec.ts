@@ -39,10 +39,10 @@ test("licitação mostra valores, critério do indicador, contrato ligado e font
 
 test("contratos: vigentes, fornecedor pessoa física sem CPF completo", async ({ page }) => {
   await page.goto("/contratos");
-  await expect(page.getByText(/4 contratos · R\$\s163\.000,00 no total/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(/4 contratos\s*R\$\s163\.000,00 no total/);
   await page.getByLabel("Só vigentes").check();
   await page.getByRole("button", { name: "Filtrar" }).click();
-  await expect(page.getByText(/2 contratos ·/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("2 contratos");
   await page.getByRole("link", { name: "E2E Pessoa Fictícia" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E Pessoa Fictícia" })).toBeVisible();
   await expect(page.getByText(/Pessoa física \(CPF parcialmente oculto\)/)).toBeVisible();
@@ -54,18 +54,18 @@ test("contratos e licitações: filtro por órgão e recorte desde uma data", as
   await page.getByLabel("Órgão").selectOption("camara");
   await page.getByRole("button", { name: "Filtrar" }).click();
   await expect(page).toHaveURL(/orgao=camara/);
-  await expect(page.getByText(/1 contrato · R\$\s5\.000,00 no total/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(/1 contrato\s*R\$\s5\.000,00 no total/);
   await expect(page.getByText(/CM DE GRAVATAÍ/)).toBeVisible();
 
   await page.goto("/contratos?orgao=prefeitura");
-  await expect(page.getByText(/3 contratos · R\$\s158\.000,00 no total/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(/3 contratos\s*R\$\s158\.000,00 no total/);
 
   // O recorte "desde" vem das páginas do prefeito e dos vereadores e pode ser retirado.
   await page.goto("/contratos?orgao=prefeitura&desde=2026-01-01");
-  await expect(page.getByText(/2 contratos ·/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("2 contratos");
   await expect(page.getByText(/Mostrando registros desde/)).toBeVisible();
   await page.getByRole("link", { name: "Ver todos os períodos" }).click();
-  await expect(page.getByText(/3 contratos ·/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("3 contratos");
 
   await page.goto("/licitacoes?orgao=camara");
   await expect(page.getByText("Nenhuma contratação encontrada com esses filtros.")).toBeVisible();
@@ -73,7 +73,7 @@ test("contratos e licitações: filtro por órgão e recorte desde uma data", as
   await expect(page.getByText("2 contratações")).toBeVisible();
   // Data inválida é ignorada, sem erro.
   await page.goto("/contratos?desde=ontem");
-  await expect(page.getByText(/4 contratos ·/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("4 contratos");
 });
 
 test("licitação e contrato do LicitaCon (TCE-RS): fonte, aditivo e portal do órgão só como link", async ({
@@ -177,7 +177,8 @@ test("execução orçamentária mostra linhas oficiais do RREO e exporta CSV", a
 
 test("obras lista contratos de engenharia pela categoria do PNCP", async ({ page }) => {
   await page.goto("/obras");
-  await expect(page.getByText("1 contrato de obras ou engenharia")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("1 contrato");
+  await expect(page.getByRole("status")).toContainText("de obras ou serviços de engenharia");
   await expect(page.getByRole("link", { name: "Contrato E2E-56/2025" })).toBeVisible();
   await expect(page.getByText(/Serviços de Engenharia/)).toBeVisible();
 });
@@ -253,7 +254,7 @@ test("dívida: último quadrimestre, limites da fonte e evolução por ano", asy
   await expect(resumo).toContainText("Abaixo do limite de alerta e do limite do Senado Federal.");
   const table = page.getByRole("table", { name: /Composição da dívida/ });
   await expect(table.getByRole("row", { name: /^Financiamentos/ })).toContainText("R$ 330,00");
-  const evolucao = page.locator("#evolucao + ul");
+  const evolucao = page.locator("section[aria-labelledby=evolucao] ul");
   await expect(evolucao).toContainText("2025");
   await expect(evolucao).toContainText("Até o 3º Quadrimestre");
   await page.getByText(/Ver o RGF-Anexo 02 completo/).click();
@@ -272,8 +273,10 @@ test("servidores: despesa com pessoal de 12 meses, sem dados individuais", async
   const resumo = page.locator("dl");
   await expect(resumo).toContainText("R$ 600,00");
   await expect(resumo).toContainText("R$ 500,00");
-  await expect(page.locator("#limites + ul")).toContainText("RECEITA CORRENTE LIQUIDA - RCL (IV)");
-  await expect(page.locator("#limites + ul")).toContainText("R$ 1.400,00");
+  await expect(page.locator("section[aria-labelledby=limites] ul")).toContainText(
+    "RECEITA CORRENTE LIQUIDA - RCL (IV)",
+  );
+  await expect(page.locator("section[aria-labelledby=limites] ul")).toContainText("R$ 1.400,00");
   await expect(page.getByText("não dados de cada servidor")).toBeVisible();
 });
 

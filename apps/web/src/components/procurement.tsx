@@ -8,6 +8,7 @@ import {
   type AttentionFlag,
 } from "@g360/shared";
 import { Database } from "lucide-react";
+import { PageSection } from "@/components/page-layout";
 
 /** Indicadores de atenção com o critério visível (detalhes nativos, acessíveis por teclado). */
 export function AttentionFlags({
@@ -185,17 +186,15 @@ export function MandateContracting({
   const qs = `orgao=${data.agency}&desde=${data.since}`;
   const day = formatDay(new Date(`${data.since}T00:00:00Z`));
   return (
-    <section aria-labelledby="contratacoes-mandato" className="space-y-4">
-      <div className="max-w-2xl space-y-1.5">
-        <h2 id="contratacoes-mandato" className="section-title">
-          {camara ? "Contratações da Câmara nesta legislatura" : "Contratações neste mandato"}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {camara
-            ? `O que a Câmara Municipal publicou desde ${day}, início dos mandatos em exercício.`
-            : `O que a Prefeitura e os demais órgãos do município, exceto a Câmara, publicaram desde ${day}, início do mandato atual.`}
-        </p>
-      </div>
+    <PageSection
+      id="contratacoes-mandato"
+      title={camara ? "Contratações da Câmara nesta legislatura" : "Contratações neste mandato"}
+      description={
+        camara
+          ? `O que a Câmara Municipal publicou desde ${day}, início dos mandatos em exercício.`
+          : `O que a Prefeitura e os demais órgãos do município, exceto a Câmara, publicaram desde ${day}, início do mandato atual.`
+      }
+    >
       <dl className="fact-row">
         <div>
           <dt className="text-sm text-muted-foreground">Contratos assinados</dt>
@@ -228,6 +227,6 @@ export function MandateContracting({
           Como coletamos
         </Link>
       </p>
-    </section>
+    </PageSection>
   );
 }

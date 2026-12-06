@@ -7,11 +7,13 @@ import { signUp, signUpAdminWithMfa, sql, uniqueEmail } from "./helpers";
 test.describe("páginas legislativas públicas", () => {
   test("lista de vereadores com busca e filtro por partido", async ({ page }) => {
     await page.goto("/vereadores");
-    await expect(page.getByText("2 de 2 vereadores em exercício")).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("2 vereadores");
+    await expect(page.getByRole("status")).toContainText("de 2 em exercício");
     await page.getByLabel("Partido").selectOption("PFB");
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page).toHaveURL(/partido=PFB/);
-    await expect(page.getByText("1 de 2 vereadores em exercício")).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("1 vereador");
+    await expect(page.getByRole("status")).toContainText("de 2 em exercício");
     await expect(
       page
         .locator('ul[aria-label="Vereadores em exercício"]')
@@ -158,7 +160,7 @@ test.describe("páginas legislativas públicas", () => {
     await expect(section.getByText(/não indica responsabilidade individual/)).toBeVisible();
     await section.getByRole("link", { name: "Ver os contratos" }).click();
     await expect(page).toHaveURL(/\/contratos\?orgao=camara&desde=2025-01-01/);
-    await expect(page.getByText(/1 contrato · R\$\s5\.000,00 no total/)).toBeVisible();
+    await expect(page.getByRole("status")).toContainText(/1 contrato\s*R\$\s5\.000,00 no total/);
   });
 
   test("foto oficial: aparece no perfil com a origem e só é servida enquanto um perfil a usa", async ({

@@ -22,6 +22,7 @@ import {
   reportStats,
   type ReportFilters,
 } from "@/lib/reports";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Meu Bairro, Minha Voz",
@@ -140,21 +141,20 @@ export default async function NeighborhoodPage({
       </section>
 
       <div className="container-page space-y-12 pb-28 pt-6 sm:space-y-16 sm:pb-16">
-        <section aria-labelledby="painel" className="space-y-5">
-          <SectionHead
-            id="painel"
-            label="Painel da cidade"
-            title="O que os moradores estão mostrando"
-            description={
-              <>
-                Números calculados agora, direto do banco, só com ocorrências validadas
-                {scope ? ` (${scope})` : ""}.{" "}
-                <Link href="/meu-bairro/metodologia" className="underline underline-offset-2">
-                  Como calculamos
-                </Link>
-              </>
-            }
-          />
+        <PageSection
+          id="painel"
+          label="Painel da cidade"
+          title="O que os moradores estão mostrando"
+          description={
+            <>
+              Números calculados agora, direto do banco, só com ocorrências validadas
+              {scope ? ` (${scope})` : ""}.{" "}
+              <Link href="/meu-bairro/metodologia" className="underline underline-offset-2">
+                Como calculamos
+              </Link>
+            </>
+          }
+        >
           <ReportFiltersForm
             action="/meu-bairro"
             filters={filters}
@@ -167,7 +167,7 @@ export default async function NeighborhoodPage({
           ) : (
             <p className="text-muted-foreground">Indicadores indisponíveis no momento.</p>
           )}
-        </section>
+        </PageSection>
 
         {categories.length > 0 && (
           <nav aria-label="Categorias" className="space-y-3">

@@ -14,6 +14,7 @@ import { formatShortBRL } from "@/components/home/hero";
 import { formatPercent } from "@/components/rreo";
 import { CostSplit, RoleBars, SourceLinks, formatTimes } from "@/components/payroll";
 import { getPayrollOverview, periodLabel } from "@/lib/payroll";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Quanto custa a folha de pagamento",
@@ -48,19 +49,18 @@ export default async function FolhaPage() {
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
         {/* 1. Custo total */}
-        <section aria-labelledby="custo" className="space-y-6">
-          <div className="max-w-2xl">
-            <p className="pill">Custo total</p>
-            <h2 id="custo" className="display-2 mt-5">
-              Por mês, em média
-            </h2>
-            <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
+        <PageSection
+          id="custo"
+          label="Custo total"
+          description={
+            <>
               Custo total com pessoal: salários, encargos que o órgão paga sobre eles,
               aposentadorias e pensões. A média é o total de 12 meses dividido por 12, então já
               inclui 13º e férias.
-            </p>
-          </div>
-
+            </>
+          }
+          title="Por mês, em média"
+        >
           {!prefeitura && !camara ? (
             <p className="max-w-2xl border-t border-border pt-6 text-pretty leading-relaxed text-muted-foreground">
               O relatório de pessoal (RGF) ainda não foi coletado do Tesouro Nacional. Preferimos
@@ -69,7 +69,7 @@ export default async function FolhaPage() {
             </p>
           ) : (
             <div>
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-0">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-0">
                 <div className="flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-8 lg:mr-8">
                   <div>
                     <p className="label-mono text-accent-strong">
@@ -166,37 +166,37 @@ export default async function FolhaPage() {
             </Link>
             .
           </p>
-        </section>
+        </PageSection>
 
         {/* 2. Cargos */}
-        <section aria-labelledby="cargos" className="space-y-6">
-          <div className="max-w-2xl">
-            <p className="pill">Quanto a lei fixa</p>
-            <h2 id="cargos" className="display-2 mt-5">
-              Quanto recebe cada cargo
-            </h2>
-            <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
+        <PageSection
+          id="cargos"
+          label="Quanto a lei fixa"
+          description={
+            <>
               Valores mensais brutos (antes dos descontos) vigentes desde janeiro de{" "}
               {PAY_REFERENCE_YEAR}, como estão na lei ou no decreto. Gratificações, adicionais por
               tempo de serviço e outras vantagens pessoais não entram, porque mudam de pessoa para
               pessoa.
-            </p>
-          </div>
+            </>
+          }
+          title="Quanto recebe cada cargo"
+        >
           <RoleBars roles={roles} base={professor} />
-        </section>
+        </PageSection>
 
         {/* 3. Comparação com o professor */}
-        <section aria-labelledby="comparar" className="space-y-6">
-          <div className="max-w-2xl">
-            <p className="pill">Comparação</p>
-            <h2 id="comparar" className="display-2 mt-5">
-              Cada salário ao lado do professor
-            </h2>
-            <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
+        <PageSection
+          id="comparar"
+          label="Comparação"
+          description={
+            <>
               Cada valor dividido pelo vencimento inicial do professor (nível I-M, 20 horas por
               semana): {formatBRL(professor.min)}.
-            </p>
-          </div>
+            </>
+          }
+          title="Cada salário ao lado do professor"
+        >
           <ul
             data-stagger
             className="grid grid-cols-1 gap-x-8 border-t border-border sm:grid-cols-2 lg:grid-cols-4"
@@ -221,13 +221,10 @@ export default async function FolhaPage() {
             prefeito, vice, secretários e vereadores não têm jornada em horas. O professor no último
             nível (V-M) recebe {formatBRL(professor.max)} de vencimento básico.
           </p>
-        </section>
+        </PageSection>
 
         {/* 4. Faixas */}
-        <section aria-labelledby="faixas" className="space-y-4">
-          <h2 id="faixas" className="section-title">
-            Todas as faixas publicadas
-          </h2>
+        <PageSection id="faixas" title="Todas as faixas publicadas">
           <div className="grid grid-cols-1 gap-x-16 lg:grid-cols-2">
             {[cc, professor].map((r) => (
               <details key={r.id} className="border-y border-border">
@@ -263,13 +260,10 @@ export default async function FolhaPage() {
               </details>
             ))}
           </div>
-        </section>
+        </PageSection>
 
         {/* 5. Limites */}
-        <section aria-labelledby="limites" className="max-w-3xl space-y-4">
-          <h2 id="limites" className="section-title">
-            O que esta página ainda não mostra
-          </h2>
+        <PageSection id="limites" title="O que esta página ainda não mostra">
           <ul className="list-disc space-y-2 pl-5 text-pretty leading-relaxed text-muted-foreground">
             <li>
               Quantas pessoas ocupam cada cargo e a média do que cada grupo recebe de fato, com as
@@ -298,7 +292,7 @@ export default async function FolhaPage() {
             </Link>
             .
           </p>
-        </section>
+        </PageSection>
       </div>
     </>
   );

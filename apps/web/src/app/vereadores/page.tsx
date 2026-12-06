@@ -4,6 +4,7 @@ import { Card } from "@g360/ui";
 import { AttendanceTable } from "@/components/attendance";
 import { ElectionVotesLine } from "@/components/election";
 import { PageHeader } from "@/components/page-header";
+import { ListLayout, ResultCount } from "@/components/page-layout";
 import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legislative";
 import { MandateContracting } from "@/components/procurement";
 import { getAttendanceSummaries, listActiveByOffice } from "@/lib/legislative";
@@ -59,90 +60,101 @@ export default async function CouncilorsPage({
         title="Vereadores"
         description="Quem está em exercício na Câmara Municipal, com partido, mandato e o que cada um votou. Cada informação traz a fonte oficial."
       />
-      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {all.length === 0 ? (
           <AwaitingData what="perfis de vereadores" source="Câmara Municipal de Gravataí" />
         ) : (
           <>
-            <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
-              <label htmlFor="q" className="sr-only">
-                Buscar vereador
-              </label>
-              <input
-                id="q"
-                name="q"
-                defaultValue={q}
-                placeholder="Buscar por nome"
-                className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-xs"
-              />
-              <label htmlFor="partido" className="sr-only">
-                Partido
-              </label>
-              <select
-                id="partido"
-                name="partido"
-                defaultValue={partido ?? ""}
-                className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
-              >
-                <option value="">Todos os partidos</option>
-                {parties.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-              {hasVotes && (
+            <ListLayout
+              aside={
                 <>
-                  <label htmlFor="ordem" className="sr-only">
-                    Ordem
-                  </label>
-                  <select
-                    id="ordem"
-                    name="ordem"
-                    defaultValue={byVotes ? "votos" : ""}
-                    className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
-                  >
-                    <option value="">Ordem alfabética</option>
-                    <option value="votos">Mais votados na eleição</option>
-                  </select>
+                  <ResultCount
+                    value={list.length}
+                    noun={list.length === 1 ? "vereador" : "vereadores"}
+                    detail={`de ${all.length} em exercício`}
+                  />
+                  <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
+                    <label htmlFor="q" className="sr-only">
+                      Buscar vereador
+                    </label>
+                    <input
+                      id="q"
+                      name="q"
+                      defaultValue={q}
+                      placeholder="Buscar por nome"
+                      className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-xs"
+                    />
+                    <label htmlFor="partido" className="sr-only">
+                      Partido
+                    </label>
+                    <select
+                      id="partido"
+                      name="partido"
+                      defaultValue={partido ?? ""}
+                      className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
+                    >
+                      <option value="">Todos os partidos</option>
+                      {parties.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </select>
+                    {hasVotes && (
+                      <>
+                        <label htmlFor="ordem" className="sr-only">
+                          Ordem
+                        </label>
+                        <select
+                          id="ordem"
+                          name="ordem"
+                          defaultValue={byVotes ? "votos" : ""}
+                          className="h-11 min-w-0 max-w-full rounded-full border border-border bg-surface px-4 text-sm"
+                        >
+                          <option value="">Ordem alfabética</option>
+                          <option value="votos">Mais votados na eleição</option>
+                        </select>
+                      </>
+                    )}
+                    <button
+                      type="submit"
+                      className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
+                    >
+                      Filtrar
+                    </button>
+                  </form>
                 </>
-              )}
-              <button
-                type="submit"
-                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
-              >
-                Filtrar
-              </button>
-            </form>
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {list.length} de {all.length} vereadores em exercício
-            </p>
-            <ul
-              aria-label="Vereadores em exercício"
-              className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3"
+              }
             >
-              {list.map((r) => (
-                <li key={r.id} className="border-b border-border">
-                  <Link href={`/representantes/${r.slug}`} className="group block h-full">
-                    <Card className="flex h-full items-center gap-4 rounded-none border-0 bg-transparent py-4 transition-colors group-hover:text-accent-strong group-focus-visible:ring-2 group-focus-visible:ring-ring">
-                      <RepresentativeAvatar name={r.ballotName} photoUrl={r.photoUrl} />
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{r.ballotName}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          <TermLine term={r.term} />
-                        </span>
-                        {r.election?.votes != null && (
+              <ul
+                aria-label="Vereadores em exercício"
+                className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3"
+              >
+                {list.map((r) => (
+                  <li key={r.id} className="border-b border-border">
+                    <Link href={`/representantes/${r.slug}`} className="group block h-full">
+                      <Card className="flex h-full items-center gap-4 rounded-none border-0 bg-transparent py-4 transition-colors group-hover:text-accent-strong group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                        <RepresentativeAvatar name={r.ballotName} photoUrl={r.photoUrl} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{r.ballotName}</span>
                           <span className="block text-sm text-muted-foreground">
-                            <ElectionVotesLine election={r.election} />
+                            <TermLine term={r.term} />
                           </span>
-                        )}
-                      </span>
-                    </Card>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {list.length === 0 && (
-              <p className="text-muted-foreground">Nenhum vereador encontrado com esses filtros.</p>
-            )}
+                          {r.election?.votes != null && (
+                            <span className="block text-sm text-muted-foreground">
+                              <ElectionVotesLine election={r.election} />
+                            </span>
+                          )}
+                        </span>
+                      </Card>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {list.length === 0 && (
+                <p className="text-muted-foreground">
+                  Nenhum vereador encontrado com esses filtros.
+                </p>
+              )}
+            </ListLayout>
             <AttendanceTable
               people={all.map((r) => ({
                 id: r.id,
@@ -151,9 +163,7 @@ export default async function CouncilorsPage({
                 summary: attendance.get(r.id),
               }))}
             />
-            <div className="pt-4">
-              <MandateContracting data={contracting} />
-            </div>
+            <MandateContracting data={contracting} />
           </>
         )}
       </div>

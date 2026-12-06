@@ -37,7 +37,7 @@ export default async function RreoPage({
         title="Execução orçamentária"
         description="O Relatório Resumido da Execução Orçamentária (RREO) que a Prefeitura entrega a cada dois meses ao Tesouro Nacional. Mostramos as linhas exatamente como publicadas, sem somar nem reclassificar."
       />
-      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {!doc || !table || !current ? (
           <AwaitingCollection what="relatórios" source="SICONFI, do Tesouro Nacional" />
         ) : (

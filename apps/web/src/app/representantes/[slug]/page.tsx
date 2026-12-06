@@ -21,7 +21,6 @@ import {
   bioSourceLabel,
   projectTitle,
 } from "@/components/legislative";
-import { SectionHead } from "@/components/section-head";
 import { AttendanceSection } from "@/components/attendance";
 import { ElectionFacts } from "@/components/election";
 import { VOTE_COLOR } from "@/components/bill/scoreboard";
@@ -33,6 +32,7 @@ import {
   listRepresentativeAttendance,
   listRepresentativeVotes,
 } from "@/lib/legislative";
+import { PageSection } from "@/components/page-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -224,8 +224,7 @@ export default async function RepresentativePage({
 
       <div className="container-page space-y-20 pb-16 pt-14 sm:space-y-28 sm:pt-20">
         {rep.bio && (
-          <section aria-labelledby="bio" className="max-w-3xl">
-            <SectionHead id="bio" label="Quem é" title="Sobre" />
+          <PageSection id="bio" label="Quem é" title="Sobre">
             <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-muted-foreground">
               {rep.bio}
             </p>
@@ -234,18 +233,18 @@ export default async function RepresentativePage({
                 <SourceLink href={rep.bioSourceUrl} label={bioSourceLabel(rep.bioSourceUrl)} />
               </p>
             )}
-          </section>
+          </PageSection>
         )}
 
         <AttendanceSection summary={attendance.summary} rows={attendance.rows} />
 
-        <section aria-labelledby="votos-title" id="votos" className="scroll-mt-24">
-          <SectionHead
-            id="votos-title"
-            label="Votações"
-            title="Como votou"
-            description="Cada voto nominal publicado pela Câmara, com o registro oficial."
-          />
+        <PageSection
+          anchor="votos"
+          id="votos-title"
+          label="Votações"
+          title="Como votou"
+          description="Cada voto nominal publicado pela Câmara, com o registro oficial."
+        >
           {voteKeys.length > 0 && stats.totalVotes > 0 && (
             <div className="mt-8 border-y border-border py-6 sm:py-8">
               <div
@@ -386,15 +385,15 @@ export default async function RepresentativePage({
               )}
             </nav>
           )}
-        </section>
+        </PageSection>
 
-        <section aria-labelledby="autoria-title" id="autoria" className="scroll-mt-24">
-          <SectionHead
-            id="autoria-title"
-            label="Autoria"
-            title="Projetos de sua autoria"
-            description="Matérias apresentadas por este mandato e onde cada uma está agora."
-          />
+        <PageSection
+          anchor="autoria"
+          id="autoria-title"
+          label="Autoria"
+          title="Projetos de sua autoria"
+          description="Matérias apresentadas por este mandato e onde cada uma está agora."
+        >
           {authored.length === 0 ? (
             <p className="mt-6 text-muted-foreground">Nenhum projeto publicado com esta autoria.</p>
           ) : (
@@ -422,10 +421,14 @@ export default async function RepresentativePage({
               ))}
             </ul>
           )}
-        </section>
+        </PageSection>
 
-        <section aria-labelledby="mandato-title" id="mandato" className="scroll-mt-24">
-          <SectionHead id="mandato-title" label="Mandato" title="Mandato, eleição e contatos" />
+        <PageSection
+          anchor="mandato"
+          id="mandato-title"
+          label="Mandato"
+          title="Mandato, eleição e contatos"
+        >
           <div className="mt-8 grid grid-cols-1 gap-x-16 gap-y-10 lg:grid-cols-2">
             {rep.elections.map((e) => (
               <section
@@ -501,7 +504,7 @@ export default async function RepresentativePage({
               </ul>
             </div>
           </div>
-        </section>
+        </PageSection>
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AwaitingCollection } from "@/components/procurement";
 import { RgfSource, RreoPeriodForm, formatMoney, formatPercent } from "@/components/rreo";
 import { RGF_ANEXO_DIVIDA, lastRgfOfEachYear, pickRgf } from "@/lib/budget";
+import { PageRow, PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Dívida municipal",
@@ -46,17 +47,23 @@ export default async function DividasPage({
         title="Dívida municipal"
         description="Quanto a Prefeitura deve, descontado o dinheiro em caixa, e quanto isso representa da receita. Os números são os do Relatório de Gestão Fiscal (RGF) entregue ao Tesouro Nacional, sem cálculos nossos."
       />
-      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {!doc || !s ? (
           <AwaitingCollection what="relatórios de dívida" source="SICONFI, do Tesouro Nacional" />
         ) : (
           <>
-            <RreoPeriodForm periods={periods} current={doc} unit={unit} />
+            <PageRow label="Período do relatório">
+              <RreoPeriodForm periods={periods} current={doc} unit={unit} />
+            </PageRow>
 
-            <section aria-labelledby="resumo" className="space-y-3">
-              <h2 id="resumo" className="section-title">
-                {s.columns[s.latest]} de {doc.exercicio}
-              </h2>
+            <PageSection
+              id="resumo"
+              title={
+                <>
+                  {s.columns[s.latest]} de {doc.exercicio}
+                </>
+              }
+            >
               <dl className="fact-row">
                 <div>
                   <dt className="text-sm text-muted-foreground">Dívida consolidada líquida</dt>
@@ -90,12 +97,9 @@ export default async function DividasPage({
                 atraso. A dívida líquida desconta o dinheiro em caixa e outros haveres. Limites e
                 percentuais são os informados no próprio relatório.
               </p>
-            </section>
+            </PageSection>
 
-            <section aria-labelledby="detalhe" className="space-y-3">
-              <h2 id="detalhe" className="section-title">
-                Composição
-              </h2>
+            <PageSection id="detalhe" title="Composição">
               <div
                 className="data-plain"
                 role="region"
@@ -150,13 +154,10 @@ export default async function DividasPage({
                   </tbody>
                 </table>
               </div>
-            </section>
+            </PageSection>
 
             {history.length > 1 && (
-              <section aria-labelledby="evolucao" className="space-y-3">
-                <h2 id="evolucao" className="section-title">
-                  Evolução por ano
-                </h2>
+              <PageSection id="evolucao" title="Evolução por ano">
                 <ul className="row-plain">
                   {history.map(({ d, s: h }) => (
                     <li
@@ -176,10 +177,12 @@ export default async function DividasPage({
                     </li>
                   ))}
                 </ul>
-              </section>
+              </PageSection>
             )}
 
-            <RgfSource doc={doc} unit={unit} />
+            <PageRow label="Fonte">
+              <RgfSource doc={doc} unit={unit} />
+            </PageRow>
           </>
         )}
       </div>
