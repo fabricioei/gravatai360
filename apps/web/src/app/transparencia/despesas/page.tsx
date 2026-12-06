@@ -3,6 +3,7 @@ import { expenseByFunction } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { AwaitingCollection } from "@/components/procurement";
 import { RreoPeriodForm, RreoSource, formatMoney } from "@/components/rreo";
+import { PageRow, PageSection } from "@/components/page-layout";
 import { RREO_ANEXO_FUNCOES, pickRreo } from "@/lib/budget";
 
 export const metadata: Metadata = {
@@ -30,27 +31,33 @@ export default async function DespesasPage({
         title="Gastos públicos"
         description="Em que áreas a Prefeitura gasta, segundo o relatório bimestral (RREO, Anexo 02) entregue ao Tesouro Nacional. As áreas seguem a classificação por função de governo usada em todo o país."
       />
-      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {!doc || !data || data.functions.length === 0 ? (
           <AwaitingCollection what="relatórios de despesa" source="SICONFI, do Tesouro Nacional" />
         ) : (
           <>
-            <RreoPeriodForm periods={periods} current={doc} />
+            <PageRow label="Período do relatório">
+              <RreoPeriodForm periods={periods} current={doc} />
+            </PageRow>
 
-            <section aria-labelledby="areas" className="space-y-3">
-              <div>
-                <h2 id="areas" className="section-title">
+            <PageSection
+              id="areas"
+              title={
+                <>
                   Por área, até o {doc.periodo}º bimestre de {doc.exercicio}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
+                </>
+              }
+              description={
+                <>
                   Ordenado por “{main}”.{" "}
                   {data.total && (
                     <>
                       {data.total.conta}: {formatMoney(data.total.values[data.mainColumn])}.
                     </>
                   )}
-                </p>
-              </div>
+                </>
+              }
+            >
               <ul className="row-plain">
                 {data.functions.map((f) => {
                   const v = f.values[data.mainColumn] ?? null;
@@ -138,9 +145,11 @@ export default async function DespesasPage({
                 serviço ou produto já entregue e conferido. “Administração Geral” e “Demais
                 Subfunções” aparecem com o código da área (ex.: FU10) exatamente como na fonte.
               </p>
-            </section>
+            </PageSection>
 
-            <RreoSource doc={doc} anexoCode="02" />
+            <PageRow label="Fonte">
+              <RreoSource doc={doc} anexoCode="02" />
+            </PageRow>
           </>
         )}
       </div>

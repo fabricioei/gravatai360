@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AwaitingCollection } from "@/components/procurement";
 import { RgfSource, RreoPeriodForm, formatMoney, formatPercent } from "@/components/rreo";
 import { RGF_ANEXO_PESSOAL, pickRgf } from "@/lib/budget";
+import { PageRow, PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Servidores",
@@ -30,17 +31,23 @@ export default async function ServidoresPage({
         title="Servidores"
         description="Quanto a Prefeitura gasta com pessoal (ativos, aposentados e pensionistas) e como isso se compara aos limites da Lei de Responsabilidade Fiscal. Números do Relatório de Gestão Fiscal (RGF) entregue ao Tesouro Nacional, sem cálculos nossos."
       />
-      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {!doc || !s ? (
           <AwaitingCollection what="relatórios de pessoal" source="SICONFI, do Tesouro Nacional" />
         ) : (
           <>
-            <RreoPeriodForm periods={periods} current={doc} unit={unit} />
+            <PageRow label="Período do relatório">
+              <RreoPeriodForm periods={periods} current={doc} unit={unit} />
+            </PageRow>
 
-            <section aria-labelledby="resumo" className="space-y-3">
-              <h2 id="resumo" className="section-title">
-                Últimos 12 meses até o {doc.periodo}º {unit} de {doc.exercicio}
-              </h2>
+            <PageSection
+              id="resumo"
+              title={
+                <>
+                  Últimos 12 meses até o {doc.periodo}º {unit} de {doc.exercicio}
+                </>
+              }
+            >
               <dl className="fact-row">
                 <div>
                   <dt className="text-sm text-muted-foreground">Despesa bruta com pessoal</dt>
@@ -68,13 +75,10 @@ export default async function ServidoresPage({
                 aposentadorias pagas com recursos próprios da previdência) não contam para o limite,
                 conforme o art. 19 da LRF; elas aparecem na tabela abaixo.
               </p>
-            </section>
+            </PageSection>
 
             {s.limits.length > 0 && (
-              <section aria-labelledby="limites" className="space-y-3">
-                <h2 id="limites" className="section-title">
-                  Receita e limites
-                </h2>
+              <PageSection id="limites" title="Receita e limites">
                 <ul className="row-plain">
                   {s.limits.map(({ line, columns }, i) => (
                     <li
@@ -102,13 +106,10 @@ export default async function ServidoresPage({
                     </li>
                   ))}
                 </ul>
-              </section>
+              </PageSection>
             )}
 
-            <section aria-labelledby="detalhe" className="space-y-3">
-              <h2 id="detalhe" className="section-title">
-                Composição da despesa (12 meses)
-              </h2>
+            <PageSection id="detalhe" title="Composição da despesa (12 meses)">
               <div
                 className="data-plain"
                 role="region"
@@ -154,9 +155,11 @@ export default async function ServidoresPage({
               <p className="text-xs text-muted-foreground">
                 Valores mês a mês ({s.monthColumns.length} colunas) estão no anexo completo abaixo.
               </p>
-            </section>
+            </PageSection>
 
-            <RgfSource doc={doc} unit={unit} />
+            <PageRow label="Fonte">
+              <RgfSource doc={doc} unit={unit} />
+            </PageRow>
           </>
         )}
       </div>

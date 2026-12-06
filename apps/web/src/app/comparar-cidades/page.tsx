@@ -6,6 +6,7 @@ import { SourceLink } from "@/components/legislative";
 import { AwaitingCollection, OfficialDataNote } from "@/components/procurement";
 import { formatMoney, formatPercent } from "@/components/rreo";
 import { getComparison } from "@/lib/budget";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Comparar cidades",
@@ -66,7 +67,7 @@ export default async function CompararCidadesPage({
         title="Comparar cidades"
         description="Gravataí ao lado de Cachoeirinha, Canoas, Portão, Novo Hamburgo, São Leopoldo e Viamão, com o fechamento do ano que cada prefeitura entregou ao Tesouro Nacional (SICONFI)."
       />
-      <div className="container-page space-y-12 py-8 sm:space-y-16 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {rows.length === 0 || !year ? (
           <AwaitingCollection what="fechamentos anuais" source="SICONFI, do Tesouro Nacional" />
         ) : (
@@ -89,10 +90,14 @@ export default async function CompararCidadesPage({
               ))}
             </nav>
 
-            <section aria-labelledby="tabela" className="space-y-3">
-              <h2 id="tabela" className="section-title">
-                Ano de {year}, ordenado por {sortLabel.toLowerCase()}
-              </h2>
+            <PageSection
+              id="tabela"
+              title={
+                <>
+                  Ano de {year}, ordenado por {sortLabel.toLowerCase()}
+                </>
+              }
+            >
               <div
                 className="data-plain"
                 role="region"
@@ -162,12 +167,9 @@ export default async function CompararCidadesPage({
                   </tbody>
                 </table>
               </div>
-            </section>
+            </PageSection>
 
-            <section aria-labelledby="como-ler" className="space-y-2 text-sm text-muted-foreground">
-              <h2 id="como-ler" className="text-base font-semibold text-foreground">
-                Como ler
-              </h2>
+            <PageSection id="como-ler" title="Como ler" className="text-sm text-muted-foreground">
               <ul className="list-disc space-y-1 pl-5">
                 <li>
                   “Por habitante” é a única conta feita por nós: o valor do relatório dividido pela
@@ -205,12 +207,9 @@ export default async function CompararCidadesPage({
                     ))}
                 </p>
               )}
-            </section>
+            </PageSection>
 
-            <section aria-labelledby="fontes" className="space-y-2">
-              <h2 id="fontes" className="text-base font-semibold">
-                Fontes por cidade
-              </h2>
+            <PageSection id="fontes" title="Fontes por cidade">
               <ul className="space-y-1 text-sm">
                 {rows.map((c) => (
                   <li key={c.ibge} className="flex flex-wrap gap-x-3 gap-y-1">
@@ -228,7 +227,7 @@ export default async function CompararCidadesPage({
                   rows[0]!.collectedAt,
                 )}
               />
-            </section>
+            </PageSection>
           </>
         )}
       </div>

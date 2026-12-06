@@ -6,6 +6,7 @@ import { SourceLink } from "@/components/legislative";
 import { AwaitingCollection } from "@/components/procurement";
 import { formatMoney, formatPercent } from "@/components/rreo";
 import { getIndicatorSeries, type IndicatorYear } from "@/lib/budget";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Indicadores",
@@ -88,73 +89,84 @@ export default async function IndicatorsPage() {
         title="Indicadores"
         description="Como Gravataí evoluiu ano a ano em população, receita, impostos, saúde, educação e dívida. Todos os números são os publicados pela Prefeitura no Tesouro Nacional."
       />
-      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {series.length === 0 ? (
           <AwaitingCollection what="indicadores" source="SICONFI (Tesouro Nacional)" />
         ) : (
           <>
-            <div role="region" aria-label="Indicadores por ano" tabIndex={0} className="data-plain">
-              <table className="w-full min-w-[640px] text-sm">
-                <thead className="text-xs text-muted-foreground">
-                  <tr className="border-b border-border">
-                    <th scope="col" className="sticky left-0 bg-surface p-3 text-left font-medium">
-                      Indicador
-                    </th>
-                    {series.map((y) => (
-                      <th key={y.exercicio} scope="col" className="p-3 text-right font-medium">
-                        {y.exercicio}
+            <PageSection
+              id="ano-a-ano"
+              title="Ano a ano"
+              description="Cada linha é um indicador; cada coluna, um ano. A última linha leva ao relatório oficial de cada ano."
+            >
+              <div
+                role="region"
+                aria-label="Indicadores por ano"
+                tabIndex={0}
+                className="data-plain"
+              >
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr className="border-b border-border">
+                      <th
+                        scope="col"
+                        className="sticky left-0 bg-surface p-3 text-left font-medium"
+                      >
+                        Indicador
                       </th>
+                      {series.map((y) => (
+                        <th key={y.exercicio} scope="col" className="p-3 text-right font-medium">
+                          {y.exercicio}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {ROWS.map((r) => (
+                      <tr key={r.key}>
+                        <th
+                          scope="row"
+                          className="sticky left-0 bg-surface p-3 text-left align-top font-medium"
+                        >
+                          {r.label}
+                          {r.note && (
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              {r.note}
+                            </span>
+                          )}
+                        </th>
+                        {series.map((y) => (
+                          <td key={y.exercicio} className="p-3 text-right align-top tabular-nums">
+                            {r.fmt(r.get(y))}
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {ROWS.map((r) => (
-                    <tr key={r.key}>
+                    <tr>
                       <th
                         scope="row"
                         className="sticky left-0 bg-surface p-3 text-left align-top font-medium"
                       >
-                        {r.label}
-                        {r.note && (
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            {r.note}
-                          </span>
-                        )}
+                        Fontes
                       </th>
                       {series.map((y) => (
-                        <td key={y.exercicio} className="p-3 text-right align-top tabular-nums">
-                          {r.fmt(r.get(y))}
+                        <td key={y.exercicio} className="space-y-1 p-3 text-right align-top">
+                          {y.sources.length === 0
+                            ? "—"
+                            : y.sources.map((s) => (
+                                <span key={s.label} className="block">
+                                  <SourceLink href={s.url} label={s.label} />
+                                </span>
+                              ))}
                         </td>
                       ))}
                     </tr>
-                  ))}
-                  <tr>
-                    <th
-                      scope="row"
-                      className="sticky left-0 bg-surface p-3 text-left align-top font-medium"
-                    >
-                      Fontes
-                    </th>
-                    {series.map((y) => (
-                      <td key={y.exercicio} className="space-y-1 p-3 text-right align-top">
-                        {y.sources.length === 0
-                          ? "—"
-                          : y.sources.map((s) => (
-                              <span key={s.label} className="block">
-                                <SourceLink href={s.url} label={s.label} />
-                              </span>
-                            ))}
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+            </PageSection>
 
-            <section aria-labelledby="como-ler" className="space-y-2 border-t border-border pt-6">
-              <h2 id="como-ler" className="text-lg font-semibold">
-                Como ler
-              </h2>
+            <PageSection id="como-ler" title="Como ler">
               <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>
                   Valores nominais, em reais de cada ano, sem correção pela inflação. Comparar anos
@@ -183,7 +195,7 @@ export default async function IndicatorsPage() {
                   Ver as contas em detalhe
                 </Link>
               </p>
-            </section>
+            </PageSection>
           </>
         )}
       </div>
