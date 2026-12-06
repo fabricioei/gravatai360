@@ -5,6 +5,7 @@ import { LAW_VALIDITY, formatDay, lawValidity, type LawValidity } from "@g360/sh
 import { PageHeader } from "@/components/page-header";
 import { AwaitingData, SourceLink, projectTitle } from "@/components/legislative";
 import { VALIDITY_FILTERS, listDecrees, listLaws, type ValidityFilter } from "@/lib/legislative";
+import { ListLayout, PageSection, ResultCount } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Legislação",
@@ -94,194 +95,201 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
           <AwaitingData what="leis e decretos" source="Portal de Legislação do Município" />
         ) : (
           <>
-            <nav aria-label="Tipo de norma" className="flex flex-wrap gap-2 text-sm">
-              {(
-                [
-                  ["leis", "Leis", laws.total],
-                  ["decretos", "Decretos", decrees.total],
-                ] as const
-              ).map(([key, label, total]) => (
-                <Link
-                  key={key}
-                  href={key === "leis" ? "/legislacao" : "/legislacao?tipo=decretos"}
-                  aria-current={tab === key ? "page" : undefined}
-                  className="rounded-full border border-border px-3 py-1.5 hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
-                >
-                  {label}
-                  {!hasFilters || tab !== key ? ` (${total.toLocaleString("pt-BR")})` : ""}
-                </Link>
-              ))}
-            </nav>
-
-            <form method="get" className="flex flex-wrap gap-2" role="search">
-              {tab === "decretos" && <input type="hidden" name="tipo" value="decretos" />}
-              <label htmlFor="q" className="sr-only">
-                Buscar
-              </label>
-              <input
-                id="q"
-                name="q"
-                defaultValue={q}
-                placeholder="Ementa ou número"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-sm"
-              />
-              <label htmlFor="ano" className="sr-only">
-                Ano
-              </label>
-              <select id="ano" name="ano" defaultValue={year ?? ""} className={select}>
-                <option value="">Todos os anos</option>
-                {current.years.map((y) => (
-                  <option key={y}>{y}</option>
-                ))}
-              </select>
-              {tab === "leis" && laws.kinds.length > 1 && (
+            <ListLayout
+              aside={
                 <>
-                  <label htmlFor="especie" className="sr-only">
-                    Espécie
-                  </label>
-                  <select id="especie" name="especie" defaultValue={kind ?? ""} className={select}>
-                    <option value="">Todas as espécies</option>
-                    {laws.kinds.map((k) => (
-                      <option key={k}>{k}</option>
+                  <nav aria-label="Tipo de norma" className="flex flex-wrap gap-2 text-sm">
+                    {(
+                      [
+                        ["leis", "Leis", laws.total],
+                        ["decretos", "Decretos", decrees.total],
+                      ] as const
+                    ).map(([key, label, total]) => (
+                      <Link
+                        key={key}
+                        href={key === "leis" ? "/legislacao" : "/legislacao?tipo=decretos"}
+                        aria-current={tab === key ? "page" : undefined}
+                        className="rounded-full border border-border px-3 py-1.5 hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
+                      >
+                        {label}
+                        {!hasFilters || tab !== key ? ` (${total.toLocaleString("pt-BR")})` : ""}
+                      </Link>
                     ))}
-                  </select>
+                  </nav>
+                  <ResultCount
+                    value={current.total}
+                    noun={
+                      tab === "leis"
+                        ? current.total === 1
+                          ? "lei"
+                          : "leis"
+                        : current.total === 1
+                          ? "decreto"
+                          : "decretos"
+                    }
+                  />
+                  <form method="get" className="flex flex-wrap gap-2" role="search">
+                    {tab === "decretos" && <input type="hidden" name="tipo" value="decretos" />}
+                    <label htmlFor="q" className="sr-only">
+                      Buscar
+                    </label>
+                    <input
+                      id="q"
+                      name="q"
+                      defaultValue={q}
+                      placeholder="Ementa ou número"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm sm:max-w-sm"
+                    />
+                    <label htmlFor="ano" className="sr-only">
+                      Ano
+                    </label>
+                    <select id="ano" name="ano" defaultValue={year ?? ""} className={select}>
+                      <option value="">Todos os anos</option>
+                      {current.years.map((y) => (
+                        <option key={y}>{y}</option>
+                      ))}
+                    </select>
+                    {tab === "leis" && laws.kinds.length > 1 && (
+                      <>
+                        <label htmlFor="especie" className="sr-only">
+                          Espécie
+                        </label>
+                        <select
+                          id="especie"
+                          name="especie"
+                          defaultValue={kind ?? ""}
+                          className={select}
+                        >
+                          <option value="">Todas as espécies</option>
+                          {laws.kinds.map((k) => (
+                            <option key={k}>{k}</option>
+                          ))}
+                        </select>
+                      </>
+                    )}
+                    <label htmlFor="situacao" className="sr-only">
+                      Situação
+                    </label>
+                    <select
+                      id="situacao"
+                      name="situacao"
+                      defaultValue={validity ?? ""}
+                      className={select}
+                    >
+                      <option value="">Qualquer situação</option>
+                      {VALIDITY_FILTERS.map((f) => (
+                        <option key={f.value} value={f.value}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
+                    >
+                      Filtrar
+                    </button>
+                  </form>
                 </>
+              }
+            >
+              {tab === "leis" ? (
+                <ul className="record-plain">
+                  {laws.rows.map((l) => {
+                    const v = lawValidity(l);
+                    return (
+                      <li key={l.id}>
+                        <Card className="space-y-2 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-semibold">
+                              {l.kind} nº {l.number}/{l.year}
+                            </h2>
+                            <Badge tone={VALIDITY_TONE[v]}>{LAW_VALIDITY[v]}</Badge>
+                          </div>
+                          <Summary text={l.summary} />
+                          <ValidityNote note={l.sourceStatusNote} />
+                          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            {l.sanctionedAt && (
+                              <div>
+                                <dt className="inline">Data da lei: </dt>
+                                <dd className="inline">{formatDay(l.sanctionedAt)}</dd>
+                              </div>
+                            )}
+                            {l.publishedAt && (
+                              <div>
+                                <dt className="inline">Publicação: </dt>
+                                <dd className="inline">{formatDay(l.publishedAt)}</dd>
+                              </div>
+                            )}
+                            {l.effectiveFrom && (
+                              <div>
+                                <dt className="inline">Vigência desde: </dt>
+                                <dd className="inline">{formatDay(l.effectiveFrom)}</dd>
+                              </div>
+                            )}
+                            {l.revokedAt && (
+                              <div>
+                                <dt className="inline">Revogada em: </dt>
+                                <dd className="inline">{formatDay(l.revokedAt)}</dd>
+                              </div>
+                            )}
+                          </dl>
+                          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                            {l.project && (
+                              <Link
+                                href={`/projetos-de-lei/${l.project.id}`}
+                                className="text-accent-strong underline"
+                              >
+                                Projeto de origem: {projectTitle(l.project)}
+                              </Link>
+                            )}
+                            <SourceLink href={l.officialUrl} label="Texto oficial" />
+                          </p>
+                        </Card>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <ul className="record-plain">
+                  {decrees.rows.map((d) => {
+                    const v = lawValidity(d);
+                    return (
+                      <li key={d.id}>
+                        <Card className="space-y-2 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-semibold">
+                              Decreto nº {d.number}/{d.year}
+                            </h2>
+                            <Badge tone={VALIDITY_TONE[v]}>{LAW_VALIDITY[v]}</Badge>
+                          </div>
+                          <Summary text={d.summary} />
+                          <ValidityNote note={d.sourceStatusNote} />
+                          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            {d.signedAt && <span>Data do decreto: {formatDay(d.signedAt)}</span>}
+                            {d.publishedAt && <span>Publicação: {formatDay(d.publishedAt)}</span>}
+                            <SourceLink href={d.officialUrl} label="Texto oficial" />
+                          </p>
+                        </Card>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-              <label htmlFor="situacao" className="sr-only">
-                Situação
-              </label>
-              <select
-                id="situacao"
-                name="situacao"
-                defaultValue={validity ?? ""}
-                className={select}
-              >
-                <option value="">Qualquer situação</option>
-                {VALIDITY_FILTERS.map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                className="h-11 rounded-xl border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
-              >
-                Filtrar
-              </button>
-            </form>
-
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {current.total.toLocaleString("pt-BR")}{" "}
-              {tab === "leis"
-                ? current.total === 1
-                  ? "lei"
-                  : "leis"
-                : current.total === 1
-                  ? "decreto"
-                  : "decretos"}
-            </p>
-
-            {tab === "leis" ? (
-              <ul className="record-plain">
-                {laws.rows.map((l) => {
-                  const v = lawValidity(l);
-                  return (
-                    <li key={l.id}>
-                      <Card className="space-y-2 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h2 className="font-semibold">
-                            {l.kind} nº {l.number}/{l.year}
-                          </h2>
-                          <Badge tone={VALIDITY_TONE[v]}>{LAW_VALIDITY[v]}</Badge>
-                        </div>
-                        <Summary text={l.summary} />
-                        <ValidityNote note={l.sourceStatusNote} />
-                        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          {l.sanctionedAt && (
-                            <div>
-                              <dt className="inline">Data da lei: </dt>
-                              <dd className="inline">{formatDay(l.sanctionedAt)}</dd>
-                            </div>
-                          )}
-                          {l.publishedAt && (
-                            <div>
-                              <dt className="inline">Publicação: </dt>
-                              <dd className="inline">{formatDay(l.publishedAt)}</dd>
-                            </div>
-                          )}
-                          {l.effectiveFrom && (
-                            <div>
-                              <dt className="inline">Vigência desde: </dt>
-                              <dd className="inline">{formatDay(l.effectiveFrom)}</dd>
-                            </div>
-                          )}
-                          {l.revokedAt && (
-                            <div>
-                              <dt className="inline">Revogada em: </dt>
-                              <dd className="inline">{formatDay(l.revokedAt)}</dd>
-                            </div>
-                          )}
-                        </dl>
-                        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                          {l.project && (
-                            <Link
-                              href={`/projetos-de-lei/${l.project.id}`}
-                              className="text-accent-strong underline"
-                            >
-                              Projeto de origem: {projectTitle(l.project)}
-                            </Link>
-                          )}
-                          <SourceLink href={l.officialUrl} label="Texto oficial" />
-                        </p>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <ul className="record-plain">
-                {decrees.rows.map((d) => {
-                  const v = lawValidity(d);
-                  return (
-                    <li key={d.id}>
-                      <Card className="space-y-2 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h2 className="font-semibold">
-                            Decreto nº {d.number}/{d.year}
-                          </h2>
-                          <Badge tone={VALIDITY_TONE[v]}>{LAW_VALIDITY[v]}</Badge>
-                        </div>
-                        <Summary text={d.summary} />
-                        <ValidityNote note={d.sourceStatusNote} />
-                        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          {d.signedAt && <span>Data do decreto: {formatDay(d.signedAt)}</span>}
-                          {d.publishedAt && <span>Publicação: {formatDay(d.publishedAt)}</span>}
-                          <SourceLink href={d.officialUrl} label="Texto oficial" />
-                        </p>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {current.rows.length === 0 && (
-              <p className="text-muted-foreground">Nada encontrado com esses filtros.</p>
-            )}
-            {current.pages > 1 && (
-              <nav aria-label="Páginas" className="flex items-center gap-3 text-sm">
-                {page > 1 && <Link href={link(page - 1)}>← Anteriores</Link>}
-                <span className="text-muted-foreground">
-                  Página {page} de {current.pages}
-                </span>
-                {page < current.pages && <Link href={link(page + 1)}>Próximos →</Link>}
-              </nav>
-            )}
-
-            <section aria-labelledby="como-ler" className="space-y-2 border-t border-border pt-6">
-              <h2 id="como-ler" className="text-lg font-semibold">
-                Como ler
-              </h2>
+              {current.rows.length === 0 && (
+                <p className="text-muted-foreground">Nada encontrado com esses filtros.</p>
+              )}
+              {current.pages > 1 && (
+                <nav aria-label="Páginas" className="flex items-center gap-3 text-sm">
+                  {page > 1 && <Link href={link(page - 1)}>← Anteriores</Link>}
+                  <span className="text-muted-foreground">
+                    Página {page} de {current.pages}
+                  </span>
+                  {page < current.pages && <Link href={link(page + 1)}>Próximos →</Link>}
+                </nav>
+              )}
+            </ListLayout>
+            <PageSection id="como-ler" title="Como ler">
               <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>
                   Projeto de lei é a proposta em discussão. Depois de aprovada e sancionada, vira
@@ -315,7 +323,7 @@ export default async function LegislationPage({ searchParams }: { searchParams: 
                   , ligado no site da Prefeitura. Conferimos as novidades todos os dias.
                 </li>
               </ul>
-            </section>
+            </PageSection>
           </>
         )}
       </div>

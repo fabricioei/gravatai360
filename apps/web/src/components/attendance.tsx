@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDay, formatPercent } from "@g360/shared";
 import { SourceLink } from "@/components/legislative";
 import type { AttendanceSummary } from "@/lib/legislative";
+import { PageSection } from "@/components/page-layout";
 
 /** Período das sessões já importadas. As sessões entram aos poucos: o número não cobre o mandato inteiro. */
 export function AttendancePeriod({ summary }: { summary: AttendanceSummary }) {
@@ -83,23 +84,20 @@ export function AttendanceSection({
     },
   ];
   return (
-    <section aria-labelledby="comparecimento-title" id="comparecimento" className="scroll-mt-24">
-      <div data-reveal>
-        <p className="pill">Presença</p>
-        <h2 id="comparecimento-title" className="display-2 mt-4">
-          Comparecimento às sessões
-        </h2>
-        <p className="mt-3 max-w-xl text-pretty text-lg text-muted-foreground">
-          Presença nas sessões da Câmara, a partir das listas oficiais.
-        </p>
-      </div>
+    <PageSection
+      anchor="comparecimento"
+      id="comparecimento-title"
+      label="Presença"
+      title="Comparecimento às sessões"
+      description="Presença nas sessões da Câmara, a partir das listas oficiais."
+    >
       {summary.sessions === 0 ? (
-        <p className="mt-6 text-muted-foreground">
+        <p className="text-muted-foreground">
           Ainda não há lista de presença importada para este representante.
         </p>
       ) : (
         <>
-          <div className="mt-8 grid grid-cols-1 gap-8 border-y border-border py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
+          <div className="grid grid-cols-1 gap-8 border-y border-border py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
             <div>
               <p className="text-sm text-muted-foreground">Comparecimento</p>
               <p className="mt-1 text-[4rem] font-semibold leading-none tabular-nums tracking-[-0.06em] sm:text-[5.5rem]">
@@ -165,7 +163,7 @@ export function AttendanceSection({
           )}
         </>
       )}
-    </section>
+    </PageSection>
   );
 }
 
@@ -191,10 +189,7 @@ export function AttendanceTable({
     to: new Date(Math.max(...withData.map((p) => p.summary!.to!.getTime()))),
   };
   return (
-    <section aria-labelledby="presenca-title" id="presenca" className="scroll-mt-20 space-y-3">
-      <h2 id="presenca-title" className="section-title">
-        Comparecimento às sessões
-      </h2>
+    <PageSection anchor="presenca" id="presenca-title" title="Comparecimento às sessões">
       <AttendancePeriod summary={overall} />
       <div className="data-plain">
         <table className="w-full min-w-[36rem] text-left text-sm">
@@ -256,6 +251,6 @@ export function AttendanceTable({
         A lista está em ordem alfabética. Ausência justificada é a registrada assim pela Câmara; o
         portal não avalia o motivo.
       </p>
-    </section>
+    </PageSection>
   );
 }

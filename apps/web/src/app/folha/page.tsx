@@ -69,7 +69,7 @@ export default async function FolhaPage() {
             </p>
           ) : (
             <div>
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-0">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-0">
                 <div className="flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-8 lg:mr-8">
                   <div>
                     <p className="label-mono text-accent-strong">

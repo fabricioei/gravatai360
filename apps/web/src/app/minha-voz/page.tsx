@@ -8,6 +8,7 @@ import { QuestionForm } from "@/components/participation-forms";
 import { getViewer } from "@/lib/authz";
 import { listActiveByOffice } from "@/lib/legislative";
 import { listPublicQuestions, publicName } from "@/lib/participation";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Minha Voz",
@@ -39,11 +40,8 @@ export default async function MinhaVozPage({
         title="Minha Voz"
         description="Faça uma pergunta a um representante. A equipe modera, registra a entrega e publica a resposta quando houver. O protocolo é interno do Gravataí360, não é protocolo oficial do órgão."
       />
-      <div className="container-page grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <section aria-labelledby="perguntar" className="space-y-4">
-          <h2 id="perguntar" className="section-title">
-            Fazer uma pergunta
-          </h2>
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
+        <PageSection id="perguntar" title="Fazer uma pergunta">
           {!viewer ? (
             <p>
               <Link href="/entrar?retorno=%2Fminha-voz" className="font-medium underline">
@@ -59,11 +57,8 @@ export default async function MinhaVozPage({
           ) : (
             <QuestionForm representatives={options} defaultRepresentative={sp.para} />
           )}
-        </section>
-        <section aria-labelledby="publicas" className="space-y-4">
-          <h2 id="publicas" className="section-title">
-            Perguntas públicas
-          </h2>
+        </PageSection>
+        <PageSection id="publicas" title="Perguntas públicas">
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {data.total} {data.total === 1 ? "pergunta" : "perguntas"}
           </p>
@@ -103,7 +98,7 @@ export default async function MinhaVozPage({
             href={(p) => (p > 1 ? `/minha-voz?pagina=${p}` : "/minha-voz")}
             noun="perguntas"
           />
-        </section>
+        </PageSection>
       </div>
     </>
   );

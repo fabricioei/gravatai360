@@ -4,6 +4,7 @@ import { TAX_SOURCES, UFM, formatBRL } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { QuickAnswers, TaxSources } from "@/components/tax";
 import { PLANTA_TOTAL, buscarRua, type PlantaRuaView } from "@/lib/planta";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Preço do metro quadrado na sua rua (IPTU 2027)",
@@ -107,11 +108,8 @@ export default async function PlantaPage({ searchParams }: { searchParams: Promi
         description="A nova planta de valores fixa o preço do metro quadrado do terreno em cada trecho de rua da cidade. Busque a sua."
       />
 
-      <div className="container-page space-y-16 py-8 sm:space-y-24 sm:py-12">
-        <section aria-labelledby="busca" className="space-y-6">
-          <h2 id="busca" className="sr-only">
-            Buscar rua
-          </h2>
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
+        <PageSection id="busca" title="Buscar rua">
           <form method="get" action="/impostos/iptu/planta#resultado" className="panel p-5 sm:p-8">
             <label htmlFor="rua" className="text-sm font-semibold">
               Nome da rua (pode incluir o bairro)
@@ -165,7 +163,7 @@ export default async function PlantaPage({ searchParams }: { searchParams: Promi
               </>
             )}
           </div>
-        </section>
+        </PageSection>
 
         <QuickAnswers
           id="como-ler"

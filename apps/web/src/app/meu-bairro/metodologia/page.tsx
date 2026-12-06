@@ -9,6 +9,7 @@ import {
   REPORT_TRACK,
 } from "@g360/shared";
 import { StatusBadge } from "@/components/meu-bairro";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "Como funciona o Meu Bairro, Minha Voz",
@@ -59,10 +60,7 @@ export default function MethodologyPage() {
         description="O Gravataí360 é independente e apartidário. Não somos a Prefeitura nem a Câmara: registrar aqui não abre protocolo oficial. A equipe encaminha aos canais oficiais e mostra, com data, cada passo do caminho."
       />
       <div className="container-page max-w-3xl pb-28 pt-2 sm:pb-16">
-        <section aria-labelledby="etapas" className="mt-12 space-y-4">
-          <h2 id="etapas" className="section-title">
-            As etapas de uma ocorrência
-          </h2>
+        <PageSection id="etapas" title="As etapas de uma ocorrência">
           <ol className="row-plain">
             {REPORT_TRACK.map((k, i) => (
               <li key={k} className="flex gap-4 py-4">
@@ -77,12 +75,9 @@ export default function MethodologyPage() {
             Se o problema voltar ou não tiver sido resolvido de verdade, a ocorrência é reaberta e a
             linha do tempo continua. Nada é apagado: correções viram novas etapas.
           </p>
-        </section>
+        </PageSection>
 
-        <section aria-labelledby="situacoes" className="mt-12 space-y-4">
-          <h2 id="situacoes" className="section-title">
-            O que cada situação quer dizer
-          </h2>
+        <PageSection id="situacoes" title="O que cada situação quer dizer">
           <dl className="divide-y divide-border border-y border-border">
             {[...PUBLIC_REPORT_STATUSES, "DUPLICATE" as const].map((k) => (
               <div key={k} className="space-y-1 py-4">
@@ -94,12 +89,9 @@ export default function MethodologyPage() {
               </div>
             ))}
           </dl>
-        </section>
+        </PageSection>
 
-        <section aria-labelledby="indicadores" className="mt-12 space-y-4">
-          <h2 id="indicadores" className="section-title">
-            Como calculamos os indicadores
-          </h2>
+        <PageSection id="indicadores" title="Como calculamos os indicadores">
           <p className="text-muted-foreground">
             Os números são calculados direto do banco a cada visita. Nada é estimado ou arredondado
             para cima, e não mostramos números de exemplo.
@@ -112,12 +104,9 @@ export default function MethodologyPage() {
               </div>
             ))}
           </dl>
-        </section>
+        </PageSection>
 
-        <section aria-labelledby="privacidade" className="mt-12 space-y-3">
-          <h2 id="privacidade" className="section-title">
-            Privacidade
-          </h2>
+        <PageSection id="privacidade" title="Privacidade">
           <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
             <li>
               As fotos são regravadas no servidor sem localização (GPS) e sem os dados do aparelho.
@@ -140,7 +129,7 @@ export default function MethodologyPage() {
               Política de privacidade completa
             </Link>
           </p>
-        </section>
+        </PageSection>
       </div>
     </>
   );

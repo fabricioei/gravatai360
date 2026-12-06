@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card } from "@g360/ui";
 import { BILL_STAGE, formatDay } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
+import { ListLayout, ResultCount } from "@/components/page-layout";
 import { AwaitingData, StageBadge, projectTitle } from "@/components/legislative";
 import { listProjects } from "@/lib/legislative";
 
@@ -45,101 +46,116 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         title="Projetos de lei"
         description="O que está em discussão na Câmara: quem propôs, em que etapa está, como cada vereador votou e o link para o documento oficial."
       />
-      <div className="container-page space-y-10 py-8 sm:space-y-14 sm:py-12">
+      <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
         {data.total === 0 && !hasFilters ? (
           <AwaitingData what="projetos" source="Câmara Municipal de Gravataí" />
         ) : (
           <>
-            <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
-              <label htmlFor="q" className="sr-only">
-                Buscar projeto
-              </label>
-              <input
-                id="q"
-                name="q"
-                defaultValue={q}
-                placeholder="Ementa, número ou autor"
-                className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-sm"
-              />
-              <label htmlFor="situacao" className="sr-only">
-                Situação
-              </label>
-              <select id="situacao" name="situacao" defaultValue={stage ?? ""} className={select}>
-                <option value="">Todas as situações</option>
-                {Object.entries(BILL_STAGE).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="ano" className="sr-only">
-                Ano
-              </label>
-              <select id="ano" name="ano" defaultValue={year ?? ""} className={select}>
-                <option value="">Todos os anos</option>
-                {data.years.map((y) => (
-                  <option key={y}>{y}</option>
-                ))}
-              </select>
-              {data.topics.length > 0 && (
+            <ListLayout
+              aside={
                 <>
-                  <label htmlFor="assunto" className="sr-only">
-                    Assunto
-                  </label>
-                  <select
-                    id="assunto"
-                    name="assunto"
-                    defaultValue={sp.assunto ?? ""}
-                    className={select}
-                  >
-                    <option value="">Todos os assuntos</option>
-                    {data.topics.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
+                  <ResultCount
+                    value={data.total}
+                    noun={data.total === 1 ? "projeto" : "projetos"}
+                  />
+                  <form method="get" className="panel flex flex-wrap gap-2 p-3" role="search">
+                    <label htmlFor="q" className="sr-only">
+                      Buscar projeto
+                    </label>
+                    <input
+                      id="q"
+                      name="q"
+                      defaultValue={q}
+                      placeholder="Ementa, número ou autor"
+                      className="h-11 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm sm:max-w-sm"
+                    />
+                    <label htmlFor="situacao" className="sr-only">
+                      Situação
+                    </label>
+                    <select
+                      id="situacao"
+                      name="situacao"
+                      defaultValue={stage ?? ""}
+                      className={select}
+                    >
+                      <option value="">Todas as situações</option>
+                      {Object.entries(BILL_STAGE).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                    <label htmlFor="ano" className="sr-only">
+                      Ano
+                    </label>
+                    <select id="ano" name="ano" defaultValue={year ?? ""} className={select}>
+                      <option value="">Todos os anos</option>
+                      {data.years.map((y) => (
+                        <option key={y}>{y}</option>
+                      ))}
+                    </select>
+                    {data.topics.length > 0 && (
+                      <>
+                        <label htmlFor="assunto" className="sr-only">
+                          Assunto
+                        </label>
+                        <select
+                          id="assunto"
+                          name="assunto"
+                          defaultValue={sp.assunto ?? ""}
+                          className={select}
+                        >
+                          <option value="">Todos os assuntos</option>
+                          {data.topics.map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </select>
+                      </>
+                    )}
+                    <button
+                      type="submit"
+                      className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
+                    >
+                      Filtrar
+                    </button>
+                  </form>
                 </>
+              }
+            >
+              <ul className="record-plain">
+                {data.rows.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/projetos-de-lei/${p.id}`} className="group block">
+                      <Card className="space-y-2 p-4 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold">{projectTitle(p)}</span>
+                          <StageBadge stage={p.stage} />
+                        </div>
+                        <p className="line-clamp-3 text-sm">{p.summary}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {p.authors.map((a) => a.authorName).join(", ") || "Autoria não informada"}
+                          {p.filedAt ? ` · apresentado em ${formatDay(p.filedAt)}` : ""}
+                        </p>
+                      </Card>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {data.rows.length === 0 && (
+                <p className="text-muted-foreground">
+                  Nenhum projeto encontrado com esses filtros.
+                </p>
               )}
-              <button
-                type="submit"
-                className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/85"
-              >
-                Filtrar
-              </button>
-            </form>
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {data.total.toLocaleString("pt-BR")} {data.total === 1 ? "projeto" : "projetos"}
-            </p>
-            <ul className="record-plain">
-              {data.rows.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/projetos-de-lei/${p.id}`} className="group block">
-                    <Card className="space-y-2 p-4 group-hover:border-accent group-focus-visible:ring-2 group-focus-visible:ring-ring">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold">{projectTitle(p)}</span>
-                        <StageBadge stage={p.stage} />
-                      </div>
-                      <p className="line-clamp-3 text-sm">{p.summary}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {p.authors.map((a) => a.authorName).join(", ") || "Autoria não informada"}
-                        {p.filedAt ? ` · apresentado em ${formatDay(p.filedAt)}` : ""}
-                      </p>
-                    </Card>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {data.rows.length === 0 && (
-              <p className="text-muted-foreground">Nenhum projeto encontrado com esses filtros.</p>
-            )}
-            {data.pages > 1 && (
-              <nav aria-label="Páginas" className="flex items-center gap-3 text-sm">
-                {page > 1 && <Link href={link(page - 1)}>← Anteriores</Link>}
-                <span className="text-muted-foreground">
-                  Página {page} de {data.pages}
-                </span>
-                {page < data.pages && <Link href={link(page + 1)}>Próximos →</Link>}
-              </nav>
-            )}
+              {data.pages > 1 && (
+                <nav aria-label="Páginas" className="flex items-center gap-3 text-sm">
+                  {page > 1 && <Link href={link(page - 1)}>← Anteriores</Link>}
+                  <span className="text-muted-foreground">
+                    Página {page} de {data.pages}
+                  </span>
+                  {page < data.pages && <Link href={link(page + 1)}>Próximos →</Link>}
+                </nav>
+              )}
+            </ListLayout>
           </>
         )}
       </div>

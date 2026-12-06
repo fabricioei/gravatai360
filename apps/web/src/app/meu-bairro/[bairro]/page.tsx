@@ -7,6 +7,7 @@ import { SectionHead } from "@/components/section-head";
 import { RegisterFab, ReportCard, ReportDashboard } from "@/components/meu-bairro";
 import { ReportMap } from "@/components/report-map";
 import { getNeighborhood, listReports, reportStats, type ReportListRow } from "@/lib/reports";
+import { PageSection } from "@/components/page-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -104,29 +105,27 @@ export default async function NeighborhoodReportsPage({ params }: Props) {
       />
 
       <div className="container-page space-y-12 pb-28 pt-6 sm:space-y-16 sm:pb-16">
-        <section aria-labelledby="painel" className="space-y-5">
-          <SectionHead
-            id="painel"
-            label="Indicadores do bairro"
-            title="Situação das ocorrências"
-            description={
-              <>
-                Calculado agora, só com ocorrências validadas.{" "}
-                <Link href="/meu-bairro/metodologia" className="underline underline-offset-2">
-                  Como calculamos
-                </Link>
-              </>
-            }
-          />
+        <PageSection
+          id="painel"
+          label="Indicadores do bairro"
+          title="Situação das ocorrências"
+          description={
+            <>
+              Calculado agora, só com ocorrências validadas.{" "}
+              <Link href="/meu-bairro/metodologia" className="underline underline-offset-2">
+                Como calculamos
+              </Link>
+            </>
+          }
+        >
           {stats ? (
             <ReportDashboard stats={stats} />
           ) : (
             <p className="text-muted-foreground">Indicadores indisponíveis no momento.</p>
           )}
-        </section>
+        </PageSection>
 
-        <section aria-labelledby="mapa" className="space-y-4">
-          <SectionHead id="mapa" size="md" title="Mapa do bairro" />
+        <PageSection id="mapa" title="Mapa do bairro">
           <ReportMap
             query={`bairro=${n.slug}`}
             outline={n.boundary}
@@ -138,7 +137,7 @@ export default async function NeighborhoodReportsPage({ params }: Props) {
               O contorno oficial deste bairro ainda não foi carregado. O mapa mostra só os pontos.
             </p>
           )}
-        </section>
+        </PageSection>
 
         <Block
           id="recentes"

@@ -17,8 +17,11 @@ export function PageSection({
   aside,
   children,
   className,
+  anchor,
 }: {
   id: string;
+  /** id da seção (alvo de link com #), com folga para o cabeçalho fixo. */
+  anchor?: string;
   /** Rótulo curto em fonte mono acima do título (opcional). */
   label?: string;
   title: ReactNode;
@@ -31,7 +34,11 @@ export function PageSection({
   className?: string;
 }) {
   return (
-    <section aria-labelledby={id} className={`${SPLIT} ${className ?? ""}`}>
+    <section
+      aria-labelledby={id}
+      id={anchor}
+      className={`${SPLIT} ${anchor ? "scroll-mt-24" : ""} ${className ?? ""}`}
+    >
       <div className="min-w-0">
         <div className="xl:sticky xl:top-28">
           {label && <p className="label-mono text-muted-foreground">{label}</p>}
@@ -163,7 +170,7 @@ export function ResultCount({
   detail?: ReactNode;
 }) {
   return (
-    <div aria-live="polite">
+    <div role="status" aria-live="polite">
       <p className="label-mono text-muted-foreground">Resultado</p>
       <p className="section-title mt-2">
         <span className="figure">{value.toLocaleString("pt-BR")}</span> {noun}

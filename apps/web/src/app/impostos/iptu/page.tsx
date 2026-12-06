@@ -29,6 +29,7 @@ import {
   shortDay,
 } from "@/components/tax";
 import { getPublishedIptuRule } from "@/lib/tax";
+import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
   title: "IPTU",
@@ -180,7 +181,7 @@ export default async function IptuPage() {
           title={`Datas do IPTU ${cal.fiscalYear}`}
           description="Vale sempre a data impressa na guia."
         >
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
             <div className="border-t-2 border-foreground pt-5">
               <p className="label-mono text-muted-foreground">Cota única</p>
               <p className="mt-2 text-4xl font-semibold tracking-[-0.045em] tabular-nums">
@@ -434,31 +435,35 @@ export default async function IptuPage() {
         <TaxRevenue tax="iptu" id="arrecadacao" />
 
         {published && (
-          <section aria-labelledby="planta" className="space-y-6">
-            <div className="max-w-2xl">
-              <p className="label-mono text-muted-foreground">Planta de valores</p>
-              <h2 id="planta" className="display-2 mt-3">
-                Exercício {published.fiscalYear}
-              </h2>
-              <p className="mt-4 text-muted-foreground">
+          <PageSection
+            id="planta"
+            label="Planta de valores"
+            title={<>Exercício {published.fiscalYear}</>}
+            description={
+              <>
                 {published.rule.name} · vigente desde{" "}
                 {formatDay(new Date(`${published.rule.effectiveFrom}T00:00:00Z`))}
-              </p>
-              <p className="mt-2">
-                <SourceLink
-                  href={published.rule.legalBasisUrl}
-                  label={`Base legal: ${published.rule.legalBasis}`}
-                />
-              </p>
-              <p className="mt-3">
-                <Link
-                  href="/impostos/simulador/planta"
-                  className="font-medium text-accent-strong underline"
-                >
-                  Calcular pela planta de valores
-                </Link>
-              </p>
-            </div>
+              </>
+            }
+            aside={
+              <>
+                <p>
+                  <SourceLink
+                    href={published.rule.legalBasisUrl}
+                    label={`Base legal: ${published.rule.legalBasis}`}
+                  />
+                </p>
+                <p>
+                  <Link
+                    href="/impostos/simulador/planta"
+                    className="font-medium text-accent-strong underline"
+                  >
+                    Calcular pela planta de valores
+                  </Link>
+                </p>
+              </>
+            }
+          >
             <div className="data-plain" role="region" aria-label="Tabela de alíquotas" tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead className="data-head">
@@ -527,7 +532,7 @@ export default async function IptuPage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </PageSection>
         )}
 
         <TaxSources
