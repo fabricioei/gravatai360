@@ -36,6 +36,8 @@ export function A11yControls() {
   function applyScale(next: number) {
     setScale(next);
     document.documentElement.style.setProperty("--font-scale", String(next / 100));
+    // Letra ampliada: o cabeçalho troca o menu em linha pelo botão "Menu completo" (ver globals.css).
+    document.documentElement.toggleAttribute("data-font-large", next >= 125);
     write("g360:font-scale", String(next));
   }
   function toggleTheme() {
@@ -81,4 +83,4 @@ export function A11yControls() {
 }
 
 /** Script executado antes da pintura para aplicar tema e escala salvos. */
-export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('g360:theme');if(t==='dark'){d.classList.add('dark');d.style.colorScheme='dark';}var s=Number(localStorage.getItem('g360:font-scale'));if([112,125,140,150].indexOf(s)>-1){d.style.setProperty('--font-scale',String(s/100));}}catch(e){}try{var m=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){m.classList.add('motion');setTimeout(function(){if(!m.classList.contains('motion-ready'))m.classList.remove('motion');},2500);}}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('g360:theme');if(t==='dark'){d.classList.add('dark');d.style.colorScheme='dark';}var s=Number(localStorage.getItem('g360:font-scale'));if([112,125,140,150].indexOf(s)>-1){d.style.setProperty('--font-scale',String(s/100));if(s>=125)d.setAttribute('data-font-large','');}}catch(e){}try{var m=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){m.classList.add('motion');setTimeout(function(){if(!m.classList.contains('motion-ready'))m.classList.remove('motion');},2500);}}catch(e){}})();`;

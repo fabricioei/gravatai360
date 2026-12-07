@@ -21,7 +21,7 @@ export function UserMenuButton() {
       variant="ghost"
       size="icon"
       aria-label={label}
-      className="text-muted-foreground hover:text-foreground sm:hidden"
+      className="text-muted-foreground hover:text-foreground max-sm:size-[44px] sm:hidden"
     >
       <Link href={href}>
         <UserRound />

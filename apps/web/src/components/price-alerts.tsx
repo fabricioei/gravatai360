@@ -261,8 +261,8 @@ export function PriceExcessHighlight({
       </h2>
       {counted > 0 ? (
         <>
-          <p className="mt-6">
-            <span className="figure block text-[3rem] font-semibold leading-none text-danger sm:text-[4.5rem]">
+          <p className="fit-box mt-6">
+            <span className="figure fit-figure block font-semibold leading-none text-danger [--fit-cqi:13cqi] [--fit-max:3rem] sm:[--fit-max:4.5rem]">
               {formatTotal(excess)}
             </span>
             <span className="mt-3 block max-w-[52ch] text-pretty text-[1.0625rem] leading-relaxed">

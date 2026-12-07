@@ -103,11 +103,49 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
     text-rendering: optimizeLegibility;
+    /* Palavra, valor, e-mail ou endereço longo demais para a linha quebra dentro da caixa em vez de
+       vazar. Só age quando não cabe (não muda a largura mínima de tabelas nem de colunas). */
+    overflow-wrap: break-word;
+  }
+  /* Tabelas com rolagem lateral mantêm números e códigos inteiros em cada célula. */
+  td,
+  th {
+    overflow-wrap: normal;
+  }
+  /* Campos e listas de opções nunca passam da largura do bloco (opção longa como "Prefeitura e demais
+     órgãos" ou letra ampliada): o texto da opção é cortado dentro do campo, não a página. */
+  select,
+  input,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+  /* O navegador dá ao fieldset a largura mínima do conteúdo; aqui ele acompanha a coluna. */
+  fieldset {
+    min-width: 0;
+  }
+  /* Links externos costumam mostrar o endereço inteiro (sem espaços): quebram em qualquer ponto e nunca
+     passam da largura do bloco, inclusive quando o link é um inline-flex com ícone. */
+  a[href^="http"]:not(td a, th a) {
+    overflow-wrap: anywhere;
+    max-width: 100%;
   }
   h1,
   h2,
   h3 {
     text-wrap: balance;
+  }
+  /* No celular, títulos grandes com palavra longa ("Agropecuária", "Superintendência") hifenizam em vez
+     de cortar ou quebrar a palavra sem hífen. Só palavras de 10+ letras. */
+  @media (width < 40rem) {
+    h1,
+    h2,
+    h3,
+    .display,
+    .display-2 {
+      hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
+    }
   }
   ::selection {
     background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -183,6 +221,16 @@
   line-height: 1;
   font-weight: 500;
 }
+/* Bloco que mede a própria largura para os números de destaque dentro dele (fit-figure). */
+@utility fit-box {
+  min-width: 0;
+  container-type: inline-size;
+}
+/* Número de destaque que nunca passa da largura do bloco (fit-box): usa o tamanho pedido pela página
+   (--fit-max) enquanto couber e diminui junto com a coluna, sem cortar nem quebrar o valor. */
+@utility fit-figure {
+  font-size: min(var(--fit-max, 4.5rem), var(--fit-cqi, 21cqi));
+}
 
 /*
  * Movimento. Regras: só transform e opacity; uma entrada por bloco; atrasos curtos e não uniformes;
@@ -256,6 +304,8 @@
   border-radius: 1.75rem;
   background: var(--muted);
   & > * {
+    min-width: 0;
+    container-type: inline-size;
     padding: 1.25rem;
     border-radius: 1.25rem;
     background: var(--surface);
@@ -275,6 +325,8 @@
   display: grid;
   border-block: 1px solid var(--border);
   & > * {
+    min-width: 0;
+    container-type: inline-size;
     padding-block: 1.25rem;
   }
   & > * + * {
@@ -312,7 +364,9 @@
 }
 @utility stat-value {
   margin-top: 0.5rem;
-  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.5rem);
+  /* O número acompanha a largura da célula (fact-row/stat-row são contêineres): valores como
+     "R$ 1.176.491.042,30" cabem inteiros em colunas estreitas sem empurrar a borda. */
+  font-size: max(1.125rem, min(clamp(1.625rem, 1.2rem + 1.4vw, 2.5rem), 10.5cqi));
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -565,6 +619,21 @@
   color: var(--primary-foreground);
   font-size: 0.8125rem;
   font-weight: 500;
+}
+
+/* Letra ampliada (125–150%) no computador: o menu em linha não cabe ao lado da marca e dos botões até
+   telas bem largas; até lá fica só o botão "Menu completo", que leva ao mapa do site. */
+/* Com letra ampliada, botões com texto longo quebram a linha dentro da pílula em vez de vazar. */
+html[data-font-large] :is(a, button).whitespace-nowrap.rounded-full {
+  white-space: normal;
+}
+@media (64rem <= width < 96rem) {
+  html[data-font-large] .site-nav {
+    display: none;
+  }
+  html[data-font-large] .site-menu-button {
+    display: inline-flex;
+  }
 }
 
 /* Formulários com barra de ações fixa no celular: o que entra em foco não fica escondido atrás dela. */

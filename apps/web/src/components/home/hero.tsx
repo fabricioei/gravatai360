@@ -131,11 +131,11 @@ function VoteCard({ vote }: { vote: HeroVote }) {
 function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
   const pct = revenue.percentual;
   return (
-    <article data-reveal className="py-8">
+    <article data-reveal className="fit-box py-8">
       <h3 className="text-xs font-medium text-muted-foreground">
         A Prefeitura arrecadou em {revenue.exercicio}
       </h3>
-      <p className="mt-1.5 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums">
+      <p className="fit-figure mt-1.5 font-semibold leading-none tracking-[-0.05em] tabular-nums [--fit-max:2.75rem]">
         <data value={revenue.arrecadado ?? 0} title={formatBRL(revenue.arrecadado ?? 0)}>
           {formatShortBRL(revenue.arrecadado ?? 0)}
         </data>
@@ -182,9 +182,9 @@ export interface HeroPayroll {
 
 function PayrollCard({ payroll }: { payroll: HeroPayroll }) {
   return (
-    <article data-reveal className="py-8">
+    <article data-reveal className="fit-box py-8">
       <h3 className="text-xs font-medium text-muted-foreground">Custo da folha por mês</h3>
-      <p className="mt-1.5 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums">
+      <p className="fit-figure mt-1.5 font-semibold leading-none tracking-[-0.05em] tabular-nums [--fit-max:2.75rem]">
         <data value={payroll.monthly} title={formatBRL(payroll.monthly)}>
           {formatShortBRL(payroll.monthly)}
         </data>
@@ -394,7 +394,7 @@ export function HomeDoors() {
               <li key={d.href} className="w-[82%] shrink-0 snap-start sm:w-[60%] md:w-auto">
                 <Link
                   href={d.href}
-                  className="group relative isolate flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-[#0b192c] p-6 text-white md:aspect-[4/5] xl:p-6 2xl:p-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:rounded-[1.75rem] sm:p-7"
+                  className="group relative isolate flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[1.5rem] [html[data-font-large]_&]:aspect-auto [html[data-font-large]_&]:min-h-64 bg-[#0b192c] p-6 text-white md:aspect-[4/5] xl:p-6 2xl:p-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:rounded-[1.75rem] sm:p-7"
                 >
                   <CityPicture
                     photo={d.photo}
