@@ -15,11 +15,11 @@ export function SiteHeader() {
       >
         Pular para o conteúdo
       </a>
-      <div className="container-page flex h-16 items-center gap-6 sm:h-[4.25rem]">
+      <div className="container-page flex h-16 items-center gap-3 sm:h-[4.25rem] sm:gap-6">
         <Link href="/" aria-label="Gravataí360 — página inicial" className="shrink-0">
           <Logo />
         </Link>
-        <nav aria-label="Navegação principal" className="hidden flex-1 lg:flex">
+        <nav aria-label="Navegação principal" className="site-nav hidden flex-1 lg:flex">
           <NavLinks />
         </nav>
         <div className="ml-auto flex items-center gap-0.5">
@@ -33,7 +33,7 @@ export function SiteHeader() {
             variant="ghost"
             size="icon"
             aria-label="Buscar"
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground max-sm:size-[44px]"
           >
             <Link href="/busca">
               <Search />
@@ -44,7 +44,7 @@ export function SiteHeader() {
             variant="ghost"
             size="icon"
             aria-label="Menu completo"
-            className="hidden text-muted-foreground hover:text-foreground lg:inline-flex"
+            className="site-menu-button hidden text-muted-foreground hover:text-foreground lg:inline-flex"
           >
             <Link href="/menu">
               <LayoutGrid />

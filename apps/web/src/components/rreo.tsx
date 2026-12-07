@@ -27,7 +27,10 @@ export function RreoPeriodForm({
 }) {
   const label = unit[0]!.toUpperCase() + unit.slice(1);
   return (
-    <form method="get" className="panel inline-flex flex-wrap items-center gap-2 p-3 pl-5">
+    <form
+      method="get"
+      className="panel inline-flex max-w-full flex-wrap items-center gap-2 p-3 pl-5"
+    >
       <label htmlFor="periodo" className="text-sm">
         {label}
       </label>

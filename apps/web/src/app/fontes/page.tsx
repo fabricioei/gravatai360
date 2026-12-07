@@ -33,9 +33,10 @@ export default async function SourcesPage() {
                     href={s.baseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm text-accent-strong underline"
+                    className="text-sm text-accent-strong underline [overflow-wrap:anywhere]"
                   >
-                    {s.baseUrl} <ExternalLink className="size-3" aria-hidden="true" />
+                    {s.baseUrl}{" "}
+                    <ExternalLink className="inline size-3 align-[-0.125em]" aria-hidden="true" />
                   </a>
                   {s.notes && <p className="text-sm text-muted-foreground">{s.notes}</p>}
                   <p className="text-xs text-muted-foreground">

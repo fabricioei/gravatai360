@@ -26,7 +26,8 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
       <LogoMark />
-      <span className="text-lg">
+      {/* Com a letra ampliada (até 150%) no celular, a marca não empurra os botões do cabeçalho para fora. */}
+      <span className="text-[min(1.125rem,5.4vw)] sm:text-lg">
         Gravataí<span className="text-accent-strong">360</span>
       </span>
     </span>

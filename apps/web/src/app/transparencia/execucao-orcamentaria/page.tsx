@@ -42,7 +42,10 @@ export default async function RreoPage({
           <AwaitingCollection what="relatórios" source="SICONFI, do Tesouro Nacional" />
         ) : (
           <>
-            <form method="get" className="panel inline-flex flex-wrap items-center gap-2 p-3 pl-5">
+            <form
+              method="get"
+              className="panel inline-flex max-w-full flex-wrap items-center gap-2 p-3 pl-5"
+            >
               <label htmlFor="anexo" className="text-sm">
                 Anexo
               </label>

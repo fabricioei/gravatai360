@@ -158,15 +158,15 @@ export function CostSplit({ cost }: { cost: PayrollCost }) {
       <ul className="mt-3 space-y-1.5 text-sm">
         {parts.map((p, i) => (
           <Fragment key={p.label}>
-            <li className="flex items-baseline justify-between gap-4">
-              <span className="flex items-center gap-2 text-muted-foreground">
+            <li className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
                 <span className={`size-2 shrink-0 rounded-full ${p.tone}`} aria-hidden="true" />
                 {p.label}
               </span>
               <span className="shrink-0 tabular-nums">{formatShortBRL(p.value / 12)}/mês</span>
             </li>
             {i === 0 && cost.encargos !== null && (
-              <li className="flex items-baseline justify-between gap-4 text-xs text-muted-foreground">
+              <li className="flex flex-wrap items-baseline justify-between gap-x-4 text-xs text-muted-foreground">
                 <span className="pl-4">dos quais contribuição patronal à previdência</span>
                 <span className="shrink-0 tabular-nums">
                   {formatShortBRL(cost.encargos / 12)}/mês
@@ -195,11 +195,11 @@ export function PayrollTeaser({
 }) {
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
-      <div className="flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
+      <div className="fit-box flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
         {monthly !== null && label ? (
           <div>
             <p className="label-mono text-accent-strong">Custo da folha por mês</p>
-            <p className="mt-3 text-[3rem] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-[4.5rem]">
+            <p className="fit-figure mt-3 font-semibold leading-none tracking-[-0.05em] tabular-nums [--fit-max:3rem] sm:[--fit-max:4.5rem]">
               <data value={monthly} title={formatBRL(monthly)}>
                 {formatShortBRL(monthly)}
               </data>
