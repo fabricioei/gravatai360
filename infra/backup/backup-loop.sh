@@ -55,7 +55,9 @@ run_backup() {
   find "$BACKUP_DIR" \( -name 'gravatai360-*.dump.enc' -o -name 'gravatai360-fotos-*.tar.enc' \) \
     -mtime +"${BACKUP_RETENTION_DAYS:-14}" -print -delete
 
-  if [ -n "${BACKUP_VERIFY_DAY:-}" ] && [ "$(date -u +%d)" = "$(printf '%02d' "$BACKUP_VERIFY_DAY")" ]; then
+  # Zeros à esquerda saem antes do printf: "08" e "09" seriam lidos como octal inválido.
+  verify_day=$(printf '%s' "${BACKUP_VERIFY_DAY:-}" | sed 's/^0*//')
+  if [ -n "${BACKUP_VERIFY_DAY:-}" ] && [ "$(date -u +%d)" = "$(printf '%02d' "${verify_day:-0}")" ]; then
     /bin/sh "$(dirname "$0")/verify.sh" "$out" || { log verify_failed; return 1; }
     STATUS_VERIFIED=true
   fi

@@ -10,6 +10,7 @@ const STATIC = [
   "/politica",
   "/prefeito",
   "/vereadores",
+  "/ao-vivo",
   "/projetos-de-lei",
   "/legislacao",
   "/impostos",
