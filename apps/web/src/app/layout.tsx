@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { SiteHeader } from "@/components/site-header";
+import { CamaraLiveBanner } from "@/components/camara-live";
 import { SiteFooter } from "@/components/site-footer";
 import { MobileNav } from "@/components/mobile-nav";
 import { Motion } from "@/components/motion";
@@ -49,6 +51,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-dvh font-sans">
+        {/* Aviso "Câmara ao vivo": só aparece durante a transmissão e não segura o resto da página. */}
+        <Suspense fallback={null}>
+          <CamaraLiveBanner />
+        </Suspense>
         <SiteHeader />
         <main id="conteudo" tabIndex={-1} className="outline-none">
           {children}

@@ -29,8 +29,9 @@ export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== "producti
     `connect-src 'self'${map ? ` ${map}` : ""}`,
     // Mapa: o MapLibre roda o processamento num worker servido pelo próprio site (/vendor).
     "worker-src 'self' blob:",
-    // Posts públicos dos grupos de resgate (incorporação oficial do Instagram).
-    "frame-src https://www.instagram.com",
+    // Posts públicos dos grupos de resgate (incorporação oficial do Instagram) e transmissão da Câmara
+    // (YouTube em modo de privacidade aprimorada, carregado só quando a pessoa toca em "Assistir").
+    "frame-src https://www.instagram.com https://www.youtube-nocookie.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

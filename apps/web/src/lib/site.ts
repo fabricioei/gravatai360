@@ -146,6 +146,7 @@ export const SITE_MAP: SiteMapGroup[] = [
     links: [
       { href: "/prefeito", label: "Prefeito", text: "Mandato e decisões" },
       { href: "/vereadores", label: "Vereadores", text: "Perfis e votos" },
+      { href: "/ao-vivo", label: "Câmara ao vivo", text: "Sessões transmitidas" },
       { href: "/projetos-de-lei", label: "Projetos de lei", text: "O que está em discussão" },
       { href: "/legislacao", label: "Leis e decretos", text: "O que já vale" },
     ],
