@@ -105,7 +105,7 @@ export default async function LivePage() {
               {recorded ? (
                 <div className="space-y-4">
                   <div>
-                    <p className="label-mono text-muted-foreground">Última sessão transmitida</p>
+                    <p className="label-mono text-muted-foreground">Última transmissão da Câmara</p>
                     <p className="mt-2 text-lg font-semibold leading-snug">{recorded.title}</p>
                     {recorded.startedAt && (
                       <p className="text-sm text-muted-foreground">
