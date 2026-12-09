@@ -183,7 +183,26 @@ export function revenueSources(lines: RevenueLine[], max = 5): RevenueLine[] {
   const level1 = lines.filter((l) => l.level === 1 && (l.arrecadado ?? 0) > 0);
   const detailed = level1.filter((l) => !REVENUE_AGGREGATE.test(l.conta));
   const fallback = level1.filter((l) => /^RECEITAS (CORRENTES|DE CAPITAL)\b/i.test(l.conta));
-  return (detailed.length > 0 ? detailed : fallback)
+  // O mesmo grupo aparece de novo nas receitas intraorçamentárias ("Contribuições" duas vezes):
+  // junta pelo nome, somando previsto e arrecadado.
+  const merged = new Map<string, RevenueLine>();
+  for (const l of detailed.length > 0 ? detailed : fallback) {
+    const key = l.conta.trim().toLocaleLowerCase("pt-BR");
+    const prev = merged.get(key);
+    if (!prev) {
+      merged.set(key, { ...l });
+      continue;
+    }
+    const previsto = (prev.previsto ?? 0) + (l.previsto ?? 0) || null;
+    const arrecadado = (prev.arrecadado ?? 0) + (l.arrecadado ?? 0);
+    merged.set(key, {
+      ...prev,
+      previsto,
+      arrecadado,
+      percentual: previsto ? (arrecadado / previsto) * 100 : null,
+    });
+  }
+  return [...merged.values()]
     .sort((a, b) => (b.arrecadado ?? 0) - (a.arrecadado ?? 0))
     .slice(0, max);
 }

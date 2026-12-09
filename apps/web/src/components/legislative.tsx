@@ -105,6 +105,33 @@ export function projectTitle(p: { kind: string; number: number; year: number }) 
   return `${p.kind} ${p.number}/${p.year}`;
 }
 
+/**
+ * Título para quem não lê juridiquês. "Pedido de Urgência do Executivo (PL do Executivo 97/2026)" nº 1/2026
+ * vira "Urgência para o PL do Executivo 97/2026"; os demais tipos ficam como projectTitle.
+ */
+export function plainProjectTitle(p: { kind: string; number: number; year: number }) {
+  const urgency = /^pedido de urg[êe]ncia\b[^(]*\(([^)]+)\)/i.exec(p.kind.trim());
+  if (urgency) return `Urgência para o ${urgency[1]!.trim()}`;
+  return projectTitle(p);
+}
+
+/** Frase do resultado: "A Câmara aprovou a urgência para o PL do Executivo 97/2026 por 13 a 6". */
+export function voteSentence(
+  p: { kind: string; number: number; year: number },
+  result: string | null,
+  yes: number,
+  no: number,
+) {
+  const title = plainProjectTitle(p);
+  const urgency = title.startsWith("Urgência para");
+  const what = urgency ? `a ${title.charAt(0).toLowerCase()}${title.slice(1)}` : `o ${title}`;
+  const score = no ? ` por ${yes} a ${no}` : yes ? ", sem votos contrários" : "";
+  const r = (result ?? "").toLowerCase();
+  if (/rejeit/.test(r)) return `A Câmara rejeitou ${what}${score}`;
+  if (/aprov/.test(r)) return `A Câmara aprovou ${what}${score}`;
+  return `${title}: ${r || "votado"}${score}`;
+}
+
 export function FollowButton({
   targetType,
   targetId,
