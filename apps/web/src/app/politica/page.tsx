@@ -12,12 +12,13 @@ import {
 } from "@/components/legislative";
 import { ActivityRanking, parseActivityOrder } from "@/components/activity-ranking";
 import { getActivityRanking, getPoliticsOverview, listActiveByOffice } from "@/lib/legislative";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("politica", {
   title: "Prefeito, vereadores e Câmara",
   description:
     "Prefeito, vereadores, projetos de lei, votações e leis de Gravataí num só lugar, com os mesmos critérios de transparência para todos.",
-};
+});
 export const dynamic = "force-dynamic";
 
 function Section({

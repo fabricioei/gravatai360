@@ -12,12 +12,14 @@ import {
   formatUnitPrice,
 } from "@/components/price-alerts";
 import { listPriceAlerts, summarizePriceAlerts } from "@/lib/procurement";
+import { withShare } from "@/lib/share-cards";
+import { PageShare } from "@/components/page-share";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("precos", {
   title: "Preços acima da referência",
   description:
     "Itens das licitações de Gravataí com preço homologado acima da mediana de compras do mesmo item por outros órgãos do RS (LicitaCon, TCE-RS), com a base de comparação e a metodologia.",
-};
+});
 export const dynamic = "force-dynamic";
 
 type Search = { ano?: string; orgao?: string; pagina?: string };
@@ -47,7 +49,14 @@ export default async function PriceAlertsPage({ searchParams }: { searchParams: 
         eyebrow="Licitações"
         title="Preços acima da referência"
         description={`Itens comprados por Gravataí com preço unitário pelo menos ${PRICE_RULES.minAbovePct}% acima da mediana do mesmo item em compras de outros órgãos do RS. Cada item mostra a base de comparação e o link para conferir na fonte.`}
-      />
+      >
+        <PageShare
+          path="/licitacoes/precos"
+          title="Preços acima da referência"
+          text="Itens comprados por Gravataí com preço acima da mediana de outros órgãos do RS, com a base de comparação de cada um (LicitaCon, TCE-RS):"
+          imageBase="/imagem/precos"
+        />
+      </PageHeader>
       <div className="container-page space-y-10 py-10 sm:space-y-14 sm:py-14">
         {summary && <PriceExcessHighlight summary={summary} year={year} agency={agency} />}
         <p className="text-sm">

@@ -8,12 +8,14 @@ import { LiveDot } from "@/components/camara-live";
 import { YoutubePlayer } from "@/components/youtube-player";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CAMARA_YOUTUBE_URL, getCamaraLive, liveSince } from "@/lib/camara-live";
+import { withShare } from "@/lib/share-cards";
+import { PageShare } from "@/components/page-share";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("ao-vivo", {
   title: "Câmara ao vivo",
   description:
     "Acompanhe as sessões da Câmara de Vereadores de Gravataí ao vivo, pela transmissão oficial no YouTube.",
-};
+});
 export const dynamic = "force-dynamic";
 
 const outLink =
@@ -36,7 +38,14 @@ export default async function LivePage() {
             ? "Acompanhe a sessão dos vereadores de Gravataí pela transmissão oficial da Câmara."
             : "Quando a Câmara de Vereadores transmitir uma sessão, ela aparece aqui e num aviso no topo do site."
         }
-      />
+      >
+        <PageShare
+          path="/ao-vivo"
+          title="Câmara ao vivo"
+          text="Sessão da Câmara de Gravataí pela transmissão oficial, com o que está sendo votado:"
+          imageBase="/imagem/ao-vivo"
+        />
+      </PageHeader>
       <PageBody>
         {live ? (
           <PageSection

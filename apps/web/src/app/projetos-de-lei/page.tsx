@@ -6,12 +6,13 @@ import { PageHeader } from "@/components/page-header";
 import { ListLayout, ResultCount } from "@/components/page-layout";
 import { AwaitingData, StageBadge, projectTitle } from "@/components/legislative";
 import { listProjects } from "@/lib/legislative";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("projetos-de-lei", {
   title: "Projetos de lei",
   description:
     "Projetos em tramitação na Câmara de Gravataí, com autoria, situação, votos e o documento oficial.",
-};
+});
 export const dynamic = "force-dynamic";
 
 type Search = { q?: string; situacao?: string; ano?: string; assunto?: string; pagina?: string };

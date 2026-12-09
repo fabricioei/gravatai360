@@ -16,12 +16,13 @@ import { getViewer } from "@/lib/authz";
 import { listOpinions, opinionCounts } from "@/lib/comments";
 import { listIdeas, publicName } from "@/lib/participation";
 import { PageSection } from "@/components/page-layout";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("participacao", {
   title: "Participe",
   description:
     "Diga o que você acha de Gravataí, proponha ideias, pergunte aos representantes e avise problemas do bairro.",
-};
+});
 export const dynamic = "force-dynamic";
 
 const STEPS = [

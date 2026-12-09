@@ -30,12 +30,14 @@ import {
 } from "@/components/tax";
 import { getPublishedIptuRule } from "@/lib/tax";
 import { PageSection } from "@/components/page-layout";
+import { withShare } from "@/lib/share-cards";
+import { PageShare } from "@/components/page-share";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("iptu", {
   title: "IPTU",
   description:
     "IPTU de Gravataí em linguagem simples: quem paga, como é calculado, quando vence, descontos, quem é isento e onde tirar a guia, com a lei de cada regra.",
-};
+});
 export const dynamic = "force-dynamic";
 
 const pct = (r: string) =>
@@ -69,7 +71,14 @@ export default async function IptuPage() {
             </a>
           </>
         }
-      />
+      >
+        <PageShare
+          path="/impostos/iptu"
+          title="IPTU de Gravataí"
+          text="Como é calculado o IPTU de Gravataí, o que muda com a nova planta e onde tirar a guia:"
+          imageBase="/imagem/iptu"
+        />
+      </PageHeader>
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
         <section

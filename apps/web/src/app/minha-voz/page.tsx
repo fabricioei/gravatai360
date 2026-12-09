@@ -9,12 +9,13 @@ import { getViewer } from "@/lib/authz";
 import { listActiveByOffice } from "@/lib/legislative";
 import { listPublicQuestions, publicName } from "@/lib/participation";
 import { PageSection } from "@/components/page-layout";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("minha-voz", {
   title: "Minha Voz",
   description:
     "Pergunte a vereadores e ao prefeito, apoie perguntas de outras pessoas e acompanhe as respostas.",
-};
+});
 export const dynamic = "force-dynamic";
 
 export default async function MinhaVozPage({

@@ -16,12 +16,14 @@ import { CostSplit, RoleBars, SourceLinks, formatTimes } from "@/components/payr
 import { getPayrollOverview, periodLabel } from "@/lib/payroll";
 import { getStaffSnapshot } from "@/lib/payments";
 import { PageSection } from "@/components/page-layout";
+import { withShare } from "@/lib/share-cards";
+import { PageShare } from "@/components/page-share";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("folha", {
   title: "Quanto custa a folha de pagamento",
   description:
     "Quanto a Prefeitura e a Câmara de Gravataí gastam por mês com pessoal e quanto recebem prefeito, vereadores, secretários, cargos em comissão e professores, com a lei de cada valor.",
-};
+});
 export const dynamic = "force-dynamic";
 
 const ATENDE_PREFEITURA = "https://gravatai.atende.net/";
@@ -49,7 +51,14 @@ export default async function FolhaPage() {
         eyebrow="Dinheiro público"
         title="Quanto custa a folha de pagamento"
         description="O gasto da Prefeitura e da Câmara com pessoal, e quanto a lei fixa para cada cargo, do prefeito ao professor. Sempre com a fonte oficial e a data de referência."
-      />
+      >
+        <PageShare
+          path="/folha"
+          title="Quanto custa a folha de pagamento"
+          text="Quanto a Prefeitura e a Câmara de Gravataí gastam por mês com pessoal, e quanto a lei fixa para cada cargo:"
+          imageBase="/imagem/folha"
+        />
+      </PageHeader>
 
       <div className="container-page space-y-20 py-10 sm:space-y-28 sm:py-14">
         {/* 1. Custo total */}

@@ -4,12 +4,13 @@ import { ArrowUpRight } from "lucide-react";
 import { IPTU_CALENDAR, ITBI, TAX_SOURCES, formatRate } from "@g360/shared";
 import { PageHeader } from "@/components/page-header";
 import { TaxSources, longDay } from "@/components/tax";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("impostos", {
   title: "Impostos e meu bolso",
   description:
     "IPTU, ISS e ITBI de Gravataí em linguagem simples: quem paga, quanto, quando vence e onde tirar a guia, com a lei de cada regra e simulador.",
-};
+});
 
 const TAXES = [
   {

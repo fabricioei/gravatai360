@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { Badge } from "@g360/ui";
 import { IndexList } from "@/components/index-list";
 import { PageHeader } from "@/components/page-header";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("transparencia", {
   title: "Transparência financeira",
   description:
     "Licitações, contratos e execução orçamentária de Gravataí, com link para a fonte oficial de cada dado.",
-};
+});
 
 const SECTIONS = [
   {

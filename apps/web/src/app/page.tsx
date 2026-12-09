@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { SITE } from "@/lib/site";
+import { shareMetadata } from "@/lib/share-cards";
 import { feedFilterSchema, revenueLines } from "@g360/shared";
 import { HomeDoors, HomeHero, type HeroReport, type HeroRevenue } from "@/components/home/hero";
 import { HomeFigures, HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
@@ -16,7 +19,15 @@ import { payReference } from "@g360/shared";
 
 // Só a página inicial declara canonical "/" (filtros da linha do tempo não viram páginas separadas).
 // No layout, isso fazia todas as páginas apontarem para a inicial.
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  ...shareMetadata({
+    title: `${SITE.name} — ${SITE.slogan}`,
+    description: SITE.description,
+    path: "/",
+    image: "/compartilhar/gravatai360.jpg",
+  }),
+};
 
 export const dynamic = "force-dynamic";
 

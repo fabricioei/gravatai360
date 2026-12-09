@@ -23,13 +23,13 @@ import {
   type ReportFilters,
 } from "@/lib/reports";
 import { PageSection } from "@/components/page-layout";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("meu-bairro", {
   title: "Meu Bairro, Minha Voz",
   description: `${SLOGAN} Registre problemas de Gravataí com foto e localização e acompanhe até a solução confirmada.`,
   alternates: { canonical: "/meu-bairro" },
-  openGraph: { title: "Meu Bairro, Minha Voz · Gravataí360", description: SLOGAN },
-};
+});
 export const dynamic = "force-dynamic";
 
 const STEPS = [

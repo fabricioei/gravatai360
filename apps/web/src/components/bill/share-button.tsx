@@ -7,6 +7,20 @@ import { Button } from "@g360/ui";
  * Compartilhar: usa o menu do próprio celular quando existe (navigator.share); senão abre opções
  * simples (WhatsApp, Facebook, copiar link). Sem scripts de terceiros: só links de compartilhamento.
  */
+/**
+ * Marca de onde veio a visita (?origem=whatsapp), para a contagem de visitas saber o que mais circula.
+ * Não identifica ninguém: é o mesmo valor para todo mundo que compartilha pelo mesmo canal.
+ */
+export function withOrigin(url: string, origin: string) {
+  try {
+    const u = new URL(url);
+    u.searchParams.set("origem", origin);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 export function ShareButton({
   url,
   title,
@@ -45,7 +59,7 @@ export function ShareButton({
   async function share() {
     if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ url, title, text });
+        await navigator.share({ url: withOrigin(url, "celular"), title, text });
         return;
       } catch {
         // cancelado pela pessoa: abre as opções
@@ -56,7 +70,7 @@ export function ShareButton({
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(withOrigin(url, "link"));
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -72,7 +86,7 @@ export function ShareButton({
       const blob = await res.blob();
       const file = new File([blob], "gravatai360-story.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title, text: url });
+        await navigator.share({ files: [file], title, text: withOrigin(url, "instagram") });
         return;
       }
     } catch {
@@ -84,7 +98,7 @@ export function ShareButton({
     a.click();
   }
 
-  const message = `${text}\n${url}`;
+  const message = `${text}\n${withOrigin(url, "whatsapp")}`;
   const item =
     "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -113,7 +127,7 @@ export function ShareButton({
           </a>
           <a
             className={item}
-            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(withOrigin(url, "facebook"))}`}
             target="_blank"
             rel="noopener noreferrer"
           >
