@@ -28,6 +28,15 @@ export default function PrivacyPage() {
             Endereços IP são armazenados somente como hash, para segurança e prevenção de abuso.
           </li>
         </ul>
+        <h2>Contagem de visitas</h2>
+        <p>
+          Para saber quais páginas as pessoas mais leem e compartilham, contamos as visitas com o
+          Umami, instalado no nosso próprio servidor. Ele não usa cookies, não guarda o endereço IP,
+          não segue você entre sites e respeita a opção &ldquo;Não rastrear&rdquo; do navegador. Os
+          números ficam só conosco e não são vendidos nem repassados. Links compartilhados pelo site
+          levam um marcador de origem (por exemplo, <code>?origem=whatsapp</code>), igual para todo
+          mundo, que não identifica ninguém.
+        </p>
         <h2>Seus direitos (LGPD)</h2>
         <p>
           Em <Link href="/perfil/dados">Perfil › Seus dados</Link> você baixa uma cópia de tudo o

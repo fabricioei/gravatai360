@@ -63,6 +63,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SiteFooter />
         <MobileNav />
         <Motion />
+        {/* Contagem de visitas sem cookies (Umami, no próprio servidor). Sem o id configurado, não carrega. */}
+        {process.env.UMAMI_WEBSITE_ID && (
+          <script
+            nonce={nonce}
+            defer
+            src="/contagem/script.js"
+            data-website-id={process.env.UMAMI_WEBSITE_ID}
+            data-host-url="/contagem"
+            data-do-not-track="true"
+          />
+        )}
       </body>
     </html>
   );
