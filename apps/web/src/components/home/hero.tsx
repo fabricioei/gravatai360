@@ -262,7 +262,9 @@ function PriceCard({ price }: { price: HeroPrice }) {
         href="/licitacoes/precos"
         className="group mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent-strong"
       >
-        Ver os {price.total} itens acima da referência
+        {price.total === 1
+          ? "Ver o item acima da referência"
+          : `Ver os ${price.total} itens acima da referência`}
         <ArrowUpRight
           className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
           aria-hidden="true"
