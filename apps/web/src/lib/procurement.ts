@@ -270,7 +270,11 @@ export const getSupplier = cache(async (id: string) => {
     _sum: { value: true },
     _count: { _all: true },
   });
-  if (agg._count._all === 0) return null; // fornecedor sem contrato visível no município
+  if (agg._count._all === 0) {
+    // Sem contrato visível: só aparece se recebeu pagamentos da Prefeitura (dados abertos do Atende.Net).
+    const paid = await prisma.expense.count({ where: { supplierId: id, municipalityId: m.id } });
+    if (paid === 0) return null;
+  }
   return { ...s, contracts: agg._count._all, totalValue: num(agg._sum.value) ?? 0 };
 });
 

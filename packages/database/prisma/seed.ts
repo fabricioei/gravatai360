@@ -185,6 +185,23 @@ const JOBS = [
     intervalSeconds: 7 * 24 * 3600,
     config: { collector: "ibge.agregados", ibgeCode: "4309209" },
   },
+  {
+    source: "prefeitura-gravatai-atende",
+    name: "atende.despesas",
+    agent: "financeiro",
+    // API oficial de dados abertos (robots.txt permite /api; Crawl-delay 10 s). Valores acumulados no
+    // ano: relê o exercício anterior e o atual. startYear define até onde a primeira carga volta.
+    intervalSeconds: 24 * 3600,
+    config: { collector: "atende.despesas", ibgeCode: "4309209", startYear: 2023 },
+  },
+  {
+    source: "prefeitura-gravatai-atende",
+    name: "atende.pessoal",
+    agent: "financeiro",
+    // Lê todas as páginas, 1 a cada 10 s; só grava totais (sem nomes). Semanal basta.
+    intervalSeconds: 7 * 24 * 3600,
+    config: { collector: "atende.pessoal", ibgeCode: "4309209" },
+  },
 ] as const;
 
 async function main() {

@@ -15,6 +15,7 @@ import {
 import { projectPriceReference } from "@g360/database/price-projection";
 import { projectLegislationDocument } from "@g360/database/legislation-projection";
 import { projectIbgeSeries } from "@g360/database/ibge-projection";
+import { projectAtendeExpenses } from "@g360/database/atende-projection";
 import { createPoliteFetch, getCollector, type CollectedRecord } from "@g360/collectors";
 import { logger } from "../logger";
 import { upsertSourceDocument } from "../persist";
@@ -45,6 +46,8 @@ const PROJECTORS: Record<string, Projector> = {
     projectLegislationDocument(prisma, { municipalityId, sourceId, ...record }),
   "ibge.agregados": ({ municipalityId, sourceId, record }) =>
     projectIbgeSeries(prisma, { municipalityId, sourceId, ...record }),
+  "atende.despesas": ({ municipalityId, sourceId, record }) =>
+    projectAtendeExpenses(prisma, { municipalityId, sourceId, ...record }),
 };
 
 export interface CollectionSummary {

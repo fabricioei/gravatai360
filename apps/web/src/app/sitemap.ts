@@ -24,6 +24,7 @@ const STATIC = [
   "/transparencia/execucao-orcamentaria",
   "/transparencia/receitas",
   "/transparencia/despesas",
+  "/transparencia/pagamentos",
   "/licitacoes",
   "/contratos",
   "/obras",

@@ -14,3 +14,4 @@ export * from "./cespro";
 export * from "./docx";
 export * from "./planta";
 export * from "./ibge";
+export * from "./atende";

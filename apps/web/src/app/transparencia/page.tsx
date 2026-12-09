@@ -41,6 +41,12 @@ const SECTIONS = [
     ready: true,
   },
   {
+    href: "/transparencia/pagamentos",
+    title: "Quem recebe da Prefeitura",
+    text: "Quanto cada empresa recebeu no ano: empenhado e pago, por secretaria.",
+    ready: true,
+  },
+  {
     href: "/folha",
     title: "Folha de pagamento",
     text: "Quanto custa a folha por mês e quanto recebem prefeito, vereadores, CCs e professores.",

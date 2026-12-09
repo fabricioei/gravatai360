@@ -10,6 +10,7 @@ import { licitaconContratosCollector, licitaconLicitacoesCollector } from "./lic
 import { licitaconPrecosCollector } from "./licitacon-precos";
 import { cesproLegislacaoCollector } from "./cespro";
 import { ibgeAgregadosCollector } from "./ibge";
+import { atendeDespesasCollector, atendePessoalCollector } from "./atende";
 
 /**
  * Registro de coletores. Só entram fontes com endpoints confirmados em documentação oficial
@@ -28,6 +29,8 @@ export const COLLECTORS: Collector[] = [
   licitaconPrecosCollector as Collector,
   cesproLegislacaoCollector as Collector,
   ibgeAgregadosCollector as Collector,
+  atendeDespesasCollector as Collector,
+  atendePessoalCollector as Collector,
 ];
 
 export function getCollector(key: string): Collector | undefined {
