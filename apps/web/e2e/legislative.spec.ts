@@ -220,7 +220,8 @@ test.describe("páginas legislativas públicas", () => {
   test("sitemap inclui perfis e projetos publicados", async ({ request }) => {
     const xml = await (await request.get("/sitemap.xml")).text();
     expect(xml).toContain("/representantes/vereadora-teste-alfa");
-    expect(xml).toMatch(/\/projetos-de-lei\/c[a-z0-9]+/);
+    expect(xml).toContain("/projetos-de-lei/pl-10-2026"); // link legível
+    expect(xml).toContain("/camara/sessoes/2026-03-10");
   });
 });
 

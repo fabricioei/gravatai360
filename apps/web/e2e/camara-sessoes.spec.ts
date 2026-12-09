@@ -26,7 +26,7 @@ test.describe("o que a Câmara decidiu, sessão a sessão", () => {
     await expect(divided.getByRole("link", { name: "Vereadora Teste Alfa" })).toBeVisible();
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
-      /\/camara\/sessoes\/2026-03-10\/imagem\?formato=og$/,
+      /\/camara\/sessoes\/2026-03-10\/imagem$/,
     );
     await expect(page.getByRole("button", { name: "Compartilhar" })).toBeVisible();
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
