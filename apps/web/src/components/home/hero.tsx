@@ -11,7 +11,7 @@ import {
 import { SmartSearch } from "@/components/smart-search";
 import { formatPercent } from "@/components/rreo";
 import { VOTE_COLOR } from "@/components/bill/scoreboard";
-import { projectTitle } from "@/components/legislative";
+import { plainProjectTitle, voteSentence } from "@/components/legislative";
 import { CityPicture, PhotoCredit } from "@/components/city-photo";
 import { CITY_PHOTOS } from "@/lib/city-photos";
 import { IndexList } from "@/components/index-list";
@@ -84,7 +84,7 @@ function VoteCard({ vote }: { vote: HeroVote }) {
       </p>
       <h3 className="mt-2 text-[1.375rem] font-semibold leading-tight tracking-[-0.03em]">
         <Link href={href} className="hover:underline hover:underline-offset-4">
-          {projectTitle(vote.project)}
+          {plainProjectTitle(vote.project)}
         </Link>
       </h3>
       <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
@@ -274,12 +274,35 @@ function PriceCard({ price }: { price: HeroPrice }) {
   );
 }
 
+const SMALL_WORDS = new Set(["de", "da", "do", "das", "dos", "e"]);
+
+/**
+ * O local é digitado pelo cidadão ("av los angeles gravatai"): tira o nome da cidade, que é óbvio aqui,
+ * e põe iniciais maiúsculas quando veio tudo em minúsculas. Não muda o que foi digitado, só a exibição.
+ */
+export function tidyPlace(hint: string) {
+  let s = hint
+    .trim()
+    .replace(/[\s,–-]*(?<!\p{L})gravata[ií](?!\p{L})([\s,/–-]*rs)?\.?$/iu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (s && s === s.toLocaleLowerCase("pt-BR"))
+    s = s
+      .split(" ")
+      .map((w, i) =>
+        i > 0 && SMALL_WORDS.has(w) ? w : w.charAt(0).toLocaleUpperCase("pt-BR") + w.slice(1),
+      )
+      .join(" ");
+  return s;
+}
+
 function ReportCard({ report }: { report: HeroReport }) {
+  const place = report.locationHint ? tidyPlace(report.locationHint) : "";
   return (
     <article data-reveal className="py-8">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <MapPin className="size-3.5" aria-hidden="true" /> No bairro
-        {report.locationHint ? ` · ${report.locationHint}` : ""}
+        {place ? ` · ${place}` : ""}
       </p>
       <h3 className="mt-2 text-lg font-semibold leading-snug tracking-[-0.025em]">
         <Link
@@ -306,9 +329,8 @@ function HeroFact({ vote, price }: { vote: HeroVote | null; price: HeroPrice | n
   let href: string;
   if (vote) {
     const t = tallyVotes(vote.choices);
-    const score = t.counts.NO ? ` por ${t.counts.YES} a ${t.counts.NO}` : "";
     label = `Câmara · ${formatDay(vote.votedAt, { day: "numeric", month: "long" })}`;
-    text = `${projectTitle(vote.project)}: ${(vote.result ?? "votado").toLowerCase()}${score}`;
+    text = `${voteSentence(vote.project, vote.result, t.counts.YES, t.counts.NO)}. Veja como votou cada vereador.`;
     href = `/projetos-de-lei/${vote.project.id}#votacoes`;
   } else if (price) {
     label = "Compras da Prefeitura";

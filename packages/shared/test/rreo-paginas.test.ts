@@ -100,6 +100,14 @@ describe("revenueSources", () => {
       ]).map((x) => x.conta),
     ).toEqual(["RECEITAS CORRENTES", "RECEITAS DE CAPITAL"]);
   });
+  it("junta o mesmo grupo que reaparece nas intraorçamentárias", () => {
+    const out = revenueSources([l("CONTRIBUIÇÕES", 100), l("Contribuições", 20), l("OUTRAS", 50)]);
+    expect(out.map((x) => [x.conta, x.arrecadado])).toEqual([
+      ["CONTRIBUIÇÕES", 120],
+      ["OUTRAS", 50],
+    ]);
+    expect(out[0]!.percentual).toBeCloseTo(83.33, 1);
+  });
 });
 
 describe("expenseByFunction", () => {

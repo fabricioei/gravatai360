@@ -269,9 +269,16 @@ export async function listUpdates(category?: UpdateCategory, limit = 50): Promis
       href: `/contratos/${c.id}`,
       sourceUrl: c.sourceUrl,
     });
+  // Cada relatório chega em vários anexos (um registro por anexo); na linha do tempo vale um item por período.
+  const seenPeriods = new Set<string>();
   for (const f of fiscal) {
     const rreo = /^rreo:(\d{4}):(\d):/.exec(f.externalId);
     const rgf = /^rgf:(\d{4}):(\d):/.exec(f.externalId);
+    const period = (rreo ?? rgf)?.[0];
+    if (period) {
+      if (seenPeriods.has(period)) continue;
+      seenPeriods.add(period);
+    }
     if (rreo) {
       items.push({
         key: `fiscal:${f.externalId}`,

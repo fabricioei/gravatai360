@@ -233,11 +233,11 @@ export function PayrollTeaser({
                 ) : (
                   <>
                     <data value={r.min} title={formatBRL(r.min)}>
-                      {formatShortBRL(r.min).replace(/\s*mil$/, "")}
+                      {formatShortBRL(r.min)}
                     </data>
                     <span className="text-muted-foreground"> a </span>
                     <data value={r.max} title={formatBRL(r.max)}>
-                      {formatShortBRL(r.max).replace(/^R\$\s*/, "")}
+                      {formatShortBRL(r.max)}
                     </data>
                   </>
                 )}
