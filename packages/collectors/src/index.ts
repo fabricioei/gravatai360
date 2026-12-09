@@ -13,3 +13,4 @@ export * from "./licitacon-precos";
 export * from "./cespro";
 export * from "./docx";
 export * from "./planta";
+export * from "./ibge";

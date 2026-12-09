@@ -6,6 +6,7 @@ import { SourceLink } from "@/components/legislative";
 import { AwaitingCollection } from "@/components/procurement";
 import { formatMoney, formatPercent } from "@/components/rreo";
 import { getIndicatorSeries, type IndicatorYear } from "@/lib/budget";
+import { getIbgeOverview, type IbgeFigure } from "@/lib/ibge";
 import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
@@ -16,6 +17,14 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const int = new Intl.NumberFormat("pt-BR");
+const dec = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+const billions = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+function formatIbge(f: IbgeFigure) {
+  if (f.unit === "pessoas") return `${int.format(f.value)} pessoas`;
+  if (f.unit === "BRL") return `R$ ${billions.format(f.value / 1e9)} bilhões`;
+  return `${dec.format(f.value)} ${f.unit}`;
+}
 
 const ROWS: {
   key: string;
@@ -79,7 +88,11 @@ const ROWS: {
 ];
 
 export default async function IndicatorsPage() {
-  const series = (await getIndicatorSeries().catch(() => [])).slice(0, 6);
+  const [allSeries, ibge] = await Promise.all([
+    getIndicatorSeries().catch(() => []),
+    getIbgeOverview().catch(() => null),
+  ]);
+  const series = allSeries.slice(0, 6);
   const columns = [...new Set(series.map((y) => y.metrics.despesaColuna).filter(Boolean))];
 
   return (
@@ -87,9 +100,10 @@ export default async function IndicatorsPage() {
       <PageHeader
         eyebrow="Dados"
         title="Indicadores"
-        description="Como Gravataí evoluiu ano a ano em população, receita, impostos, saúde, educação e dívida. Todos os números são os publicados pela Prefeitura no Tesouro Nacional."
+        description="Como Gravataí evoluiu ano a ano em população, receita, impostos, saúde, educação e dívida. As contas são as publicadas pela Prefeitura no Tesouro Nacional; população, área e PIB vêm do IBGE."
       />
       <div className="container-page space-y-14 py-10 sm:space-y-20 sm:py-14">
+        {ibge && <IbgeSection data={ibge} />}
         {series.length === 0 ? (
           <AwaitingCollection what="indicadores" source="SICONFI (Tesouro Nacional)" />
         ) : (
@@ -200,5 +214,43 @@ export default async function IndicatorsPage() {
         )}
       </div>
     </>
+  );
+}
+
+function IbgeSection({ data }: { data: NonNullable<Awaited<ReturnType<typeof getIbgeOverview>>> }) {
+  const pop = data.populationByYear.slice(0, 6);
+  return (
+    <PageSection
+      id="ibge"
+      title="Gravataí pelo IBGE"
+      description="Números oficiais do Instituto Brasileiro de Geografia e Estatística, atualizados automaticamente pela API pública do IBGE."
+    >
+      <dl className="divide-y divide-border border-y border-border text-sm">
+        {data.latest.map((f) => (
+          <div
+            key={f.key}
+            className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3"
+          >
+            <dt className="font-medium">
+              {f.label}
+              <span className="block text-xs font-normal text-muted-foreground">
+                {f.key === "ibge.populacao.censo" ? `Censo ${f.year}` : f.year}
+                {" · "}
+                <SourceLink href={f.sourceUrl} label="IBGE" />
+              </span>
+            </dt>
+            <dd className="tabular-nums">{formatIbge(f)}</dd>
+          </div>
+        ))}
+      </dl>
+      {pop.length > 1 && (
+        <p className="text-sm text-muted-foreground">
+          Estimativas de população:{" "}
+          {pop.map((p) => `${p.year}: ${int.format(p.value)}`).join(" · ")}. As estimativas são
+          refeitas pelo IBGE depois de cada Censo; por isso podem diferir da população que o SICONFI
+          usa na tabela abaixo.
+        </p>
+      )}
+    </PageSection>
   );
 }

@@ -11,7 +11,7 @@ As demais fontes estão registradas no banco (`public_sources`) e ainda não ali
 | Câmara (Atende.Net)     | https://camaragravatai.atende.net/                 | Proposições, votações, sessões  | Só link (robots.txt proíbe)    |
 | PNCP                    | https://pncp.gov.br/api/consulta                   | API pública de contratações     | Coletor pronto; validar no VPS |
 | TCE-RS (LicitaCon)      | https://dados.tce.rs.gov.br/                       | Dados abertos (CKAN, ZIP/CSV)   | Coletor pronto; validar no VPS |
-| IBGE                    | https://www.ibge.gov.br/                           | APIs de localidades e agregados | A investigar                   |
+| IBGE                    | https://servicodados.ibge.gov.br/api/v3/agregados  | APIs de localidades e agregados | Coletor `ibge.agregados`       |
 | SICONFI                 | https://apidatalake.tesouro.gov.br/ords/siconfi/tt | API de demonstrativos fiscais   | Coletor pronto; validar no VPS |
 | TSE                     | https://dadosabertos.tse.jus.br/                   | Arquivos de dados abertos       | A investigar                   |
 | Legislação (CESPRO)     | https://gravatai.cespro.com.br/                    | Leis e decretos (JSON)          | Coletor pronto; validar no VPS |
@@ -251,3 +251,12 @@ quadrimestre), lido pelo navegador:
 - Não disponível sem contornar bloqueio: quantidade de pessoas por cargo, médias efetivamente pagas e salários
   individuais (portais Atende.Net, robots.txt proíbe) e tabelas dos servidores da Câmara. O TCE-RS (dados abertos)
   só tem a gestão fiscal agregada, igual ao RGF. Caminho: pedido pela LAI ou arquivo oficial pela importação manual.
+
+### IBGE (`ibge.agregados`)
+
+API de agregados do SIDRA, aberta e sem chave (conferida no navegador em 09/12/2026):
+`GET https://servicodados.ibge.gov.br/api/v3/agregados/{tabela}/periodos/all/variaveis/{variavel}?localidades=N6[4309209]`.
+Séries: tabela 6579/var. 9324 (população estimada), 4714/93, 6318 e 614 (Censo 2022: população, área em km² e
+densidade) e 5938/37 (PIB a preços correntes, em mil reais; gravado em reais). Cada ano vira um registro em
+`indicators` (chaves `ibge.*`, origem AUTOMATED, publicado). Valores revisados pelo IBGE são atualizados; um
+indicador arquivado no painel não volta. Página: seção "Gravataí pelo IBGE" em `/indicadores`. Tarefa semanal.
