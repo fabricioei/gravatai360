@@ -7,7 +7,7 @@ As demais fontes estão registradas no banco (`public_sources`) e ainda não ali
 | Fonte                   | URL informada                                      | Tipo esperado                   | Situação                       |
 | ----------------------- | -------------------------------------------------- | ------------------------------- | ------------------------------ |
 | Portal da Prefeitura    | https://gravatai.rs.gov.br/                        | HTML / notícias                 | A investigar                   |
-| Prefeitura (Atende.Net) | https://gravatai.atende.net/                       | Transparência, Diário Oficial   | Só link (robots.txt proíbe)    |
+| Prefeitura (Atende.Net) | https://gravatai.atende.net/                       | Transparência, Diário Oficial   | APIs oficiais; telas só link   |
 | Câmara (Atende.Net)     | https://camaragravatai.atende.net/                 | Proposições, votações, sessões  | Só link (robots.txt proíbe)    |
 | PNCP                    | https://pncp.gov.br/api/consulta                   | API pública de contratações     | Coletor pronto; validar no VPS |
 | TCE-RS (LicitaCon)      | https://dados.tce.rs.gov.br/                       | Dados abertos (CKAN, ZIP/CSV)   | Coletor pronto; validar no VPS |
@@ -16,12 +16,38 @@ As demais fontes estão registradas no banco (`public_sources`) e ainda não ali
 | TSE                     | https://dadosabertos.tse.jus.br/                   | Arquivos de dados abertos       | A investigar                   |
 | Legislação (CESPRO)     | https://gravatai.cespro.com.br/                    | Leis e decretos (JSON)          | Coletor pronto; validar no VPS |
 
-## Atende.Net (Prefeitura e Câmara): não coletar
+## Atende.Net (Prefeitura e Câmara): telas não, APIs oficiais de dados abertos sim
 
 A sondagem com navegador no VPS (02/12/2026) mostrou que os dados de transparência do Atende.Net chegam por
 `POST atende.php?rot=1&aca=90&processo=processaDados`, e o robots.txt dos dois portais proíbe `rot=`, `aca=` e
-`processo=`. Decisão: **não coletar do Atende.Net**. O site mostra o portal do órgão só como link, ao lado da fonte
-oficial do dado.
+`processo=`. Decisão: **as telas de consulta do Atende.Net não são lidas**. Em 09/12/2026 o botão "Consultar" dos
+itens (ex.: Obras) passou a pedir verificação anti-robô (Cloudflare), que não é contornada.
+
+Conferido em 09/12/2026 pelo navegador do mantenedor: o próprio Portal da Transparência da Prefeitura publica, no
+grupo "Acesso à Informação > API Dados Abertos", APIs oficiais documentadas. O robots.txt
+(`Disallow: /recurso*`, `/ged/*`, `?rot=`, `?aca=`, `?processo=`, `?file=`; `Crawl-delay: 10`) não proíbe `/api/`.
+
+| API                                | Endereço                                                                                          | Coletor           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------- |
+| Contabilidade: despesas por credor | `GET /api/WCPDadosAbertos/despesas?dataInicial=DD/MM/AAAA&dataFinal=DD/MM/AAAA` (mesmo exercício) | `atende.despesas` |
+| Pessoal: funcionários              | `GET /api/transparencia-pessoal-funcionarios?tipoBusca=1&pagina=N`                                | `atende.pessoal`  |
+| Suprimentos                        | "Não existem endpoints ativos" para a Prefeitura                                                  | —                 |
+
+Também documentados e ainda não usados: `/despesaRestos`, `/despesasOrcadas`, `/receitas`, `/receitasOrcadas`.
+
+- Os dois coletores leem o robots.txt a cada execução e param se `/api/` passar a ser proibido; um pedido a cada
+  10 s (Crawl-delay). Resposta que não for JSON (ex.: página de verificação) para a coleta sem gravar.
+- `atende.despesas`: valores acumulados no ano por órgão, unidade, fonte de recurso e credor; relê o exercício
+  anterior e o atual (`startYear` define a primeira carga). Projeção em `expenses` (empenhado líquido, liquidado,
+  pago) ligada a `suppliers` pelo CNPJ. **Credor pessoa física nunca é gravado**: os valores entram somados por
+  órgão/unidade/fonte, só com a quantidade de credores. Página: `/transparencia/pagamentos` e a página do fornecedor.
+- `atende.pessoal`: lê todas as páginas e grava **só totais** (por cargo, lotação, regime, classificação e forma de
+  investidura; salário base mínimo, mediana e máximo por cargo). Nome, matrícula, CPF, local e horário não são
+  gravados. Total parcial (passou de `maxPages`) não é gravado. Página: seção "Quadro de pessoal" em `/folha`.
+- **Pendente:** conferir a resposta real no VPS (`pnpm coletar atende.despesas` e `pnpm coletar atende.pessoal`, sem
+  `--gravar`); o formato usado é o da documentação publicada no portal. As tarefas nascem desligadas.
+- Sem API (só nas telas com verificação): obras com % de conclusão, obras paralisadas, diárias, frota, parcerias
+  (Lei 13.019), convênios, emendas parlamentares, listas de espera e dívida ativa. Caminho: pedido pela LAI.
 
 ## Câmara Municipal — site próprio (`cmgravatai.rs.gov.br`): leitura assistida, sem coletor
 

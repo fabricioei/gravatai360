@@ -4,7 +4,7 @@
  *   pnpm coletar <coletor>             # simulação: consulta a fonte e mostra o resumo, sem gravar
  *   pnpm coletar <coletor> --gravar    # grava documentos e tabelas (mesmo caminho do agendamento)
  *
- * Coletores: pncp.*, siconfi.*, tcers.licitacon.*, cespro.legislacao. A tarefa precisa existir em
+ * Coletores: pncp.*, siconfi.*, tcers.licitacon.*, cespro.legislacao, ibge.agregados, atende.*. A tarefa precisa existir em
  * collection_jobs (criada pelo seed). Roda mesmo com a tarefa desligada: ligar o agendamento
  * continua sendo decisão no painel.
  */

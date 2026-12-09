@@ -14,6 +14,7 @@ import { formatShortBRL } from "@/components/home/hero";
 import { formatPercent } from "@/components/rreo";
 import { CostSplit, RoleBars, SourceLinks, formatTimes } from "@/components/payroll";
 import { getPayrollOverview, periodLabel } from "@/lib/payroll";
+import { getStaffSnapshot } from "@/lib/payments";
 import { PageSection } from "@/components/page-layout";
 
 export const metadata: Metadata = {
@@ -27,7 +28,10 @@ const ATENDE_PREFEITURA = "https://gravatai.atende.net/";
 const ATENDE_CAMARA = "https://camaragravatai.atende.net/";
 
 export default async function FolhaPage() {
-  const { prefeitura, camara, monthlyTotal, samePeriod } = await getPayrollOverview();
+  const [{ prefeitura, camara, monthlyTotal, samePeriod }, staff] = await Promise.all([
+    getPayrollOverview(),
+    getStaffSnapshot().catch(() => null),
+  ]);
   const professor = payReference("professor")!;
   const politicos = PAY_REFERENCES.filter((r) => r.group === "politico");
   const cc = payReference("cc")!;
@@ -262,12 +266,85 @@ export default async function FolhaPage() {
           </div>
         </PageSection>
 
+        {staff && (
+          <PageSection
+            id="quadro"
+            label="Quadro de pessoal"
+            title={`${staff.lidos.toLocaleString("pt-BR")} pessoas trabalhando na Prefeitura`}
+            description={
+              <>
+                Quantas pessoas ocupam cada cargo (trabalhando ou afastadas) e o salário base do
+                cargo, sem vantagens. Leitura de {staff.dataReferencia} na API de dados abertos de
+                pessoal do Portal da Transparência. Não mostramos nomes.
+              </>
+            }
+          >
+            <div className="data-plain" role="region" aria-label="Cargos com rolagem" tabIndex={0}>
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <caption className="sr-only">Pessoas por cargo e salário base</caption>
+                <thead className="data-head">
+                  <tr>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Cargo
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Pessoas
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Salário base (mediana)
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Faixa
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staff.cargos.slice(0, 40).map((c) => (
+                    <tr key={c.cargo} className="border-t border-border">
+                      <th scope="row" className="px-3 py-2 font-normal">
+                        {c.cargo}
+                        {c.afastados > 0 && (
+                          <span className="block text-xs text-muted-foreground">
+                            {c.afastados} afastado{c.afastados === 1 ? "" : "s"}
+                          </span>
+                        )}
+                      </th>
+                      <td className="px-3 py-2 text-right tabular-nums">{c.total}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {c.salarioBase ? formatBRL(c.salarioBase.mediana) : "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                        {c.salarioBase && c.salarioBase.min !== c.salarioBase.max
+                          ? `${formatBRL(c.salarioBase.min)} a ${formatBRL(c.salarioBase.max)}`
+                          : ""}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {staff.cargos.length > 40
+                ? `Os 40 cargos com mais pessoas, de ${staff.cargos.length}. `
+                : ""}
+              Salário base é o vencimento do cargo, sem gratificações, adicionais e descontos.
+              Fonte:{" "}
+              <a href={staff.url} className="underline underline-offset-4">
+                Portal da Transparência da Prefeitura
+              </a>
+              .
+            </p>
+          </PageSection>
+        )}
+
         {/* 5. Limites */}
         <PageSection id="limites" title="O que esta página ainda não mostra">
           <ul className="list-disc space-y-2 pl-5 text-pretty leading-relaxed text-muted-foreground">
             <li>
-              Quantas pessoas ocupam cada cargo e a média do que cada grupo recebe de fato, com as
-              vantagens. Esses dados estão nos portais de transparência da{" "}
+              {staff
+                ? "A média do que cada grupo recebe de fato, com as vantagens."
+                : "Quantas pessoas ocupam cada cargo e a média do que cada grupo recebe de fato, com as vantagens."}{" "}
+              Esses dados estão nos portais de transparência da{" "}
               <a href={ATENDE_PREFEITURA} className="underline underline-offset-4">
                 Prefeitura
               </a>{" "}
