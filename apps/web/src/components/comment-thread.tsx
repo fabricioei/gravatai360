@@ -46,7 +46,7 @@ export function CommentThread({
         <h2 id="comentarios" className="text-lg font-semibold">
           Comentários
         </h2>
-        <span className="label-mono text-muted-foreground">
+        <span className="text-sm text-muted-foreground tabular-nums">
           {published} {published === 1 ? "publicado" : "publicados"}
         </span>
       </div>
