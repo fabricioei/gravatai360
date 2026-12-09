@@ -17,14 +17,15 @@ export const metadata: Metadata = {
   title: { default: `${SITE.name} — ${SITE.slogan}`, template: `%s · ${SITE.name}` },
   description: SITE.description,
   applicationName: SITE.name,
+  // Sem título e descrição aqui: cada página usa os seus (<title> e description) na prévia do link. Com eles
+  // no layout, o WhatsApp mostrava o título do site em todas as páginas.
   openGraph: {
     type: "website",
     locale: "pt_BR",
     siteName: SITE.name,
-    title: `${SITE.name} — ${SITE.slogan}`,
-    description: SITE.description,
+    images: [{ url: "/compartilhar/gravatai360.jpg", width: 1200, height: 630, alt: SITE.name }],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: ["/compartilhar/gravatai360.jpg"] },
   appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
@@ -62,6 +63,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SiteFooter />
         <MobileNav />
         <Motion />
+        {/* Contagem de visitas sem cookies (Umami, no próprio servidor). Sem o id configurado, não carrega. */}
+        {process.env.UMAMI_WEBSITE_ID && (
+          <script
+            nonce={nonce}
+            defer
+            src="/contagem/script.js"
+            data-website-id={process.env.UMAMI_WEBSITE_ID}
+            data-host-url="/contagem"
+            data-do-not-track="true"
+          />
+        )}
       </body>
     </html>
   );

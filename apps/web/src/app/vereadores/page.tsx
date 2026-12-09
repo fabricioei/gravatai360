@@ -9,12 +9,13 @@ import { AwaitingData, RepresentativeAvatar, TermLine } from "@/components/legis
 import { MandateContracting } from "@/components/procurement";
 import { getAttendanceSummaries, listActiveByOffice } from "@/lib/legislative";
 import { contractingSince } from "@/lib/procurement";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("vereadores", {
   title: "Vereadores",
   description:
     "Vereadores em exercício em Gravataí, com partido, mandato, canais institucionais e histórico de votação.",
-};
+});
 export const dynamic = "force-dynamic";
 
 export default async function CouncilorsPage({

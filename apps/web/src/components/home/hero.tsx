@@ -35,6 +35,17 @@ export interface HeroVote {
   choices: VoteChoice[];
 }
 
+export interface HeroPrice {
+  procurementId: string;
+  description: string;
+  pricePct: number;
+  paid: number;
+  median: number;
+  unit: string | null;
+  /** Quantos itens estão acima da referência no total. */
+  total: number;
+}
+
 export interface HeroReport {
   /** Protocolo público (ou id) usado no endereço da ocorrência. */
   id: string;
@@ -204,6 +215,65 @@ function PayrollCard({ payroll }: { payroll: HeroPayroll }) {
   );
 }
 
+const brlUnit = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const pctWhole = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+
+/** O item comprado com a maior diferença sobre a mediana do RS, com a ressalva sempre à vista. */
+function PriceCard({ price }: { price: HeroPrice }) {
+  const name = price.description
+    .replace(/\(conforme termo de refer[eê]ncia\)/i, "")
+    .trim()
+    .replace(/\.$/, "");
+  const unit = price.unit ? ` / ${price.unit}` : "";
+  return (
+    <article data-reveal className="py-8">
+      <p className="text-xs font-semibold text-danger">
+        +{pctWhole.format(price.pricePct)}% acima da referência
+      </p>
+      <h3 className="mt-2 text-[1.375rem] font-semibold leading-tight tracking-[-0.03em]">
+        <Link
+          href={`/licitacoes/${price.procurementId}`}
+          className="hover:underline hover:underline-offset-4"
+        >
+          {name}
+        </Link>
+      </h3>
+      <dl className="mt-4 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 min-[400px]:gap-4">
+        <div className="flex flex-col-reverse">
+          <dt className="text-xs text-muted-foreground">pago em Gravataí</dt>
+          <dd className="whitespace-nowrap text-xl font-semibold tabular-nums tracking-[-0.04em] sm:text-2xl">
+            {brlUnit.format(price.paid)}
+            <span className="text-sm font-normal text-muted-foreground">{unit}</span>
+          </dd>
+        </div>
+        <div className="flex flex-col-reverse">
+          <dt className="text-xs text-muted-foreground">mediana no RS</dt>
+          <dd className="whitespace-nowrap text-xl font-semibold tabular-nums tracking-[-0.04em] sm:text-2xl">
+            {brlUnit.format(price.median)}
+            <span className="text-sm font-normal text-muted-foreground">{unit}</span>
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        Acima da mediana não é prova de irregularidade: especificação, quantidade e frete mudam o
+        preço. LicitaCon, TCE-RS.
+      </p>
+      <Link
+        href="/licitacoes/precos"
+        className="group mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent-strong"
+      >
+        {price.total === 1
+          ? "Ver o item acima da referência"
+          : `Ver os ${price.total} itens acima da referência`}
+        <ArrowUpRight
+          className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
+      </Link>
+    </article>
+  );
+}
+
 function ReportCard({ report }: { report: HeroReport }) {
   return (
     <article data-reveal className="py-8">
@@ -227,6 +297,43 @@ function ReportCard({ report }: { report: HeroReport }) {
 }
 
 /**
+ * O fato mais recente numa linha, ainda na primeira tela do celular: a última votação (com o placar) ou,
+ * sem votação, o maior preço acima da referência. Só dado real; sem nenhum dos dois, não aparece.
+ */
+function HeroFact({ vote, price }: { vote: HeroVote | null; price: HeroPrice | null }) {
+  let label: string;
+  let text: string;
+  let href: string;
+  if (vote) {
+    const t = tallyVotes(vote.choices);
+    const score = t.counts.NO ? ` por ${t.counts.YES} a ${t.counts.NO}` : "";
+    label = `Câmara · ${formatDay(vote.votedAt, { day: "numeric", month: "long" })}`;
+    text = `${projectTitle(vote.project)}: ${(vote.result ?? "votado").toLowerCase()}${score}`;
+    href = `/projetos-de-lei/${vote.project.id}#votacoes`;
+  } else if (price) {
+    label = "Compras da Prefeitura";
+    text = `${price.total} itens comprados acima do preço de referência do RS`;
+    href = "/licitacoes/precos";
+  } else return null;
+  return (
+    <Link
+      href={href}
+      data-reveal
+      className="group mt-7 flex max-w-xl items-start gap-3 border-t border-white/25 pt-4 text-white"
+    >
+      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[#7fe3d6]" aria-hidden="true" />
+      <span className="min-w-0">
+        <span className="block text-xs font-medium text-white/75">{label}</span>
+        <span className="mt-0.5 block text-pretty text-[0.9375rem] font-medium leading-snug group-hover:underline group-hover:underline-offset-4">
+          {text}
+        </span>
+      </span>
+      <ArrowRight className="mt-5 size-4 shrink-0" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/**
  * Abertura: foto da cidade de ponta a ponta (licença livre, com crédito), com a manchete e o convite
  * para agir sobre ela; logo abaixo, o que está acontecendo agora, em colunas separadas por fios finos.
  * Cada coluna só aparece se houver dado oficial ou registro real por trás; nada é simulado.
@@ -236,27 +343,33 @@ export function HomeHero({
   vote,
   report,
   payroll = null,
+  price = null,
 }: {
   revenue: HeroRevenue | null;
   vote: HeroVote | null;
   report: HeroReport | null;
   payroll?: HeroPayroll | null;
+  price?: HeroPrice | null;
 }) {
   const hasRevenue = revenue !== null && revenue.arrecadado !== null;
-  // No máximo três colunas, todas com dado real; a folha entra quando não há ocorrência do bairro.
+  // No máximo três colunas, todas com dado real, na ordem do que mais gera conversa: a última votação,
+  // o maior preço acima da referência, o problema mais apoiado do bairro; folha e receita completam.
   const columns = [
     vote && <VoteCard key="vote" vote={vote} />,
-    hasRevenue && <RevenueCard key="revenue" revenue={revenue} />,
-    payroll && !report && <PayrollCard key="payroll" payroll={payroll} />,
+    price && <PriceCard key="price" price={price} />,
     report && <ReportCard key="report" report={report} />,
-  ].filter(Boolean);
+    payroll && <PayrollCard key="payroll" payroll={payroll} />,
+    hasRevenue && <RevenueCard key="revenue" revenue={revenue} />,
+  ]
+    .filter(Boolean)
+    .slice(0, 3);
   const gridCols = ["", "", "lg:grid-cols-2", "lg:grid-cols-3"][columns.length] ?? "lg:grid-cols-3";
   const photo = CITY_PHOTOS.itacolomi;
   return (
     <>
       <section
         aria-labelledby="hero-title"
-        className="relative isolate flex min-h-[min(84svh,46rem)] items-end overflow-hidden bg-[#0b192c] text-white sm:min-h-[38rem] lg:min-h-[44rem]"
+        className="relative isolate flex min-h-[min(70svh,40rem)] items-end overflow-hidden bg-[#0b192c] text-white sm:min-h-[34rem] lg:min-h-[min(78svh,40rem)]"
       >
         <CityPicture
           photo={photo}
@@ -270,7 +383,7 @@ export function HomeHero({
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.92)_0%,rgb(5_12_22/0.7)_38%,rgb(5_12_22/0.15)_75%,rgb(5_12_22/0.05)_100%)] sm:bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_45%,rgb(5_12_22/0)_80%),linear-gradient(to_right,rgb(5_12_22/0.55)_0%,rgb(5_12_22/0)_60%)]"
         />
-        <div className="container-page w-full pb-10 pt-28 sm:pb-16 lg:pb-20">
+        <div className="container-page w-full pb-8 pt-20 sm:pb-16 sm:pt-28 lg:pb-20">
           <p
             data-reveal
             className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3.5 py-1.5 text-[0.8125rem] font-medium text-white"
@@ -309,7 +422,8 @@ export function HomeHero({
               Dar minha opinião
             </Link>
           </div>
-          <p className="mt-10 text-xs text-white/80 sm:absolute sm:bottom-5 sm:right-6 sm:mt-0 sm:text-right">
+          <HeroFact vote={vote} price={price} />
+          <p className="mt-8 text-xs text-white/80 sm:absolute sm:bottom-5 sm:right-6 sm:mt-0 sm:text-right">
             {photo.caption} <PhotoCredit photo={photo} className="text-white/80" />
           </p>
         </div>

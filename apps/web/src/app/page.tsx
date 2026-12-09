@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
+import { SITE } from "@/lib/site";
+import { shareMetadata } from "@/lib/share-cards";
 import { feedFilterSchema, revenueLines } from "@g360/shared";
-import { HomeDoors, HomeHero, type HeroReport, type HeroRevenue } from "@/components/home/hero";
+import {
+  HomeDoors,
+  HomeHero,
+  type HeroPrice,
+  type HeroReport,
+  type HeroRevenue,
+} from "@/components/home/hero";
+import { listPriceAlerts } from "@/lib/procurement";
 import { HomeFigures, HomeSection, RevenueBars, UpdatesTimeline } from "@/components/home/sections";
 import { FeedList } from "@/components/feed";
 import { FeedFilters } from "@/components/feed-filters";
@@ -16,7 +26,15 @@ import { payReference } from "@g360/shared";
 
 // Só a página inicial declara canonical "/" (filtros da linha do tempo não viram páginas separadas).
 // No layout, isso fazia todas as páginas apontarem para a inicial.
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  ...shareMetadata({
+    title: `${SITE.name} — ${SITE.slogan}`,
+    description: SITE.description,
+    path: "/",
+    image: "/compartilhar/gravatai360.jpg",
+  }),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +53,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   const filtering = Object.values(filter).some(Boolean);
 
-  const [figures, feed, rreo, voices, vote, reports, payroll] = await Promise.all([
+  const [figures, feed, rreo, voices, vote, reports, payroll, prices] = await Promise.all([
     getHomeFigures().catch(() => []),
     getFeed({ ...filter, take: 20 }).catch(() => []),
     pickRreo(RREO_ANEXO_RECEITAS).catch(() => ({ periods: [], doc: null })),
@@ -43,7 +61,21 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
     getLatestVote().catch(() => null),
     listReports({ order: "apoios", page: 1 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
     getPayrollOverview().catch(() => null),
+    listPriceAlerts({ page: 1 }).catch(() => null),
   ]);
+  const topPrice = prices?.rows[0];
+  const price: HeroPrice | null =
+    topPrice?.awardedUnit && topPrice.priceReference && topPrice.pricePct !== null
+      ? {
+          procurementId: topPrice.procurement.id,
+          description: topPrice.description,
+          pricePct: topPrice.pricePct,
+          paid: topPrice.awardedUnit,
+          median: topPrice.priceReference.median,
+          unit: topPrice.unit,
+          total: prices?.total ?? 0,
+        }
+      : null;
   const top = reports.rows[0];
   const report: HeroReport | null = top
     ? {
@@ -89,7 +121,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
   return (
     // data-page-wide: a inicial (e o cabeçalho/rodapé dela) usa a largura da tela, sem faixas vazias.
     <div data-page-wide>
-      <HomeHero revenue={hero} vote={vote} report={report} payroll={heroPayroll} />
+      <HomeHero revenue={hero} vote={vote} report={report} payroll={heroPayroll} price={price} />
       <HomeDoors />
 
       <HomeSection
@@ -161,16 +193,19 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         </HomeSection>
       </div>
 
-      <HomeSection
-        id="vozes"
-        index="03"
-        label="Sua voz"
-        title="O que os moradores dizem"
-        description="Opiniões de quem vive a cidade, revisadas antes de aparecer. Só o primeiro nome é mostrado."
-        action={{ href: "/participacao", label: "Dar minha opinião" }}
-      >
-        <VoicesPreview rows={voices.rows} total={voices.total} />
-      </HomeSection>
+      {/* Mural vazio fica fora da inicial: "ainda em branco" passava a impressão de site parado. */}
+      {voices.rows.length > 0 && (
+        <HomeSection
+          id="vozes"
+          index="03"
+          label="Sua voz"
+          title="O que os moradores dizem"
+          description="Opiniões de quem vive a cidade, revisadas antes de aparecer. Só o primeiro nome é mostrado."
+          action={{ href: "/participacao", label: "Dar minha opinião" }}
+        >
+          <VoicesPreview rows={voices.rows} total={voices.total} />
+        </HomeSection>
+      )}
     </div>
   );
 }

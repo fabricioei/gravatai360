@@ -61,6 +61,8 @@ x-app-env: &app-env
   EMAIL_VERIFICATION: ${EMAIL_VERIFICATION:-}
   YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
   CAMARA_LIVE_ENABLED: ${CAMARA_LIVE_ENABLED:-}
+  # Contagem de visitas sem cookies (Umami, serviço "umami" abaixo). Vazio = nenhum script na página.
+  UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
 
 services:
   caddy:
@@ -153,6 +155,24 @@ services:
       retries: 10
     shm_size: 256mb
     networks: [internal]
+
+  # Contagem de visitas sem cookies, no próprio servidor (docs/CONTAGEM-DE-VISITAS.md). Só sobe com
+  # `--profile analytics`. O site repassa ao Umami apenas o script e o envio das visitas (/contagem/...);
+  # o painel fica em 127.0.0.1:3071, acessado por túnel SSH, nunca aberto na internet.
+  umami:
+    logging: *default-logging
+    profiles: [analytics]
+    image: ${UMAMI_IMAGE:-ghcr.io/umami-software/umami:v3.4.1}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:-} # obrigatório para o Umami (vazio, ele não sobe)
+      DISABLE_TELEMETRY: "1"
+    ports: ["127.0.0.1:3071:3000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal, edge]
 
   redis:
     logging: *default-logging

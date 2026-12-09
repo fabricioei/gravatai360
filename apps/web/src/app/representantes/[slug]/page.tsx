@@ -33,6 +33,9 @@ import {
   listRepresentativeVotes,
 } from "@/lib/legislative";
 import { PageSection } from "@/components/page-layout";
+import { shareMetadata } from "@/lib/share-cards";
+import { ShareButton } from "@/components/bill/share-button";
+import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -43,10 +46,28 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug } = await params;
   const p = await getRepresentativeProfile(slug).catch(() => null);
   if (!p) return { title: "Representante não encontrado" };
-  const office = p.rep.terms.find((t) => t.isActive)?.office;
+  const term = p.rep.terms.find((t) => t.isActive) ?? p.rep.terms[0];
+  const office = term ? OFFICE_LABEL[term.office] : "Representante";
+  const party = term?.party?.acronym ? ` (${term.party.acronym})` : "";
+  const { stats } = p;
+  const facts = [
+    stats.sessions ? `presença em ${stats.present} de ${stats.sessions} sessões` : null,
+    stats.totalVotes ? `${stats.totalVotes} votos registrados` : null,
+    stats.authored ? `${stats.authored} projetos de autoria` : null,
+  ].filter(Boolean);
+  const title = `${p.rep.ballotName}${party}: como votou e presença`;
+  const description = `${office} em Gravataí${party}${facts.length ? `: ${facts.join(", ")}` : ""}. Votos, presença, projetos e canais oficiais, com a fonte de cada informação.`;
   return {
-    title: p.rep.ballotName,
-    description: `${office ? OFFICE_LABEL[office] : "Representante"} em Gravataí: mandato, partido, votos e canais oficiais, com fonte para cada informação.`,
+    title,
+    description,
+    alternates: { canonical: `/representantes/${p.rep.slug}` },
+    ...shareMetadata({
+      title: `${p.rep.ballotName} · ${SITE.name}`,
+      description,
+      path: `/representantes/${p.rep.slug}`,
+      image: `/representantes/${p.rep.slug}/imagem`,
+      type: "profile",
+    }),
   };
 }
 
@@ -140,6 +161,12 @@ export default async function RepresentativePage({
                   following={following}
                   returnTo={path}
                   label={rep.ballotName}
+                />
+                <ShareButton
+                  url={`${SITE.url}${path}`}
+                  title={`${rep.ballotName} · ${SITE.name}`}
+                  text={`Como ${rep.ballotName} votou e se foi às sessões da Câmara de Gravataí, com o registro oficial:`}
+                  imageBase={`${path}/imagem`}
                 />
                 <a
                   href="#votos"

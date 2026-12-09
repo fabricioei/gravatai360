@@ -28,6 +28,15 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
   transpilePackages: ["@g360/ui", "@g360/shared", "@g360/database", "@g360/ai"],
   serverExternalPackages: ["@prisma/client", "pg"],
+  // Contagem de visitas (Umami no serviço "umami"): só o script e o envio passam pelo site, no mesmo domínio.
+  // O painel e o resto da API do Umami não ficam acessíveis por aqui.
+  async rewrites() {
+    const umami = process.env.UMAMI_INTERNAL_URL ?? "http://umami:3000";
+    return [
+      { source: "/contagem/script.js", destination: `${umami}/script.js` },
+      { source: "/contagem/api/send", destination: `${umami}/api/send` },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

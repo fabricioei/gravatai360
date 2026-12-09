@@ -6,12 +6,13 @@ import { PageHeader } from "@/components/page-header";
 import { AwaitingData, SourceLink, projectTitle } from "@/components/legislative";
 import { VALIDITY_FILTERS, listDecrees, listLaws, type ValidityFilter } from "@/lib/legislative";
 import { ListLayout, PageSection, ResultCount } from "@/components/page-layout";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("legislacao", {
   title: "Legislação",
   description:
     "Leis e decretos municipais de Gravataí, com ementa, datas, situação de vigência e link para o texto oficial.",
-};
+});
 export const dynamic = "force-dynamic";
 
 type Search = {

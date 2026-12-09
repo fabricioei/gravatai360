@@ -6,12 +6,13 @@ import { PageHeader } from "@/components/page-header";
 import { ListLayout, ResultCount } from "@/components/page-layout";
 import { AgencySelect, AwaitingCollection, Pager, SinceNote } from "@/components/procurement";
 import { listContracts, parseDay } from "@/lib/procurement";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("contratos", {
   title: "Contratos",
   description:
     "Contratos e empenhos com força de contrato dos órgãos de Gravataí publicados no PNCP e no LicitaCon (TCE-RS): fornecedor, valor e vigência.",
-};
+});
 export const dynamic = "force-dynamic";
 
 type Search = {

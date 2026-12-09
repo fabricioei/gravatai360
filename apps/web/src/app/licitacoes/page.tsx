@@ -13,12 +13,13 @@ import {
 } from "@/components/procurement";
 import { PriceAlertBanner } from "@/components/price-alerts";
 import { countPriceAlerts, listProcurements, parseDay } from "@/lib/procurement";
+import { withShare } from "@/lib/share-cards";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("licitacoes", {
   title: "Licitações",
   description:
     "Licitações, dispensas e inexigibilidades de Gravataí publicadas no Portal Nacional de Contratações Públicas (PNCP) e no LicitaCon do TCE-RS.",
-};
+});
 export const dynamic = "force-dynamic";
 
 type Search = {

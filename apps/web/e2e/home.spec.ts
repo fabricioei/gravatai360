@@ -25,15 +25,16 @@ test.describe("página inicial", () => {
         page.locator("#atalhos + ul").getByRole("link", { name: new RegExp(`^${label}`) }),
       ).toBeVisible();
     }
-    // A manchete de dados é a receita do relatório oficial (fixture), com período e fonte.
+    // "Agora na cidade" traz o maior preço acima da referência (fixture), com a ressalva sempre à vista.
+    const agora = page.getByRole("region", { name: "Agora na cidade" });
+    await expect(agora.getByText("+40% acima da referência")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "A Prefeitura arrecadou em 2026" }),
+      agora.getByRole("heading", { name: "Tinta acrílica fosca branca 18 litros (teste)" }),
     ).toBeVisible();
-    await expect(page.getByText(/até o 2º bimestre · SICONFI/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "De onde vem o dinheiro" })).toHaveAttribute(
-      "href",
-      "/transparencia/receitas",
-    );
+    await expect(agora.getByText(/não é prova de irregularidade/)).toBeVisible();
+    await expect(
+      agora.getByRole("link", { name: "Ver o item acima da referência" }),
+    ).toHaveAttribute("href", "/licitacoes/precos");
     // Contas da cidade: números lidos dos relatórios oficiais (fixture), cada um com página e fonte.
     const contas = page.getByRole("list", { name: "Contas da cidade" });
     await expect(contas.getByRole("listitem")).toHaveCount(4);

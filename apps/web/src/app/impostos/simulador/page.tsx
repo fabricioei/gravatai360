@@ -19,12 +19,14 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { Ext, TaxSources, longDay, reais } from "@/components/tax";
 import { getPublishedIptuRule } from "@/lib/tax";
+import { withShare } from "@/lib/share-cards";
+import { PageShare } from "@/components/page-share";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withShare("simulador", {
   title: "Simulador de IPTU 2027",
   description:
     "Quanto vai ser o seu IPTU em 2027 com a nova planta de valores de Gravataí: conta faixa por faixa, transição até 2030 e descontos, com a lei de cada regra.",
-};
+});
 export const dynamic = "force-dynamic";
 
 type Search = Record<string, string | undefined>;
@@ -73,7 +75,14 @@ export default async function IptuSimulatorPage({
         eyebrow="Impostos"
         title="Simulador de IPTU 2027"
         description="Com a nova planta de valores, o IPTU de cada imóvel muda. Digite o valor venal do carnê e veja a conta, a comparação com 2026 e a transição até 2030. É uma estimativa: vale sempre a guia da Prefeitura."
-      />
+      >
+        <PageShare
+          path="/impostos/simulador"
+          title="Simulador de IPTU 2027"
+          text="Quanto pode ficar o IPTU 2027 em Gravataí com a nova planta de valores. Simule com o valor venal do carnê:"
+          imageBase="/imagem/simulador"
+        />
+      </PageHeader>
       <div className="container-page grid grid-cols-1 gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
         <form
           method="get"
