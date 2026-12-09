@@ -8,6 +8,7 @@ import {
   informedJustification,
   isoDay,
   sameBillKind,
+  slugify,
 } from "@g360/shared";
 import { getMunicipality } from "./data";
 
@@ -309,9 +310,51 @@ export function partyAt(
   return t?.party?.acronym ?? null;
 }
 
-export const getProject = cache(async (id: string) => {
+/** Parte legível do endereço de uma matéria: "pl-97-2026", "mocao-139-2026". */
+export function billSlug(p: { kind: string; number: number; year: number }) {
+  return `${slugify(p.kind)}-${p.number}-${p.year}`;
+}
+
+const BILL_SLUG_RE = /^([a-z0-9-]+)-(\d{1,6})-(\d{4})$/;
+
+/**
+ * Aceita o id ou o endereço legível ("pl-97-2026"). Se duas matérias publicadas tiverem o mesmo tipo,
+ * número e ano, o endereço legível não é usado (devolve null) e vale o id.
+ */
+export const resolveProjectId = cache(async (param: string) => {
+  const match = BILL_SLUG_RE.exec(param);
+  if (!match) return param;
   const m = await getMunicipality();
   if (!m) return null;
+  const [, kind, number, year] = match;
+  const found = await prisma.legislativeProject.findMany({
+    where: {
+      municipalityId: m.id,
+      number: Number(number),
+      year: Number(year),
+      ...publishedProject,
+    },
+    select: { id: true, kind: true },
+  });
+  const same = found.filter((p) => slugify(p.kind) === kind);
+  return same.length === 1 ? same[0]!.id : null;
+});
+
+/** Caminho público de uma matéria: legível quando é único, senão pelo id. */
+export const projectPath = cache(
+  async (p: { id: string; kind: string; number: number; year: number }) => {
+    const slug = billSlug(p);
+    return (await resolveProjectId(slug)) === p.id
+      ? `/projetos-de-lei/${slug}`
+      : `/projetos-de-lei/${p.id}`;
+  },
+);
+
+export const getProject = cache(async (param: string) => {
+  const m = await getMunicipality();
+  if (!m) return null;
+  const id = await resolveProjectId(param);
+  if (!id) return null;
   return prisma.legislativeProject.findFirst({
     where: { id, municipalityId: m.id, ...publishedProject },
     include: {
@@ -453,10 +496,19 @@ export async function listPublishedForSitemap() {
     }),
     prisma.legislativeProject.findMany({
       where: { municipalityId: m.id, ...publishedProject },
-      select: { id: true, updatedAt: true },
+      select: { id: true, kind: true, number: true, year: true, updatedAt: true },
     }),
   ]);
-  return { reps, projects };
+  // Endereço legível quando é único (mesma regra de projectPath).
+  const count = new Map<string, number>();
+  for (const p of projects) count.set(billSlug(p), (count.get(billSlug(p)) ?? 0) + 1);
+  return {
+    reps,
+    projects: projects.map((p) => ({
+      path: `/projetos-de-lei/${count.get(billSlug(p)) === 1 ? billSlug(p) : p.id}`,
+      updatedAt: p.updatedAt,
+    })),
+  };
 }
 
 /** Itens acompanhados pelo usuário (apenas os ainda publicados). */
@@ -883,3 +935,164 @@ export const getActivityRanking = cache(async () => {
   };
 });
 export type ActivityRankingData = NonNullable<Awaited<ReturnType<typeof getActivityRanking>>>;
+
+// ---------------------------------------------------------------------------------------------
+// Sessões da Câmara: "o que a Câmara decidiu" num dia. Endereço legível por data (/camara/sessoes/AAAA-MM-DD);
+// várias sessões no mesmo dia (ordinária + extraordinária) aparecem juntas. Só votos de projetos e
+// representantes publicados.
+// ---------------------------------------------------------------------------------------------
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function dayRange(day: string) {
+  const start = new Date(`${day}T00:00:00.000Z`);
+  return { start, end: new Date(start.getTime() + 86_400_000) };
+}
+
+/** Dias com sessão importada, do mais recente para o mais antigo. */
+export const listSessionDays = cache(async () => {
+  const m = await getMunicipality();
+  if (!m) return [];
+  const sessions = await prisma.legislativeSession.findMany({
+    where: { municipalityId: m.id },
+    select: { id: true, date: true, kind: true, number: true },
+    orderBy: { date: "desc" },
+  });
+  const votes = await prisma.legislativeVote.groupBy({
+    by: ["sessionId"],
+    where: {
+      sessionId: { in: sessions.map((s) => s.id) },
+      project: publishedProject,
+      representative: publishedRep,
+    },
+    _count: { _all: true },
+  });
+  const votesBySession = new Map(votes.map((v) => [v.sessionId, v._count._all]));
+  const days = new Map<string, { day: string; kinds: string[]; votes: number }>();
+  for (const s of sessions) {
+    const day = isoDay(s.date);
+    const d = days.get(day) ?? { day, kinds: [], votes: 0 };
+    d.kinds.push(s.kind);
+    d.votes += votesBySession.get(s.id) ?? 0;
+    days.set(day, d);
+  }
+  return [...days.values()];
+});
+
+export type SessionBallot = {
+  key: string;
+  project: { id: string; kind: string; number: number; year: number; summary: string };
+  roundLabel: string;
+  result: string | null;
+  votes: { choice: VoteChoiceKey; rep: { slug: string; ballotName: string } }[];
+  divided: boolean;
+};
+type VoteChoiceKey = "YES" | "NO" | "ABSTENTION" | "ABSENT" | "IMPEDED" | "UNAVAILABLE";
+
+/** Tudo o que foi decidido e quem estava presente num dia de sessão. */
+export const getSessionDay = cache(async (day: string) => {
+  if (!DAY_RE.test(day)) return null;
+  const m = await getMunicipality();
+  if (!m) return null;
+  const { start, end } = dayRange(day);
+  const sessions = await prisma.legislativeSession.findMany({
+    where: { municipalityId: m.id, date: { gte: start, lt: end } },
+    orderBy: { date: "asc" },
+    select: {
+      id: true,
+      kind: true,
+      number: true,
+      date: true,
+      sourceUrl: true,
+      minutesUrl: true,
+      agendaUrl: true,
+    },
+  });
+  if (sessions.length === 0) return null;
+  const ids = sessions.map((s) => s.id);
+  const [votes, attendance] = await Promise.all([
+    prisma.legislativeVote.findMany({
+      where: {
+        project: { municipalityId: m.id, ...publishedProject },
+        representative: publishedRep,
+        OR: [{ sessionId: { in: ids } }, { sessionId: null, votedAt: { gte: start, lt: end } }],
+      },
+      select: {
+        choice: true,
+        roundLabel: true,
+        result: true,
+        votedAt: true,
+        sessionId: true,
+        project: { select: { id: true, kind: true, number: true, year: true, summary: true } },
+        representative: { select: { slug: true, ballotName: true } },
+      },
+      orderBy: [{ votedAt: "asc" }, { representative: { ballotName: "asc" } }],
+    }),
+    prisma.sessionAttendance.findMany({
+      where: { sessionId: { in: ids } },
+      select: {
+        sessionId: true,
+        representativeId: true,
+        present: true,
+        justification: true,
+        session: { select: { date: true } },
+      },
+    }),
+  ]);
+  const reps = await prisma.representative.findMany({
+    where: { id: { in: [...new Set(attendance.map((a) => a.representativeId))] }, ...publishedRep },
+    select: { id: true, slug: true, ballotName: true },
+  });
+  const repById = new Map(reps.map((r) => [r.id, r]));
+
+  const ballots = new Map<string, SessionBallot>();
+  for (const v of votes) {
+    const key = `${v.project.id}|${v.roundLabel}|${v.votedAt.toISOString()}`;
+    const b = ballots.get(key) ?? {
+      key,
+      project: v.project,
+      roundLabel: v.roundLabel,
+      result: v.result,
+      votes: [],
+      divided: false,
+    };
+    b.votes.push({ choice: v.choice, rep: v.representative });
+    if (!b.result && v.result) b.result = v.result;
+    ballots.set(key, b);
+  }
+  const list = [...ballots.values()].map((b) => ({
+    ...b,
+    divided: b.votes.some((v) => v.choice === "YES") && b.votes.some((v) => v.choice === "NO"),
+  }));
+
+  // Presença: uma linha por pessoa; se houve mais de uma sessão no dia, conta presente em qualquer uma.
+  const people = new Map<
+    string,
+    { slug: string; ballotName: string; present: boolean; justification: string | null }
+  >();
+  for (const found of attendance) {
+    const rep = repById.get(found.representativeId);
+    if (!rep) continue;
+    const a = withInformedJustification(found, rep.slug);
+    const cur = people.get(rep.slug);
+    people.set(rep.slug, {
+      slug: rep.slug,
+      ballotName: rep.ballotName,
+      present: (cur?.present ?? false) || a.present,
+      justification: cur?.justification ?? a.justification,
+    });
+  }
+  const roll = [...people.values()].sort((a, b) =>
+    a.ballotName.localeCompare(b.ballotName, "pt-BR"),
+  );
+  return {
+    day,
+    sessions,
+    ballots: list,
+    divided: list.filter((b) => b.divided),
+    present: roll.filter((p) => p.present),
+    absent: roll.filter((p) => !p.present),
+  };
+});
+
+export type SessionDay = NonNullable<Awaited<ReturnType<typeof getSessionDay>>>;

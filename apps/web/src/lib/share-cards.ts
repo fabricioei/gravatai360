@@ -2,7 +2,8 @@ import "server-only";
 import type { Metadata } from "next";
 import { OFFICE_LABEL, PRICE_RULES } from "@g360/shared";
 import { formatShortBRL } from "@/components/home/hero";
-import { getRepresentativeProfile } from "@/lib/legislative";
+import { getRepresentativeProfile, getSessionDay } from "@/lib/legislative";
+import { scoreLabel, sessionDayLabel, sessionKindsLabel } from "@/lib/session-labels";
 import { getPayrollOverview, periodLabel } from "@/lib/payroll";
 import { listPriceAlerts, summarizePriceAlerts } from "@/lib/procurement";
 import { clip, type ShareCard } from "@/lib/share-card";
@@ -110,6 +111,13 @@ export const SECTION_CARDS = {
     "Câmara de Vereadores de Gravataí",
     "Câmara ao vivo",
     "Acompanhe a sessão pela transmissão oficial e veja, ao lado, o que está sendo votado.",
+    "Câmara Municipal de Gravataí",
+  ),
+  sessoes: plain(
+    "/camara/sessoes",
+    "Câmara de Gravataí",
+    "O que a Câmara decidiu, sessão a sessão",
+    "O que foi votado, quem votou contra e quem estava presente em cada sessão.",
     "Câmara Municipal de Gravataí",
   ),
   politica: plain(
@@ -282,5 +290,29 @@ export async function representativeCard(slug: string): Promise<ShareCard | null
       : null,
     source: "Câmara Municipal de Gravataí e TSE",
     updatedAt: rep.updatedAt,
+  };
+}
+
+/** Cartão de um dia de sessão: quantas votações, quantas com voto contrário e a presença. */
+export async function sessionDayCard(day: string): Promise<ShareCard | null> {
+  const s = await getSessionDay(day).catch(() => null);
+  if (!s) return null;
+  const total = s.present.length + s.absent.length;
+  const first = s.divided[0];
+  const figures = [
+    { label: "Votações nominais", value: String(s.ballots.length) },
+    { label: "Com votos contrários", value: String(s.divided.length) },
+  ];
+  if (total) figures.push({ label: "Presentes", value: `${s.present.length} de ${total}` });
+  return {
+    kicker: `Câmara de Gravataí · ${sessionKindsLabel(s.sessions.map((x) => x.kind))}`,
+    title: `O que a Câmara decidiu em ${sessionDayLabel(s.day, false)}`,
+    subtitle: first
+      ? `${first.project.kind} ${first.project.number}/${first.project.year} teve ${scoreLabel(first.votes.map((v) => v.choice))}: ${first.project.summary}`
+      : s.ballots.length
+        ? "Todas as votações nominais do dia foram sem votos contrários."
+        : "Presença dos vereadores no dia.",
+    figures,
+    source: "Câmara Municipal de Gravataí",
   };
 }

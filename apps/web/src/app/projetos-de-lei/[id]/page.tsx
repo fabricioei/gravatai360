@@ -30,6 +30,7 @@ import { getViewer } from "@/lib/authz";
 import {
   getBillOpinions,
   getProject,
+  projectPath,
   getRelatedProjects,
   isFollowing,
   partyAt,
@@ -51,18 +52,19 @@ export async function generateMetadata({
   if (!p) return { title: "Projeto não encontrado" };
   const title = projectTitle(p);
   const description = p.summary.slice(0, 200);
+  const path = await projectPath(p);
   return {
     title,
     description,
-    alternates: { canonical: `/projetos-de-lei/${p.id}` },
+    alternates: { canonical: path },
     openGraph: {
-      title,
+      title: `${title} · ${SITE.name}`,
       description,
       type: "article",
-      url: `/projetos-de-lei/${p.id}`,
-      images: [
-        { url: `/projetos-de-lei/${p.id}/imagem?formato=og`, width: 1200, height: 630, alt: title },
-      ],
+      url: path,
+      siteName: SITE.name,
+      locale: "pt_BR",
+      images: [{ url: `${path}/imagem?formato=og`, width: 1200, height: 630, alt: title }],
     },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -81,7 +83,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   ]);
   const family = billFamily(p.kind);
   const title = projectTitle(p);
-  const url = `${SITE.url.replace(/\/+$/, "")}/projetos-de-lei/${p.id}`;
+  const path = await projectPath(p);
+  const url = `${SITE.url.replace(/\/+$/, "")}${path}`;
 
   // Agrupa votos por votação (data + turno)
   const groups = new Map<string, typeof p.votes>();
@@ -245,7 +248,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             url={url}
             title={title}
             text={`${title}: ${p.summary.slice(0, 140)}`}
-            imageBase={`/projetos-de-lei/${p.id}/imagem`}
+            imageBase={`${path}/imagem`}
           />
           <a
             href={p.fullTextUrl ?? p.sourceUrl}

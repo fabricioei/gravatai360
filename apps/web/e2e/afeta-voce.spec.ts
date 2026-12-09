@@ -123,19 +123,22 @@ test("imagens de compartilhamento nos três formatos e prévia de link", async (
   );
   expect((await request.get(`/projetos-de-lei/nao-existe/imagem`)).status()).toBe(404);
 
+  // O link antigo (id) continua abrindo; prévia, canônico e compartilhar usam o link legível.
+  const readable = "/projetos-de-lei/pl-10-2026";
+  expect((await request.get(`${readable}/imagem?formato=og`)).status()).toBe(200);
   await page.goto(`/projetos-de-lei/${row!.id}`);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
-    new RegExp(`${base}\\?formato=og$`),
+    new RegExp(`${readable}/imagem\\?formato=og$`),
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    new RegExp(`/projetos-de-lei/${row!.id}$`),
+    new RegExp(`${readable}$`),
   );
   await page.getByRole("button", { name: "Compartilhar" }).click();
   await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /wa\.me/);
   await expect(page.getByRole("link", { name: /Story · 1080 × 1920/ })).toHaveAttribute(
     "href",
-    `${base}?formato=story&baixar=1`,
+    `${readable}/imagem?formato=story&baixar=1`,
   );
 });

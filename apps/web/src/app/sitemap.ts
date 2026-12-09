@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { campaignPublished } from "@/lib/resgate";
-import { listPublishedForSitemap } from "@/lib/legislative";
+import { listPublishedForSitemap, listSessionDays } from "@/lib/legislative";
 import { listProcurementsForSitemap } from "@/lib/procurement";
 import { listNeighborhoods, listReportsForSitemap } from "@/lib/reports";
 
@@ -11,6 +11,7 @@ const STATIC = [
   "/prefeito",
   "/vereadores",
   "/ao-vivo",
+  "/camara/sessoes",
   "/projetos-de-lei",
   "/legislacao",
   "/impostos",
@@ -72,6 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   const reports = await listReportsForSitemap().catch(() => []);
   const bairros = await listNeighborhoods().catch(() => []);
+  const sessionDays = await listSessionDays().catch(() => []);
   return [
     ...fixed,
     ...bairros.map((n) => ({
@@ -97,6 +99,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.4,
     })),
+    ...sessionDays.map((d) => ({
+      url: `${SITE.url}/camara/sessoes/${d.day}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
     ...reps.map((r) => ({
       url: `${SITE.url}/representantes/${r.slug}`,
       lastModified: r.updatedAt,
@@ -104,7 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
     ...projects.map((p) => ({
-      url: `${SITE.url}/projetos-de-lei/${p.id}`,
+      url: `${SITE.url}${p.path}`,
       lastModified: p.updatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.5,

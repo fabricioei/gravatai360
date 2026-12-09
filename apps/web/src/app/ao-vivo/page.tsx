@@ -83,6 +83,9 @@ export default async function LivePage() {
               >
                 Abrir no YouTube <ArrowUpRight className="size-4" aria-hidden="true" />
               </a>
+              <Link href="/camara/sessoes" className={outLink}>
+                O que a Câmara decidiu nas últimas sessões
+              </Link>
               <Link href="/projetos-de-lei" className={outLink}>
                 Ver os projetos em discussão
               </Link>
