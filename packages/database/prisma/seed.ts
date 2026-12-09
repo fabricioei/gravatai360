@@ -66,7 +66,9 @@ const SOURCES = [
     name: "Instituto Brasileiro de Geografia e Estatística",
     publisher: "IBGE",
     kind: "API",
-    baseUrl: "https://www.ibge.gov.br/",
+    // API de agregados (SIDRA) conferida no navegador em 09/12/2026: aberta, sem chave.
+    baseUrl: "https://servicodados.ibge.gov.br/api/v3/agregados",
+    documentationUrl: "https://servicodados.ibge.gov.br/api/docs/agregados?versao=3",
   },
   {
     slug: "siconfi",
@@ -174,6 +176,14 @@ const JOBS = [
     // atualizar revogações de normas antigas.
     intervalSeconds: 24 * 3600,
     config: { collector: "cespro.legislacao", ibgeCode: "4309209", cdMunicipio: "7545" },
+  },
+  {
+    source: "ibge",
+    name: "ibge.agregados",
+    agent: "indicadores",
+    // Estimativas saem uma vez por ano (agosto) e o PIB municipal em dezembro: semanal basta.
+    intervalSeconds: 7 * 24 * 3600,
+    config: { collector: "ibge.agregados", ibgeCode: "4309209" },
   },
 ] as const;
 

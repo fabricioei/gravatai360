@@ -10,6 +10,7 @@
     "./licitacon-projection": "./src/licitacon-projection.ts",
     "./price-projection": "./src/price-projection.ts",
     "./legislation-projection": "./src/legislation-projection.ts",
+    "./ibge-projection": "./src/ibge-projection.ts",
     "./search": "./src/search.ts",
     "./semantic": "./src/semantic.ts",
     "./plain-summary": "./src/plain-summary.ts",
