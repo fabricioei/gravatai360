@@ -169,8 +169,8 @@ export default async function PoliticsPage({
         <Section
           id="votacoes"
           title="Últimas votações"
-          href="/vereadores"
-          hrefLabel="Votos por vereador"
+          href="/camara/sessoes"
+          hrefLabel="O que a Câmara decidiu, sessão a sessão"
         >
           {o.votes.length === 0 ? (
             <Empty>{pending}</Empty>
