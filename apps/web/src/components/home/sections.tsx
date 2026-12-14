@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
 import { formatBRL, formatDay, revenueSources, type RevenueLine } from "@g360/shared";
 import { formatShortBRL } from "./hero";
 import { formatPercent } from "@/components/rreo";
@@ -14,7 +13,6 @@ import type { HomeFigure } from "@/lib/budget";
  */
 export function HomeSection({
   id,
-  label,
   title,
   description,
   action,
@@ -23,7 +21,8 @@ export function HomeSection({
   id: string;
   /** Mantido por compatibilidade; a numeração não aparece mais. */
   index?: string;
-  label: string;
+  /** Mantido por compatibilidade; o selo acima do título não aparece mais (docs/DESIGN.md). */
+  label?: string;
   title: string;
   description?: ReactNode;
   action?: { href: string; label: string };
@@ -34,9 +33,8 @@ export function HomeSection({
       <div className={SPLIT}>
         <div>
           <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 xl:sticky xl:top-28 xl:block">
-            <div data-reveal className="max-w-2xl">
-              <p className="label-mono text-muted-foreground">{label}</p>
-              <h2 id={id} className="display-2 mt-3">
+            <div className="max-w-2xl">
+              <h2 id={id} className="display-2">
                 {title}
               </h2>
               {description && (
@@ -51,10 +49,6 @@ export function HomeSection({
                 className="press group inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-[0.9375rem] font-medium transition-colors hover:border-foreground/25 xl:mt-8"
               >
                 {action.label}
-                <ArrowRight
-                  className="size-4 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
               </Link>
             )}
           </div>
@@ -75,7 +69,7 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
   const max = Math.max(...groups.map((g) => Math.max(g.previsto ?? 0, g.arrecadado ?? 0)), 1);
   if (groups.length === 0) return null;
   return (
-    <ul data-stagger className="divide-y divide-border border-y border-border">
+    <ul className="divide-y divide-border border-y border-border">
       {groups.map((g) => (
         <li key={`${g.codConta}|${g.conta}`} className="py-6">
           <div className="flex items-baseline justify-between gap-4">
@@ -100,7 +94,7 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
               style={{ width: `${((g.arrecadado ?? 0) / max) * 100}%` }}
             />
           </div>
-          <p className="label-mono mt-2.5 text-muted-foreground">
+          <p className="mt-2.5 text-sm text-muted-foreground tabular-nums">
             {g.previsto ? (
               <>
                 {formatPercent(g.percentual)} de {formatShortBRL(g.previsto)} previstos
@@ -118,7 +112,7 @@ export function RevenueBars({ lines }: { lines: RevenueLine[] }) {
 /** Linha do tempo enxuta: data em coluna fixa, título e categoria. */
 export function UpdatesTimeline({ items }: { items: UpdateItem[] }) {
   return (
-    <ol data-stagger className="border-y border-border">
+    <ol className="border-y border-border">
       {items.map((it) => (
         <li key={it.key} className="border-t border-border first:border-t-0">
           <Link
@@ -127,7 +121,7 @@ export function UpdatesTimeline({ items }: { items: UpdateItem[] }) {
           >
             <time
               dateTime={it.date.toISOString()}
-              className="label-mono whitespace-nowrap text-muted-foreground"
+              className="whitespace-nowrap text-sm tabular-nums text-muted-foreground"
             >
               {formatDay(it.date, { day: "2-digit", month: "short", year: "numeric" })}
             </time>
@@ -157,7 +151,6 @@ export function HomeFigures({ figures }: { figures: HomeFigure[] }) {
   if (figures.length === 0) return null;
   return (
     <ul
-      data-stagger
       aria-label="Contas da cidade"
       className="mt-10 grid grid-cols-1 border-y border-border sm:grid-cols-2"
     >
@@ -172,7 +165,7 @@ export function HomeFigures({ figures }: { figures: HomeFigure[] }) {
             i % 2 === 1 ? "sm:border-l sm:pl-8" : "sm:pr-8",
           ].join(" ")}
         >
-          <p className="label-mono text-muted-foreground">{f.label}</p>
+          <p className="text-sm font-medium text-muted-foreground">{f.label}</p>
           <p className="figure text-3xl sm:text-4xl">
             <data value={f.value} title={formatBRL(f.value)}>
               {formatShortBRL(f.value)}
@@ -186,7 +179,6 @@ export function HomeFigures({ figures }: { figures: HomeFigure[] }) {
               className="press inline-flex min-h-11 items-center gap-1.5 font-medium text-accent-strong hover:underline"
             >
               Ver detalhes
-              <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <a
               href={f.source.url}
