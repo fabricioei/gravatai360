@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe("página inicial", () => {
   test("mostra hero, busca, atalhos, indicadores honestos e feed", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("A cidade, do seu lado.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quem decide, quanto custa e o que muda em Gravataí");
     await expect(
       page.getByRole("searchbox", { name: "O que você quer saber sobre Gravataí?" }),
     ).toBeVisible();
@@ -25,8 +25,8 @@ test.describe("página inicial", () => {
         page.locator("#atalhos + ul").getByRole("link", { name: new RegExp(`^${label}`) }),
       ).toBeVisible();
     }
-    // "Agora na cidade" traz o maior preço acima da referência (fixture), com a ressalva sempre à vista.
-    const agora = page.getByRole("region", { name: "Agora na cidade" });
+    // "Últimas da cidade" traz o maior preço acima da referência (fixture), com a ressalva sempre à vista.
+    const agora = page.getByRole("region", { name: "Últimas da cidade" });
     await expect(agora.getByText("+40% acima da referência")).toBeVisible();
     await expect(
       agora.getByRole("heading", { name: "Tinta acrílica fosca branca 18 litros (teste)" }),

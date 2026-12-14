@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import {
   REPORT_CATEGORY,
   VOTE_ORDER,
@@ -80,7 +80,7 @@ function VoteCard({ vote }: { vote: HeroVote }) {
     <article data-reveal className="py-8">
       <p className={`flex items-center gap-2 text-xs font-semibold ${resultTone(vote.result)}`}>
         <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-        {vote.result ?? "Votação"} · {formatDay(vote.votedAt, { day: "numeric", month: "long" })}
+        {vote.result ?? "Votação"} em {formatDay(vote.votedAt, { day: "numeric", month: "long" })}
       </p>
       <h3 className="mt-2 text-[1.375rem] font-semibold leading-tight tracking-[-0.03em]">
         <Link href={href} className="hover:underline hover:underline-offset-4">
@@ -166,20 +166,16 @@ function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
           </div>
           <p className="mt-2.5 text-xs text-muted-foreground">
             {formatPercent(pct)}
-            {revenue.previsto !== null && <> dos {formatShortBRL(revenue.previsto)} previstos</>} ·
-            até o {revenue.periodo}º bimestre · SICONFI
+            {revenue.previsto !== null && <> dos {formatShortBRL(revenue.previsto)} previstos</>},
+            até o {revenue.periodo}º bimestre. Fonte: SICONFI.
           </p>
         </>
       )}
       <Link
         href="/transparencia/receitas"
-        className="group mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent-strong"
+        className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-accent-strong underline decoration-accent-strong/30 underline-offset-4 hover:decoration-accent-strong"
       >
         De onde vem o dinheiro
-        <ArrowUpRight
-          className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
       </Link>
     </article>
   );
@@ -187,7 +183,7 @@ function RevenueCard({ revenue }: { revenue: HeroRevenue }) {
 
 export interface HeroPayroll {
   monthly: number;
-  /** "Prefeitura + Câmara · 12 meses até agosto de 2026". */
+  /** "Prefeitura + Câmara, 12 meses até agosto de 2026". */
   label: string;
 }
 
@@ -200,16 +196,12 @@ function PayrollCard({ payroll }: { payroll: HeroPayroll }) {
           {formatShortBRL(payroll.monthly)}
         </data>
       </p>
-      <p className="mt-4 text-xs text-muted-foreground">{payroll.label} · RGF</p>
+      <p className="mt-4 text-xs text-muted-foreground">{payroll.label}. Fonte: RGF.</p>
       <Link
         href="/folha"
-        className="group mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent-strong"
+        className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-accent-strong underline decoration-accent-strong/30 underline-offset-4 hover:decoration-accent-strong"
       >
         Quanto ganha cada cargo
-        <ArrowUpRight
-          className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
       </Link>
     </article>
   );
@@ -260,15 +252,11 @@ function PriceCard({ price }: { price: HeroPrice }) {
       </p>
       <Link
         href="/licitacoes/precos"
-        className="group mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent-strong"
+        className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-accent-strong underline decoration-accent-strong/30 underline-offset-4 hover:decoration-accent-strong"
       >
         {price.total === 1
           ? "Ver o item acima da referência"
           : `Ver os ${price.total} itens acima da referência`}
-        <ArrowUpRight
-          className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
       </Link>
     </article>
   );
@@ -302,7 +290,7 @@ function ReportCard({ report }: { report: HeroReport }) {
     <article data-reveal className="py-8">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <MapPin className="size-3.5" aria-hidden="true" /> No bairro
-        {place ? ` · ${place}` : ""}
+        {place ? `, ${place}` : ""}
       </p>
       <h3 className="mt-2 text-lg font-semibold leading-snug tracking-[-0.025em]">
         <Link
@@ -329,7 +317,7 @@ function HeroFact({ vote, price }: { vote: HeroVote | null; price: HeroPrice | n
   let href: string;
   if (vote) {
     const t = tallyVotes(vote.choices);
-    label = `Câmara · ${formatDay(vote.votedAt, { day: "numeric", month: "long" })}`;
+    label = `Câmara, ${formatDay(vote.votedAt, { day: "numeric", month: "long" })}`;
     text = `${voteSentence(vote.project, vote.result, t.counts.YES, t.counts.NO)}. Veja como votou cada vereador.`;
     href = `/projetos-de-lei/${vote.project.id}#votacoes`;
   } else if (price) {
@@ -350,7 +338,6 @@ function HeroFact({ vote, price }: { vote: HeroVote | null; price: HeroPrice | n
           {text}
         </span>
       </span>
-      <ArrowRight className="mt-5 size-4 shrink-0" aria-hidden="true" />
     </Link>
   );
 }
@@ -406,26 +393,19 @@ export function HomeHero({
           className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.92)_0%,rgb(5_12_22/0.7)_38%,rgb(5_12_22/0.15)_75%,rgb(5_12_22/0.05)_100%)] sm:bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_45%,rgb(5_12_22/0)_80%),linear-gradient(to_right,rgb(5_12_22/0.55)_0%,rgb(5_12_22/0)_60%)]"
         />
         <div className="container-page w-full pb-8 pt-20 sm:pb-16 sm:pt-28 lg:pb-20">
-          <p
-            data-reveal
-            className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3.5 py-1.5 text-[0.8125rem] font-medium text-white"
-          >
-            <span className="size-1.5 rounded-full bg-[#7fe3d6]" aria-hidden="true" />
-            Independente · apartidário · gratuito
-          </p>
           <h1
             id="hero-title"
             data-reveal
-            className="mt-6 max-w-[12ch] text-balance text-[3.25rem] font-semibold leading-[0.95] tracking-[-0.055em] sm:text-7xl lg:text-[6rem]"
+            className="max-w-[17ch] text-balance text-[2.5rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-[5rem]"
           >
-            A cidade, <span className="text-[#7fe3d6]">do seu lado.</span>
+            Quem decide, quanto custa e o que muda em Gravataí
           </h1>
           <p
             data-reveal
             className="mt-5 max-w-[44ch] text-pretty text-[1.0625rem] leading-relaxed text-white/90 sm:text-xl"
           >
-            Veja como cada vereador votou, para onde vai o dinheiro e o que acontece no seu bairro.
-            Simples, claro e sempre com a fonte oficial.
+            Como cada vereador votou, para onde vai o dinheiro e o que os vizinhos pedem no seu
+            bairro, com o documento oficial. Independente e sem partido.
           </p>
           <div
             data-reveal
@@ -435,7 +415,7 @@ export function HomeHero({
               href="/projetos-de-lei"
               className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-6 font-medium text-[#0b192c]"
             >
-              Ver as votações <ArrowRight className="size-4" aria-hidden="true" />
+              Ver as votações
             </Link>
             <Link
               href="/participacao"
@@ -452,8 +432,8 @@ export function HomeHero({
       </section>
 
       <section className="container-page mt-14 sm:mt-20" aria-labelledby="agora">
-        <h2 id="agora" className="label-mono text-muted-foreground">
-          Agora na cidade
+        <h2 id="agora" className="text-lg font-semibold tracking-[-0.02em]">
+          Últimas da cidade
         </h2>
         {columns.length > 0 && (
           <div
@@ -511,44 +491,34 @@ export function HomeDoors() {
       <div className={SPLIT}>
         <div>
           <div className="max-w-2xl xl:sticky xl:top-28">
-            <p className="label-mono text-muted-foreground">Comece por aqui</p>
-            <h2 id="portas" data-reveal className="display-2 mt-3 max-w-[16ch]">
-              Tudo o que importa, em três toques.
+            <h2 id="portas" className="display-2 max-w-[16ch]">
+              Por onde começar
             </h2>
-            <p data-reveal className="mt-4 text-lg text-muted-foreground">
-              Sem juridiquês. Sem planilha. Só o que muda na sua vida.
+            <p className="mt-4 text-lg text-muted-foreground">
+              Os três assuntos mais procurados por quem chega ao portal.
             </p>
           </div>
         </div>
         <div className="min-w-0">
           {/* Celular: as portas deslizam de lado (a página fica mais curta); a partir de md, em três colunas. */}
-          <ul
-            data-stagger
-            className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:mt-12 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:mt-0 [&::-webkit-scrollbar]:hidden"
-          >
+          <ul className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:mt-12 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:mt-0 [&::-webkit-scrollbar]:hidden">
             {doors.map((d) => (
               <li key={d.href} className="w-[82%] shrink-0 snap-start sm:w-[60%] md:w-auto">
                 <Link
                   href={d.href}
-                  className="group relative isolate flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[1.5rem] [html[data-font-large]_&]:aspect-auto [html[data-font-large]_&]:min-h-64 bg-[#0b192c] p-6 text-white md:aspect-[4/5] xl:p-6 2xl:p-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:rounded-[1.75rem] sm:p-7"
+                  className="group relative isolate flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-xl [html[data-font-large]_&]:aspect-auto [html[data-font-large]_&]:min-h-64 bg-[#0b192c] p-6 text-white md:aspect-[4/5] xl:p-6 2xl:p-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:p-7"
                 >
                   <CityPicture
                     photo={d.photo}
                     sizes="(min-width: 80rem) 22vw, (min-width: 48rem) 32vw, 82vw"
-                    className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
+                    className="absolute inset-0 -z-20 size-full object-cover"
                   />
                   <span
                     aria-hidden="true"
                     className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(5_12_22/0.9)_0%,rgb(5_12_22/0.55)_42%,rgb(5_12_22/0)_72%)]"
                   />
-                  <span className="flex items-start justify-between gap-4">
-                    <span className="text-[1.5rem] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[1.75rem] xl:text-[1.375rem] 2xl:text-[1.75rem]">
-                      {d.title}
-                    </span>
-                    <ArrowUpRight
-                      className="mt-1 size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
+                  <span className="text-[1.5rem] font-semibold leading-[1.08] tracking-[-0.035em] underline-offset-4 group-hover:underline sm:text-[1.75rem] xl:text-[1.375rem] 2xl:text-[1.75rem]">
+                    {d.title}
                   </span>
                   <span className="mt-2 block text-[0.9375rem] leading-relaxed text-white/85">
                     {d.text}
@@ -575,6 +545,7 @@ function HomeIndex() {
         Mais atalhos
       </h3>
       <IndexList
+        plain
         items={SHORTCUTS.map((s) => ({ href: s.href, title: s.label, text: s.description }))}
       />
     </div>

@@ -110,7 +110,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
     payrollMonthly !== null && payroll?.prefeitura
       ? {
           monthly: payrollMonthly,
-          label: `${payroll.samePeriod ? "Prefeitura + Câmara" : "Prefeitura"} · ${periodLabel(payroll.prefeitura.cost)}`,
+          label: `${payroll.samePeriod ? "Prefeitura + Câmara" : "Prefeitura"}, ${periodLabel(payroll.prefeitura.cost)}`,
         }
       : null;
 
@@ -154,7 +154,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
           monthly={payroll?.monthlyTotal ?? payroll?.prefeitura?.cost.monthlyAverage ?? null}
           label={
             payroll?.prefeitura
-              ? `${payroll.samePeriod ? "Prefeitura + Câmara" : "Prefeitura"} · ${periodLabel(payroll.prefeitura.cost)}`
+              ? `${payroll.samePeriod ? "Prefeitura + Câmara" : "Prefeitura"}, ${periodLabel(payroll.prefeitura.cost)}`
               : null
           }
           roles={["prefeito", "vereador", "cc", "professor"].map((id) => payReference(id)!)}

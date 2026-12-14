@@ -11,7 +11,16 @@ export interface IndexItem {
 }
 
 /** Índice numerado com fios finos (sem cartões): o padrão do portal para listas de seções. */
-export function IndexList({ items, className = "" }: { items: IndexItem[]; className?: string }) {
+export function IndexList({
+  items,
+  className = "",
+  plain = false,
+}: {
+  items: IndexItem[];
+  className?: string;
+  /** Sem numeração nem setas: para listas que não são uma sequência (ex.: atalhos da inicial). */
+  plain?: boolean;
+}) {
   return (
     <ul
       className={`grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-16 ${className}`}
@@ -22,12 +31,16 @@ export function IndexList({ items, className = "" }: { items: IndexItem[]; class
             href={s.href}
             className="group flex h-full min-h-16 items-baseline gap-4 py-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="label-mono w-6 shrink-0 text-muted-foreground" aria-hidden="true">
-              {String(i + 1).padStart(2, "0")}
-            </span>
+            {!plain && (
+              <span className="label-mono w-6 shrink-0 text-muted-foreground" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+            )}
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-xl font-medium tracking-[-0.02em] sm:text-2xl">
+                <span
+                  className={`text-xl font-medium tracking-[-0.02em] sm:text-2xl ${plain ? "underline-offset-4 group-hover:underline" : ""}`}
+                >
                   {s.title}
                 </span>
                 {s.badge}
@@ -36,10 +49,12 @@ export function IndexList({ items, className = "" }: { items: IndexItem[]; class
                 {s.text}
               </span>
             </span>
-            <ArrowUpRight
-              className="size-5 shrink-0 self-center text-muted-foreground transition-[transform,color] duration-300 ease-[var(--ease-out)] group-hover:text-accent-strong [@media(hover:hover)]:group-hover:-translate-y-0.5 [@media(hover:hover)]:group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+            {!plain && (
+              <ArrowUpRight
+                className="size-5 shrink-0 self-center text-muted-foreground transition-[transform,color] duration-300 ease-[var(--ease-out)] group-hover:text-accent-strong [@media(hover:hover)]:group-hover:-translate-y-0.5 [@media(hover:hover)]:group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            )}
           </Link>
         </li>
       ))}

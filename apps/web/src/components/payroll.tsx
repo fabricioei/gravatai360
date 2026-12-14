@@ -195,10 +195,10 @@ export function PayrollTeaser({
 }) {
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
-      <div className="fit-box flex flex-col justify-between rounded-[1.75rem] bg-accent-soft p-6 sm:p-10">
+      <div className="fit-box flex flex-col justify-between rounded-xl bg-accent-soft p-6 sm:p-10">
         {monthly !== null && label ? (
           <div>
-            <p className="label-mono text-accent-strong">Custo da folha por mês</p>
+            <p className="text-sm font-medium text-accent-strong">Custo da folha por mês</p>
             <p className="fit-figure mt-3 font-semibold leading-none tracking-[-0.05em] tabular-nums [--fit-max:3rem] sm:[--fit-max:4.5rem]">
               <data value={monthly} title={formatBRL(monthly)}>
                 {formatShortBRL(monthly)}
@@ -222,7 +222,7 @@ export function PayrollTeaser({
         {roles.map((r) => {
           return (
             <li key={r.id} className="border-b border-border py-6 sm:py-8">
-              <p className="label-mono text-muted-foreground">
+              <p className="text-sm font-medium text-muted-foreground">
                 {r.id === "professor" ? "Professor (20 h)" : r.role}
               </p>
               <p className="figure mt-3 text-3xl sm:text-4xl">
