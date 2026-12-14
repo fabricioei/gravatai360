@@ -4,7 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe("página inicial", () => {
   test("mostra hero, busca, atalhos, indicadores honestos e feed", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quem decide, quanto custa e o que muda em Gravataí");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Quem decide, quanto custa e o que muda em Gravataí",
+    );
     await expect(
       page.getByRole("searchbox", { name: "O que você quer saber sobre Gravataí?" }),
     ).toBeVisible();
