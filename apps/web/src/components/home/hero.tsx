@@ -362,7 +362,8 @@ export function HomeHero({
 }) {
   const hasRevenue = revenue !== null && revenue.arrecadado !== null;
   // No máximo três colunas, todas com dado real, na ordem do que mais gera conversa: a última votação,
-  // o maior preço acima da referência, o problema mais apoiado do bairro; folha e receita completam.
+  // o maior preço acima da referência; folha e receita completam. O bairro tem seção própria
+  // (HomeNeighborhood); o problema mais apoiado só entra aqui se a página o passar.
   const columns = [
     vote && <VoteCard key="vote" vote={vote} />,
     price && <PriceCard key="price" price={price} />,
@@ -396,32 +397,32 @@ export function HomeHero({
           <h1
             id="hero-title"
             data-reveal
-            className="max-w-[17ch] text-balance text-[2.5rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-[5rem]"
+            className="max-w-[18ch] text-balance text-[2.25rem] min-[400px]:text-[2.5rem] font-semibold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-[4.75rem]"
           >
-            Quem decide, quanto custa e o que muda em Gravataí
+            Veja as contas da Prefeitura. Mostre os problemas do seu bairro.
           </h1>
           <p
             data-reveal
             className="mt-5 max-w-[44ch] text-pretty text-[1.0625rem] leading-relaxed text-white/90 sm:text-xl"
           >
-            Como cada vereador votou, para onde vai o dinheiro e o que os vizinhos pedem no seu
-            bairro, com o documento oficial. Independente e sem partido.
+            Gastos, compras e votações com o documento oficial, e os problemas que os moradores
+            registram em cada bairro. Independente: não é site da Prefeitura nem da Câmara.
           </p>
           <div
             data-reveal
             className="mt-8 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center"
           >
             <Link
-              href="/projetos-de-lei"
+              href="/transparencia"
               className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-6 font-medium text-[#0b192c]"
             >
-              Ver as votações
+              Ver as contas da Prefeitura
             </Link>
             <Link
-              href="/participacao"
+              href="/meu-bairro/novo"
               className="press inline-flex h-12 items-center justify-center rounded-full border border-white/40 px-6 font-medium text-white transition-colors hover:bg-white/10"
             >
-              Dar minha opinião
+              Mostrar um problema
             </Link>
           </div>
           <HeroFact vote={vote} price={price} />
@@ -481,8 +482,8 @@ export function HomeDoors() {
     },
     {
       href: "/meu-bairro",
-      title: "O que acontece no seu bairro",
-      text: "Registre problemas e veja o que os vizinhos apoiam.",
+      title: "Mostre um problema do seu bairro",
+      text: "Buraco, luz apagada, lixo: foto, local e acompanhamento até a solução.",
       photo: CITY_PHOTOS.praca,
     },
   ];

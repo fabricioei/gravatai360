@@ -5,7 +5,23 @@ test.describe("página inicial", () => {
   test("mostra hero, busca, atalhos, indicadores honestos e feed", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Quem decide, quanto custa e o que muda em Gravataí",
+      "Veja as contas da Prefeitura. Mostre os problemas do seu bairro.",
+    );
+    // As duas ideias do portal já na abertura: as contas da Prefeitura e o problema do bairro.
+    const hero = page.getByRole("region", { name: /Veja as contas da Prefeitura/ });
+    await expect(hero.getByRole("link", { name: "Ver as contas da Prefeitura" })).toHaveAttribute(
+      "href",
+      "/transparencia",
+    );
+    await expect(hero.getByRole("link", { name: "Mostrar um problema" })).toHaveAttribute(
+      "href",
+      "/meu-bairro/novo",
+    );
+    // O bairro tem seção própria, com o convite para registrar e o caminho para o mapa.
+    const bairro = page.getByRole("region", { name: "O que os moradores mostram nos bairros" });
+    await expect(bairro.getByRole("link", { name: "Ver no mapa" })).toHaveAttribute(
+      "href",
+      "/meu-bairro?visao=mapa#ocorrencias",
     );
     await expect(
       page.getByRole("searchbox", { name: "O que você quer saber sobre Gravataí?" }),
