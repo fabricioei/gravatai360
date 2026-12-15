@@ -18,7 +18,8 @@ import { getFeed } from "@/lib/data";
 import { listUpdates } from "@/lib/updates";
 import { listOpinions } from "@/lib/comments";
 import { getLatestVote } from "@/lib/legislative";
-import { listReports } from "@/lib/reports";
+import { listReports, reportStats } from "@/lib/reports";
+import { HomeNeighborhood } from "@/components/home/neighborhood";
 import { VoicesPreview } from "@/components/home/voices";
 import { PayrollTeaser } from "@/components/payroll";
 import { getPayrollOverview, periodLabel } from "@/lib/payroll";
@@ -53,15 +54,20 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
 
   const filtering = Object.values(filter).some(Boolean);
 
-  const [figures, feed, rreo, voices, vote, reports, payroll, prices] = await Promise.all([
+  const [figures, feed, rreo, voices, vote, reports, payroll, prices, bairro] = await Promise.all([
     getHomeFigures().catch(() => []),
     getFeed({ ...filter, take: 20 }).catch(() => []),
     pickRreo(RREO_ANEXO_RECEITAS).catch(() => ({ periods: [], doc: null })),
     listOpinions({ take: 3 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
     getLatestVote().catch(() => null),
-    listReports({ order: "apoios", page: 1 }).catch(() => ({ rows: [], total: 0, pages: 1 })),
+    listReports({ order: "apoios", page: 1, pageSize: 3, supported: true }).catch(() => ({
+      rows: [],
+      total: 0,
+      pages: 1,
+    })),
     getPayrollOverview().catch(() => null),
     listPriceAlerts({ page: 1 }).catch(() => null),
+    reportStats({}).catch(() => null),
   ]);
   const topPrice = prices?.rows[0];
   const price: HeroPrice | null =
@@ -76,16 +82,14 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
           total: prices?.total ?? 0,
         }
       : null;
-  const top = reports.rows[0];
-  const report: HeroReport | null = top
-    ? {
-        id: top.protocol ?? top.id,
-        title: top.title,
-        category: top.category,
-        locationHint: top.locationHint,
-        supports: top._count.supports,
-      }
-    : null;
+  // Os problemas mais apoiados vão para a seção do bairro (segundo pilar da inicial).
+  const topReports: HeroReport[] = reports.rows.map((r) => ({
+    id: r.protocol ?? r.id,
+    title: r.title,
+    category: r.category,
+    locationHint: r.locationHint,
+    supports: r._count.supports,
+  }));
 
   // Receita: o relatório bimestral mais recente e o mesmo bimestre do ano anterior.
   const doc = rreo.doc;
@@ -121,7 +125,7 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
   return (
     // data-page-wide: a inicial (e o cabeçalho/rodapé dela) usa a largura da tela, sem faixas vazias.
     <div data-page-wide>
-      <HomeHero revenue={hero} vote={vote} report={report} payroll={heroPayroll} price={price} />
+      <HomeHero revenue={hero} vote={vote} report={null} payroll={heroPayroll} price={price} />
       <HomeDoors />
 
       <HomeSection
@@ -142,6 +146,8 @@ export default async function HomePage({ searchParams }: { searchParams: SP }) {
         )}
         <HomeFigures figures={figures} />
       </HomeSection>
+
+      <HomeNeighborhood stats={bairro} reports={topReports} />
 
       <HomeSection
         id="folha"
