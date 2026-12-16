@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CircuitBreaker, CircuitOpenError, createPoliteFetch, USER_AGENT } from "../src/http";
+import {
+  CircuitBreaker,
+  CircuitOpenError,
+  createPoliteFetch,
+  NetworkError,
+  USER_AGENT,
+} from "../src/http";
 
 describe("CircuitBreaker", () => {
   it("abre após N falhas e fecha após o cooldown", () => {
@@ -54,5 +60,80 @@ describe("politeFetch", () => {
     await f("https://c.example/");
     await f("https://c.example/");
     await expect(f("https://c.example/")).rejects.toBeInstanceOf(CircuitOpenError);
+  });
+});
+
+describe("politeFetch: falhas de rede", () => {
+  const fetchFailed = (code: string, message: string) =>
+    Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error(message), { code }),
+    });
+
+  it("repete o GET e mostra a causa real em vez de 'fetch failed'", async () => {
+    let calls = 0;
+    const slept: number[] = [];
+    const f = createPoliteFetch({
+      minIntervalMs: 0,
+      networkRetryDelaysMs: [1, 2],
+      sleep: async (ms) => {
+        slept.push(ms);
+      },
+      fetchImpl: async () => {
+        calls++;
+        throw fetchFailed("ENOTFOUND", "getaddrinfo ENOTFOUND dados.example");
+      },
+    });
+    const err = await f("https://dados.example/x").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NetworkError);
+    expect(calls).toBe(3);
+    expect(slept).toEqual([1, 2]);
+    expect(String((err as Error).message)).toContain("dados.example (ENOTFOUND)");
+    expect(String((err as Error).message)).toContain("DNS");
+    expect(String((err as Error).message)).not.toContain("fetch failed");
+  });
+
+  it("recupera quando a rede volta na 2ª tentativa", async () => {
+    let calls = 0;
+    const f = createPoliteFetch({
+      minIntervalMs: 0,
+      networkRetryDelaysMs: [1],
+      sleep: async () => {},
+      fetchImpl: async () => {
+        if (++calls === 1) throw fetchFailed("ECONNRESET", "read ECONNRESET");
+        return new Response("ok");
+      },
+    });
+    expect(await (await f("https://r.example/")).text()).toBe("ok");
+    expect(calls).toBe(2);
+  });
+
+  it("não repete POST nem o próprio timeout", async () => {
+    let calls = 0;
+    const f = createPoliteFetch({
+      minIntervalMs: 0,
+      networkRetryDelaysMs: [1, 1],
+      sleep: async () => {},
+      fetchImpl: async () => {
+        calls++;
+        throw fetchFailed("ECONNREFUSED", "connect ECONNREFUSED");
+      },
+    });
+    await expect(f("https://p.example/", { method: "POST" })).rejects.toBeInstanceOf(NetworkError);
+    expect(calls).toBe(1);
+
+    const ac = new AbortController();
+    ac.abort();
+    let tcalls = 0;
+    const g = createPoliteFetch({
+      minIntervalMs: 0,
+      networkRetryDelaysMs: [1, 1],
+      sleep: async () => {},
+      fetchImpl: async () => {
+        tcalls++;
+        throw new DOMException("This operation was aborted", "AbortError");
+      },
+    });
+    await expect(g("https://t.example/", { signal: ac.signal })).rejects.toThrow(/aborted/);
+    expect(tcalls).toBe(1);
   });
 });
