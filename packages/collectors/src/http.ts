@@ -110,11 +110,14 @@ export function createPoliteFetch(opts: {
   sleep?: (ms: number) => Promise<void>;
   /** Esperas antes de repetir um GET que falhou na rede (padrão: 5 s e 20 s). */
   networkRetryDelaysMs?: number[];
+  /** Espera usada só entre novas tentativas de rede (padrão: a mesma de `sleep`). */
+  retrySleep?: (ms: number) => Promise<void>;
 }) {
   const last = new Map<string, number>();
   const breaker = opts.breaker ?? new CircuitBreaker();
   const doFetch = opts.fetchImpl ?? fetch;
   const sleep = opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  const retrySleep = opts.retrySleep ?? sleep;
   const retryDelays = opts.networkRetryDelaysMs ?? [5_000, 20_000];
 
   async function once(url: string, host: string, init: RequestInit): Promise<Response> {
@@ -158,7 +161,7 @@ export function createPoliteFetch(opts: {
         const aborted = Boolean((e as { aborted?: boolean }).aborted);
         if (!isTransientNetworkError(e, aborted)) throw e;
         if (attempt < retries.length && !breaker.isOpen(host)) {
-          await sleep(retries[attempt]!);
+          await retrySleep(retries[attempt]!);
           continue;
         }
         const { code, detail } = describeNetworkError(e);
