@@ -177,6 +177,7 @@ export async function runCollection(
   const fetch = createPoliteFetch({
     minIntervalMs: collector.minRequestIntervalMs,
     timeoutMs: collector.requestTimeoutMs,
+    retrySleep: opts.sleep,
   });
 
   if (opts.dryRun) {
