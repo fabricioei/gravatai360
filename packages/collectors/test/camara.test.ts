@@ -177,4 +177,45 @@ describe("sessões da Câmara → importação", () => {
     expect(pl).toHaveLength(1);
     expect(pl[0]!.stage).toBe("APPROVED");
   });
+
+  it('matéria repetida na sessão: fica o registro com voto, não o "Prejudicado" sem voto', () => {
+    // Como na Reunião Ordinária de 17/12/2026: PL do Executivo 102/2026 aparece primeiro como
+    // "Prejudicado" (todos "Não Votou") e depois como "Aprovado" com o voto nominal.
+    const pl = {
+      title: "Projeto De Lei Do Executivo 102/2026",
+      authors: ["Poder Executivo"],
+      em: "Autoriza o Poder Executivo a contratar operação de crédito.",
+      doc: "/documento/projeto-de-lei-do-executivo-102-2026-369950",
+    };
+    const s: CamaraRawSession = {
+      ...session,
+      ap: [],
+      vt: [
+        {
+          ...pl,
+          res: "Prejudicado",
+          votes: [
+            ["Tio Airton", "Não Votou"],
+            ["Marcia Becker", "Não Votou"],
+          ],
+        },
+        {
+          ...pl,
+          res: "Aprovado",
+          votes: [
+            ["Tio Airton", "Favorável"],
+            ["Marcia Becker", "Contrário"],
+          ],
+        },
+        { ...pl, res: "Prejudicado", votes: [["Tio Airton", "Não Votou"]] },
+      ],
+    };
+    const { data, warnings } = camaraSessionsToImport([s], "2026-12-18");
+    expect(data.votes!.map((v) => [v.representative, v.choice, v.result])).toEqual([
+      ["tio-airton", "YES", "Aprovado"],
+      ["marcia-becker", "NO", "Aprovado"],
+    ]);
+    expect(warnings.filter((w) => w.includes("ficou o segundo"))).toHaveLength(2);
+    expect(warnings.filter((w) => w.includes("ficou só o primeiro"))).toHaveLength(1);
+  });
 });
