@@ -73,7 +73,7 @@ export default async function AdminHome() {
       href: "/admin/agentes",
       n: p.runsFailed,
       title: plural(p.runsFailed, "coleta com falha", "coletas com falha"),
-      hint: "Execuções dos agentes que falharam nas últimas 24 horas.",
+      hint: "Tarefas de coleta cuja última execução (24 horas) falhou.",
     },
   ];
   const open = tasks.filter((t) => t.n > 0);
