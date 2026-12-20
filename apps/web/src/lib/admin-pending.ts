@@ -26,7 +26,14 @@ export async function adminPending() {
     prisma.decree.count({ where: { status: "AWAITING_REVIEW" } }),
     prisma.correctionRequest.count({ where: { status: "PENDING" } }),
     prisma.moderationItem.count({ where: { status: "PENDING" } }),
-    prisma.collectionRun.count({ where: { status: "FAILED", createdAt: { gte: dayAgo } } }),
+    // Tarefas cuja execução mais recente (últimas 24 h) falhou. Contar execuções inflava o número:
+    // cada nova tentativa automática do worker grava outra execução com falha.
+    prisma.collectionJob
+      .findMany({
+        where: { enabled: true, runs: { some: { createdAt: { gte: dayAgo } } } },
+        select: { runs: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } },
+      })
+      .then((jobs) => jobs.filter((j) => j.runs[0]?.status === "FAILED").length),
     prisma.rescueMessage.count({ where: { moderation: "PENDING" } }),
     prisma.rescueSignature.count({
       where: { confirmedAt: { not: null }, messageModeration: "PENDING", message: { not: null } },

@@ -304,9 +304,19 @@ export async function runCollection(
     await prisma.agentLog.create({
       data: { runId: run.id, agent: cj.agent, level: "error", message: message.slice(0, 2000) },
     });
+    // Mantém "Próxima" coerente com o agendador mesmo quando a execução falha (o painel mostrava
+    // uma data no passado). As novas tentativas do BullMQ não mudam o agendamento.
+    const failedAt = new Date();
+    await prisma.collectionJob.update({
+      where: { id: cj.id },
+      data: {
+        lastRunAt: failedAt,
+        nextRunAt: new Date(failedAt.getTime() + cj.intervalSeconds * 1000),
+      },
+    });
     await prisma.publicSource.update({
       where: { id: cj.sourceId },
-      data: { lastCheckedAt: new Date(), health: "DEGRADED" },
+      data: { lastCheckedAt: failedAt, health: "DEGRADED" },
     });
     throw e;
   }

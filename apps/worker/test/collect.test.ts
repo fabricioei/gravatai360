@@ -144,6 +144,9 @@ describe("execução de coleta", () => {
     expect(last.logs[0]?.level).toBe("error");
     const src = await prisma.publicSource.findUniqueOrThrow({ where: { id: sourceId } });
     expect(src.health).toBe("DEGRADED");
+    // "Próxima" não fica no passado depois de uma falha.
+    const job = await prisma.collectionJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(job.nextRunAt!.getTime()).toBeGreaterThan(Date.now());
   });
 
   it("fonte cai no meio: grava o que veio, marca parcial e guarda o ponto de retomada", async () => {
