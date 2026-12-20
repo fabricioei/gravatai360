@@ -147,6 +147,9 @@ export function parseCamaraVote(label: string, absent: boolean): Vote["choice"] 
   return null;
 }
 
+/** Escolhas que são voto dado (não ausência nem "não votou"). */
+const VOTED = new Set<Vote["choice"]>(["YES", "NO", "ABSTENTION"]);
+
 export interface CamaraConversion {
   data: LegislativeImportInput;
   /** O que ficou de fora e por quê. */
@@ -171,7 +174,8 @@ export function camaraSessionsToImport(
   const projects = new Map<string, Project>();
   const sessions: Session[] = [];
   const votes: Vote[] = [];
-  const voteKeys = new Set<string>();
+  // Posição de cada voto (matéria|vereador|dia) em `votes`, para tratar registro repetido.
+  const voteAt = new Map<string, number>();
 
   const project = (it: CamaraRawItem, where: string): string | null => {
     const id = it.doc?.match(/-(\d+)$/)?.[1];
@@ -247,14 +251,7 @@ export function camaraSessionsToImport(
           continue;
         }
         const key = `${pid}|${slug}|${s.date}`;
-        if (voteKeys.has(key)) {
-          warnings.push(
-            `${where}: segundo registro de voto de "${clean(nameRaw)}" em ${clean(it.title)} no mesmo dia; ficou só o primeiro.`,
-          );
-          continue;
-        }
-        voteKeys.add(key);
-        votes.push({
+        const vote: Vote = {
           project: pid,
           session: externalId,
           representative: slug,
@@ -262,7 +259,22 @@ export function camaraSessionsToImport(
           ...(clean(it.res) ? { result: clean(it.res) } : {}),
           votedAt: s.date,
           sourceUrl,
-        });
+        };
+        const at = voteAt.get(key);
+        if (at !== undefined) {
+          // A mesma matéria pode aparecer duas vezes na sessão (ex.: "Prejudicado" sem votos e depois
+          // "Aprovado" com o voto nominal). Fica o registro que traz voto de verdade.
+          const replace = !VOTED.has(votes[at]!.choice) && VOTED.has(choice);
+          if (replace) votes[at] = vote;
+          warnings.push(
+            `${where}: segundo registro de voto de "${clean(nameRaw)}" em ${clean(it.title)} no mesmo dia; ${
+              replace ? "ficou o segundo, que traz o voto" : "ficou só o primeiro"
+            }.`,
+          );
+          continue;
+        }
+        voteAt.set(key, votes.length);
+        votes.push(vote);
       }
     }
   }
